@@ -13,7 +13,6 @@ namespace SatisPress\Provider;
 
 use Cedaro\WP\Plugin\AbstractHookProvider;
 use Psr\Container\ContainerInterface;
-use SatisPress\Exception\AuthenticationException;
 use SatisPress\Exception\HttpException;
 use SatisPress\HTTP\Request;
 use SatisPress\HTTP\Response;
@@ -91,9 +90,7 @@ class RequestHandler extends AbstractHookProvider {
 				$response   = $controller->handle( $this->request );
 			}
 		} catch ( \Exception $e ) {
-			// Don't throw authentication exceptions in debug mode so challenge
-			// headers can be sent to display login prompts.
-			if ( $this->is_debug_mode() && ! $e instanceof AuthenticationException ) {
+			if ( $this->should_rethrow( $e ) ) {
 				throw $e;
 			}
 
@@ -179,6 +176,24 @@ class RequestHandler extends AbstractHookProvider {
 		}
 
 		return $this->controllers->get( $route );
+	}
+
+	/**
+	 * Whether to rethrow an exception instead of sending an error response.
+	 *
+	 * In debug mode, unexpected exceptions are rethrown to surface the error.
+	 * HTTP exceptions (unknown routes, missing packages, forbidden or
+	 * unauthenticated requests) are expected and become error responses, so
+	 * a bad URL returns a 404 and authentication challenges still send their
+	 * headers to prompt for credentials.
+	 *
+	 * @since 4.0.0
+	 *
+	 * @param \Exception $e Exception.
+	 * @return bool
+	 */
+	protected function should_rethrow( \Exception $e ): bool {
+		return ! $e instanceof HttpException && $this->is_debug_mode();
 	}
 
 	/**

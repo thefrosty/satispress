@@ -4,6 +4,7 @@
 
 ## [4.0.0] - Unreleased
 
+* With `WP_DEBUG` enabled, requests for unknown SatisPress routes or packages (e.g. `/satispress/p2/packages.json`) now return a 404 instead of an uncaught `HttpException`. Unexpected exceptions are still rethrown in debug mode.
 * **Breaking:** The Composer package is now `thefrosty/satispress` (was `cedaro/satispress`). Projects need to `composer remove cedaro/satispress` and `composer require thefrosty/satispress`.
 * Added update checks for release zip installs using [Plugin Update Checker](https://github.com/YahnisElsts/plugin-update-checker). SatisPress checks this fork's GitHub releases and only installs the built `satispress.zip` asset. The checker is off for Composer installs, Git checkouts, and when Git Updater is active; override with the `satispress_enable_update_checker` filter.
 * Updates, support and documentation links now point to the [thefrosty/satispress](https://github.com/thefrosty/satispress) fork (`GitHub Plugin URI`, `Plugin URI`, Composer/npm metadata, admin help links). Vulnerabilities are reported through the fork's private security advisories.
