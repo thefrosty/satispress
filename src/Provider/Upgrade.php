@@ -35,6 +35,28 @@ class Upgrade extends AbstractHookProvider {
 	final public const string VERSION_OPTION_NAME = 'satispress_version';
 
 	/**
+	 * Rules that deny direct access to the storage directory on Apache 2.2 and 2.4.
+	 *
+	 * @var string[]
+	 */
+	final public const array HTACCESS_RULES = [
+		'<IfModule mod_authz_core.c>',
+		'	Require all denied',
+		'</IfModule>',
+		'<IfModule !mod_authz_core.c>',
+		'	Order deny,allow',
+		'	Deny from all',
+		'</IfModule>',
+	];
+
+	/**
+	 * Contents of the index files that prevent directory listings.
+	 *
+	 * @var string
+	 */
+	final public const string INDEX_FILE_CONTENTS = "<?php\n// Silence is golden.\n";
+
+	/**
 	 * Htaccess handler.
 	 *
 	 * @var Htaccess
@@ -118,6 +140,9 @@ class Upgrade extends AbstractHookProvider {
 		}
 
 		if ( version_compare( $saved_version, VERSION, '<' ) ) {
+			// Refresh storage protection in case the rules changed.
+			$this->protect_storage();
+
 			// Pick up rewrite rules added in new versions.
 			update_option( 'satispress_flush_rewrite_rules', 'yes' );
 			update_option( self::VERSION_OPTION_NAME, VERSION );
@@ -170,13 +195,44 @@ class Upgrade extends AbstractHookProvider {
 
 		$this->rename_existing_directory( $base_directory );
 		$this->move_packages_into_subdirectory( $base_directory );
+	}
+
+	/**
+	 * Deny direct access to the storage directory.
+	 *
+	 * Writes .htaccess rules for Apache and index.php files to prevent
+	 * directory listings on servers that ignore .htaccess. Other servers, like
+	 * nginx, need their own rules; see docs/security.md.
+	 *
+	 * @since 4.0.0
+	 */
+	protected function protect_storage() {
+		if ( ! $this->storage instanceof Local ) {
+			return;
+		}
+
+		$base_directory = $this->storage->get_base_directory();
 
 		if ( ! wp_mkdir_p( $base_directory ) ) {
 			return;
 		}
 
-		$this->htaccess->add_rules( [ 'deny from all' ] );
+		$this->htaccess->add_rules( self::HTACCESS_RULES );
 		$this->htaccess->save();
+
+		$directories = [
+			\dirname( $this->htaccess->get_file() ),
+			$base_directory,
+		];
+
+		foreach ( $directories as $directory ) {
+			$index_file = trailingslashit( $directory ) . 'index.php';
+
+			if ( ! file_exists( $index_file ) ) {
+				// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_file_put_contents
+				file_put_contents( $index_file, self::INDEX_FILE_CONTENTS );
+			}
+		}
 	}
 
 	/**

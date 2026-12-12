@@ -13,6 +13,11 @@ class TestCase extends PHPUnitTestCase {
 	}
 
 	public function tearDown(): void {
+		// Count Brain Monkey (Mockery) expectations as assertions; they're
+		// verified in Monkey\tearDown(), so tests relying on them alone
+		// aren't reported as risky.
+		$this->addToAssertionCount( \Mockery::getContainer()->mockery_getExpectationCount() );
+
 		Monkey\tearDown();
 		parent::tearDown();
 	}

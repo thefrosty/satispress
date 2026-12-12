@@ -123,7 +123,7 @@ function get_packages_permalink( ?array $args = null ): string {
  * Composer replaces the %package% placeholder with a package name (and
  * appends "~dev" when it looks for dev versions).
  *
- * @since 3.1.0
+ * @since 4.0.0
  *
  * @return string
  */
@@ -151,7 +151,7 @@ function get_package_metadata_url(): string {
  * release would be left out of packages.json. Versions Composer accepts are
  * returned unchanged (trimmed); otherwise the leading version number is used.
  *
- * @since 3.1.0
+ * @since 4.0.0
  *
  * @param string $version Version string.
  * @return string
@@ -172,7 +172,7 @@ function sanitize_version( string $version ): string {
 /**
  * Whether Composer can parse a version string.
  *
- * @since 3.1.0
+ * @since 4.0.0
  *
  * @param string $version Version string.
  * @return bool
@@ -189,6 +189,34 @@ function is_valid_composer_version( string $version ): bool {
 	}
 
 	return true;
+}
+
+/**
+ * Retrieve a version of a URL that's safe to write to logs.
+ *
+ * Package download URLs often carry license keys, signed tokens or
+ * credentials in the query string or user info, so only the scheme, host,
+ * port and path are kept.
+ *
+ * @since 4.0.0
+ *
+ * @param string $url URL.
+ * @return string
+ */
+function get_loggable_url( string $url ): string {
+	$parts = wp_parse_url( $url );
+
+	if ( empty( $parts['host'] ) ) {
+		return '';
+	}
+
+	$loggable = ( $parts['scheme'] ?? 'https' ) . '://' . $parts['host'];
+
+	if ( ! empty( $parts['port'] ) ) {
+		$loggable .= ':' . $parts['port'];
+	}
+
+	return $loggable . ( $parts['path'] ?? '' );
 }
 
 /**
@@ -228,8 +256,8 @@ function is_plugin_file( $plugin_file ) {
 function display_missing_dependencies_notice() {
 	$message = sprintf(
 		/* translators: %s: documentation URL */
-		__( 'SatisPress is missing required dependencies. <a href="%s" target="_blank" rel="noopener noreferer">Learn more.</a>', 'satispress' ),
-		'https://github.com/cedaro/satispress/blob/master/docs/installation.md'
+		__( 'SatisPress is missing required dependencies. <a href="%s" target="_blank" rel="noopener noreferrer">Learn more.</a>', 'satispress' ),
+		'https://github.com/thefrosty/satispress/blob/develop/docs/installation.md'
 	);
 
 	printf(

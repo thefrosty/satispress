@@ -182,7 +182,7 @@ class Authentication extends AbstractHookProvider {
 	 * @return string
 	 */
 	protected function get_request_path(): string {
-		$request_path = wp_parse_url( $_SERVER['REQUEST_URI'], PHP_URL_PATH );
+		$request_path = wp_parse_url( $_SERVER['REQUEST_URI'] ?? '', PHP_URL_PATH );
 
 		if ( ! $request_path ) {
 			return '';

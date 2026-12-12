@@ -2,6 +2,18 @@
 
 ## [Unreleased]
 
+## [4.0.0] - Unreleased
+
+* **Breaking:** The Composer package is now `thefrosty/satispress` (was `cedaro/satispress`). Projects need to `composer remove cedaro/satispress` and `composer require thefrosty/satispress`.
+* Added update checks for release zip installs using [Plugin Update Checker](https://github.com/YahnisElsts/plugin-update-checker). SatisPress checks this fork's GitHub releases and only installs the built `satispress.zip` asset. The checker is off for Composer installs, Git checkouts, and when Git Updater is active; override with the `satispress_enable_update_checker` filter.
+* Updates, support and documentation links now point to the [thefrosty/satispress](https://github.com/thefrosty/satispress) fork (`GitHub Plugin URI`, `Plugin URI`, Composer/npm metadata, admin help links). Vulnerabilities are reported through the fork's private security advisories.
+* Existing sites no longer need an admin visit after upgrading: if the `/satispress/p2/` rewrite rule is missing (e.g. after an update via WP-CLI, auto-updates or a deployment), rules are flushed on the next request.
+* Per-package metadata is minified with [composer/metadata-minifier](https://github.com/composer/metadata-minifier) (`"minified": "composer/2.0"`), so each version only lists what changed from the previous one.
+* Unknown SatisPress routes and `latest` downloads for packages without releases now return a 404 instead of a 500. Package downloads are sent as `application/zip` with `X-Content-Type-Options: nosniff`. Unreadable archives are rejected by the hidden directory validator, non-array settings no longer cause a fatal error, and a missing `REQUEST_URI` no longer triggers warnings.
+* Storage protection: the `.htaccess` rules now work on Apache 2.2 and 2.4, `index.php` files prevent directory listings, and both are refreshed on every upgrade. Added an nginx rule to the security docs.
+* Package download URLs are no longer written to logs with their query string, fragment or credentials, which often hold license keys. Rejected or partial downloads are removed from the temp directory, and errors (not just exceptions) are formatted in logs.
+* Hardened the API keys REST endpoint: deleting a key checks capabilities before looking up the token, so the response no longer reveals whether a token exists; listing or creating keys for an unknown user returns a 404 instead of a fatal error; `user` is required when listing keys.
+* Fixed a fatal error during plugin and theme update checks when an update row has no `new_version`, and sanitized update versions before archiving them.
 * **Breaking:** Dropped Composer v1 support. `packages.json` is now a Composer v2 root index (`metadata-url` and `available-packages`), and each package's versions are served from `/satispress/p2/{vendor}/{package}.json`. Composer only fetches metadata for the packages it needs, and per-package `Last-Modified`/`304 Not Modified` responses let it reuse cached metadata. Composer 1 clients get a warning to upgrade. See [cedaro/satispress#226](https://github.com/cedaro/satispress/issues/226) and [cedaro/satispress#225](https://github.com/cedaro/satispress/issues/225).
 * Rewrite rules are flushed when SatisPress is upgraded so new routes are registered.
 * Fixed plugins and themes with extra text in their version header (e.g. `2.7 | built on 11.12.2020 11:47`) being left out of `packages.json`. Versions Composer can't parse are reduced to their leading version number (`2.7`). See [cedaro/satispress#202](https://github.com/cedaro/satispress/issues/202).
@@ -165,7 +177,8 @@ Major changes include:
 * [Capabilities](docs/security.md#capabilities) were added for viewing and downloading packages, as well as managing SatisPress options. Only administrators have access by default.
 * The storage layer was abstracted to make it swappable.
 
-[Unreleased]: https://github.com/cedaro/satispress/compare/v3.0.0...HEAD
+[Unreleased]: https://github.com/thefrosty/satispress/compare/v4.0.0...HEAD
+[4.0.0]: https://github.com/thefrosty/satispress/compare/v3.0.0...v4.0.0
 [3.0.0]: https://github.com/cedaro/satispress/compare/v2.0.1...v3.0.0
 [2.0.1]: https://github.com/cedaro/satispress/compare/v2.0.0...v2.0.1
 [2.0.0]: https://github.com/cedaro/satispress/compare/v1.0.4...v2.0.0

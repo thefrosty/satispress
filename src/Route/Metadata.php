@@ -4,13 +4,14 @@
  *
  * @package SatisPress
  * @license GPL-2.0-or-later
- * @since 3.1.0
+ * @since 4.0.0
  */
 
 declare ( strict_types = 1 );
 
 namespace SatisPress\Route;
 
+use Composer\MetadataMinifier\MetadataMinifier;
 use DateTimeImmutable;
 use SatisPress\Capabilities;
 use SatisPress\Exception\HttpException;
@@ -30,7 +31,7 @@ use WP_Http as HTTP;
  * Handles requests to the metadata-url advertised in packages.json, such as
  * /satispress/p2/satispress/plugin-slug.json.
  *
- * @since 3.1.0
+ * @since 4.0.0
  */
 class Metadata implements Route {
 	/**
@@ -48,9 +49,16 @@ class Metadata implements Route {
 	const HTTP_DATE_FORMAT = 'D, d M Y H:i:s \G\M\T';
 
 	/**
+	 * Value of the "minified" key that tells Composer to expand version data.
+	 *
+	 * @var string
+	 */
+	const MINIFIED_FORMAT = 'composer/2.0';
+
+	/**
 	 * Constructor.
 	 *
-	 * @since 3.1.0
+	 * @since 4.0.0
 	 *
 	 * @param PackageRepository             $repository            Package repository.
 	 * @param ComposerRepositoryTransformer $transformer           Composer repository transformer.
@@ -69,7 +77,7 @@ class Metadata implements Route {
 	/**
 	 * Handle a request for a package's metadata.
 	 *
-	 * @since 3.1.0
+	 * @since 4.0.0
 	 *
 	 * @param Request $request HTTP request instance.
 	 * @throws HttpException For invalid or unknown packages.
@@ -112,8 +120,15 @@ class Metadata implements Route {
 
 		$headers['Content-Type'] = 'application/json; charset=' . get_option( 'blog_charset' );
 
+		// Versions are sorted newest first, so each one only lists what
+		// changed from the previous one.
 		return new Response(
-			new JsonBody( [ 'packages' => [ $name => $versions ] ] ),
+			new JsonBody(
+				[
+					'packages' => [ $name => MetadataMinifier::minify( $versions ) ],
+					'minified' => self::MINIFIED_FORMAT,
+				]
+			),
 			HTTP::OK,
 			$headers
 		);
@@ -122,7 +137,7 @@ class Metadata implements Route {
 	/**
 	 * Find a package by its Composer package name.
 	 *
-	 * @since 3.1.0
+	 * @since 4.0.0
 	 *
 	 * @param string $name Lowercase Composer package name.
 	 * @return Package|null
@@ -140,7 +155,7 @@ class Metadata implements Route {
 	/**
 	 * Retrieve the time a package's metadata last changed.
 	 *
-	 * @since 3.1.0
+	 * @since 4.0.0
 	 *
 	 * @param Package $package Package instance.
 	 * @return DateTimeImmutable|null
@@ -162,7 +177,7 @@ class Metadata implements Route {
 	/**
 	 * Whether the client's cached copy is still current.
 	 *
-	 * @since 3.1.0
+	 * @since 4.0.0
 	 *
 	 * @param Request           $request       HTTP request instance.
 	 * @param DateTimeImmutable $last_modified Time the metadata last changed.

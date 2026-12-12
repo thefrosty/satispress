@@ -1,10 +1,10 @@
 {
 	"name": "satispress",
-	"version": "3.0.0",
+	"version": "4.0.0",
 	"description": "Generate a Composer repository from installed WordPress plugins and themes.",
 	"repository": {
 		"type": "git",
-		"url": "https://github.com/cedaro/satispress.git"
+		"url": "https://github.com/thefrosty/satispress.git"
 	},
 	"author": {
 		"name": "Brady Vercher",
@@ -13,9 +13,9 @@
 	},
 	"license": "GPL-2.0+",
 	"bugs": {
-		"url": "https://github.com/cedaro/satispress/issues"
+		"url": "https://github.com/thefrosty/satispress/issues"
 	},
-	"homepage": "https://github.com/cedaro/satispress",
+	"homepage": "https://github.com/thefrosty/satispress",
 	"devDependencies": {
 		"archiver": "^5.2.0",
 		"fs-extra": "^9.0.1",

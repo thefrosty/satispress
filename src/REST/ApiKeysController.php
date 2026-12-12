@@ -16,10 +16,12 @@ use SatisPress\Authentication\ApiKey\ApiKeyRepository;
 use SatisPress\Authentication\ApiKey\Factory;
 use SatisPress\Capabilities;
 use WP_Error;
+use WP_Http as HTTP;
 use WP_REST_Controller;
 use WP_REST_Request;
 use WP_REST_Response;
 use WP_REST_Server;
+use WP_User;
 
 /**
  * API Keys REST controller class.
@@ -145,6 +147,11 @@ class ApiKeysController extends WP_REST_Controller {
 			);
 		}
 
+		$user = $this->get_user( $request['user'] );
+		if ( is_wp_error( $user ) ) {
+			return $user;
+		}
+
 		if ( ! current_user_can( 'edit_user', $request['user'] ) ) {
 			return new WP_Error(
 				'rest_cannot_read',
@@ -191,6 +198,11 @@ class ApiKeysController extends WP_REST_Controller {
 				esc_html__( 'Sorry, you are not allowed to create API keys.', 'satispress' ),
 				[ 'status' => rest_authorization_required_code() ]
 			);
+		}
+
+		$user = $this->get_user( $request['user'] );
+		if ( is_wp_error( $user ) ) {
+			return $user;
 		}
 
 		if ( ! current_user_can( 'edit_user', $request['user'] ) ) {
@@ -242,20 +254,23 @@ class ApiKeysController extends WP_REST_Controller {
 	 * @return true|WP_Error True if the request has access to delete the item, WP_Error object otherwise.
 	 */
 	public function delete_item_permissions_check( $request ) {
-		$api_key = $this->repository->find_by_token( $request['token'] );
-		if ( null === $api_key ) {
-			return new WP_Error(
-				'rest_resource_invalid_id',
-				esc_html__( 'Invalid API Key token.', 'satispress' ),
-				[ 'status' => 404 ]
-			);
-		}
-
+		// Check capabilities before looking up the token so the response
+		// doesn't reveal whether a token exists.
 		if ( ! current_user_can( Capabilities::MANAGE_OPTIONS ) ) {
 			return new WP_Error(
 				'rest_cannot_delete',
 				esc_html__( 'Sorry, you are not allowed to delete API keys.', 'satispress' ),
 				[ 'status' => rest_authorization_required_code() ]
+			);
+		}
+
+		$api_key = $this->repository->find_by_token( $request['token'] );
+
+		if ( null === $api_key ) {
+			return new WP_Error(
+				'rest_resource_invalid_id',
+				esc_html__( 'Invalid API Key token.', 'satispress' ),
+				[ 'status' => HTTP::NOT_FOUND ]
 			);
 		}
 
@@ -306,6 +321,11 @@ class ApiKeysController extends WP_REST_Controller {
 	public function get_collection_params() {
 		return [
 			'context' => $this->get_context_param( [ 'default' => 'view' ] ),
+			'user'    => [
+				'description' => esc_html__( 'The ID for the user associated with the API Keys.', 'satispress' ),
+				'type'        => 'integer',
+				'required'    => true,
+			],
 		];
 	}
 
@@ -326,19 +346,25 @@ class ApiKeysController extends WP_REST_Controller {
 	}
 
 	/**
-	 * Checks that the "token" parameter is a valid.
+	 * Retrieve the user an API key request is for.
 	 *
-	 * @since 1.0.0
+	 * @since 4.0.0
 	 *
-	 * @param string $token API Key token.
-	 * @return bool
+	 * @param mixed $user_id User ID.
+	 * @return WP_User|WP_Error
 	 */
-	protected function validate_token_param( #[\SensitiveParameter] $token ) {
-		if ( is_string( $token ) && ! preg_match( '/' . self::TOKEN_PATTERN . '/', $token ) ) {
-			return true;
+	protected function get_user( mixed $user_id ): WP_User|WP_Error {
+		$user = get_user_by( 'id', (int) $user_id );
+
+		if ( ! $user instanceof WP_User ) {
+			return new WP_Error(
+				'rest_user_invalid_id',
+				esc_html__( 'Invalid user ID.', 'satispress' ),
+				[ 'status' => HTTP::NOT_FOUND ]
+			);
 		}
 
-		return false;
+		return $user;
 	}
 
 	/**

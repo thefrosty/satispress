@@ -110,6 +110,8 @@ class ServiceProvider implements ServiceProviderInterface {
 
 		$container['hooks.rewrite_rules'] = fn() => new Provider\RewriteRules();
 
+		$container['hooks.update_checker'] = fn() => new Provider\UpdateChecker();
+
 		$container['hooks.upgrade'] = ( fn( $container ) => new Provider\Upgrade(
 			$container['repository.managed'],
 			$container['release.manager'],

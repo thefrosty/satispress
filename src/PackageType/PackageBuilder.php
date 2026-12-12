@@ -164,7 +164,7 @@ class PackageBuilder {
 	 * Set the installed version.
 	 *
 	 * @since 0.3.0
-	 * @since 3.1.0 The version is sanitized for Composer.
+	 * @since 4.0.0 The version is sanitized for Composer.
 	 *
 	 * @param string $version Version.
 	 * @return $this

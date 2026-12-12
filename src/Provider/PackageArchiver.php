@@ -14,9 +14,12 @@ namespace SatisPress\Provider;
 use Cedaro\WP\Plugin\AbstractHookProvider;
 use Psr\Log\LoggerInterface;
 use SatisPress\Exception\SatispressException;
+use SatisPress\Package;
 use SatisPress\Release;
 use SatisPress\ReleaseManager;
 use SatisPress\Repository\PackageRepository;
+
+use function SatisPress\sanitize_version;
 
 /**
  * Package archiver class.
@@ -151,35 +154,44 @@ class PackageArchiver extends AbstractHookProvider {
 		foreach ( $value->response as $slug => $update_data ) {
 			// Plugin data is stored as an object. Coerce to an array.
 			$update_data = (array) $update_data;
+			$version     = $update_data['new_version'] ?? null;
+			$source_url  = $update_data['package'] ?? null;
 
-			// Bail if a URL isn't available.
-			if ( empty( $update_data['package'] ) ) {
+			// Bail if a version or URL isn't available. Third-party updaters
+			// can add incomplete rows to the update transients.
+			if ( ! \is_scalar( $version ) || ! \is_scalar( $source_url ) || '' === (string) $source_url ) {
 				continue;
 			}
 
-			$args = compact( 'slug', 'type' );
+			$version = sanitize_version( (string) $version );
+			if ( '' === $version ) {
+				continue;
+			}
+
+			$args = [
+				'slug' => (string) $slug,
+				'type' => $type,
+			];
+
 			// Bail if the package isn't in the allowlist.
 			if ( ! $this->managed_packages->contains( $args ) ) {
 				continue;
 			}
 
+			$package = $this->packages->first_where( $args );
+			if ( ! $package instanceof Package ) {
+				continue;
+			}
+
 			try {
-				$package = $this->packages->first_where( $args );
-
-				$release = new Release(
-					$package,
-					$update_data['new_version'],
-					(string) $update_data['package']
-				);
-
-				$this->release_manager->archive( $release );
+				$this->release_manager->archive( new Release( $package, $version, (string) $source_url ) );
 			} catch ( SatispressException $e ) {
 				$this->logger->error(
 					'Error archiving update for {package}.',
 					[
 						'exception' => $e,
 						'package'   => $package->get_name(),
-						'version'   => $release->get_version(),
+						'version'   => $version,
 					]
 				);
 			}
@@ -241,13 +253,16 @@ class PackageArchiver extends AbstractHookProvider {
 	 * @param string $type Type of package.
 	 */
 	protected function archive_package( string $slug, string $type ) {
-		try {
-			$package = $this->packages->first_where( compact( 'slug', 'type' ) );
+		$package = $this->packages->first_where( compact( 'slug', 'type' ) );
 
-			if ( $package->is_installed() ) {
-				$this->release_manager->archive( $package->get_installed_release() );
-				$this->release_manager->archive( $package->get_latest_release() );
-			}
+		// The package may have been removed since it was added to the option.
+		if ( ! $package instanceof Package || ! $package->is_installed() ) {
+			return;
+		}
+
+		try {
+			$this->release_manager->archive( $package->get_installed_release() );
+			$this->release_manager->archive( $package->get_latest_release() );
 		} catch ( SatispressException $e ) {
 			$this->logger->error(
 				'Error archiving {package}.',

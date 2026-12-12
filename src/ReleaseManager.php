@@ -124,7 +124,7 @@ class ReleaseManager {
 	 * influenced by package authors. Composer uses it for the "published-time"
 	 * field that its cooldown policy relies on.
 	 *
-	 * @since 3.1.0
+	 * @since 4.0.0
 	 *
 	 * @param Release $release Release instance.
 	 * @throws \SatisPress\Exception\FileNotFound If the release artifact doesn't exist.
@@ -141,7 +141,7 @@ class ReleaseManager {
 	 * when an artifact is added or removed, so deleting a release is detected
 	 * even when the newest remaining artifact is unchanged.
 	 *
-	 * @since 3.1.0
+	 * @since 4.0.0
 	 *
 	 * @param Package $package Package instance.
 	 * @return DateTimeImmutable|null Time in UTC, or null if nothing is stored.

@@ -102,7 +102,7 @@ class ComposerRepositoryTransformer implements PackageRepositoryTransformer {
 	 * each package's versions from that URL as needed.
 	 *
 	 * @since 0.3.0
-	 * @since 3.1.0 Returns the Composer v2 root index instead of inlining every package.
+	 * @since 4.0.0 Returns the Composer v2 root index instead of inlining every package.
 	 *
 	 * @param PackageRepository $repository Package repository.
 	 * @return array
@@ -133,7 +133,7 @@ class ComposerRepositoryTransformer implements PackageRepositoryTransformer {
 	/**
 	 * Retrieve the Composer package name for a package.
 	 *
-	 * @since 3.1.0
+	 * @since 4.0.0
 	 *
 	 * @param Package $package Package instance.
 	 * @return string
@@ -145,7 +145,7 @@ class ComposerRepositoryTransformer implements PackageRepositoryTransformer {
 	/**
 	 * Transform a package into the list of versions served from its metadata URL.
 	 *
-	 * @since 3.1.0
+	 * @since 4.0.0
 	 *
 	 * @param Package $package Package instance.
 	 * @return array List of version data.

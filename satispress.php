@@ -8,18 +8,19 @@
  *
  * @wordpress-plugin
  * Plugin Name: SatisPress
- * Plugin URI: https://github.com/cedaro/satispress
+ * Plugin URI: https://github.com/thefrosty/satispress
  * Description: Generate a Composer repository from installed WordPress plugins and themes.
- * Version: 3.0.0
- * Author: Cedaro
- * Author URI: https://www.cedaro.com/
+ * Version: 4.0.0
+ * Author: Austin
+ * Author URI: https://austin.passy.co/
  * License: GPL-2.0-or-later
  * License URI: https://www.gnu.org/licenses/gpl-2.0.html
  * Text Domain: satispress
  * Domain Path: /languages
  * Requires PHP: 8.4
  * Network: true
- * GitHub Plugin URI: cedaro/satispress
+ * GitHub Plugin URI: thefrosty/satispress
+ * Primary Branch: develop
  * Release Asset: true
  */
 
@@ -37,7 +38,7 @@ if ( ! \defined( 'ABSPATH' ) ) {
  *
  * @var string
  */
-const VERSION = '3.0.0';
+const VERSION = '4.0.0';
 
 // Load the Composer autoloader.
 if ( file_exists( __DIR__ . '/vendor/autoload.php' ) ) {

@@ -134,7 +134,8 @@ class Response {
 	public static function for_file( string $filename ): Response {
 		$headers = [
 			'Robots'                    => 'none',
-			'Content-Type'              => 'application/force-download',
+			'Content-Type'              => 'application/zip',
+			'X-Content-Type-Options'    => 'nosniff',
 			'Content-Description'       => 'File Transfer',
 			'Content-Disposition'       => 'attachment; filename="' . basename( $filename ) . '";',
 			'Content-Length'            => (string) filesize( $filename ),

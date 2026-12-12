@@ -3,6 +3,7 @@ declare ( strict_types = 1 );
 
 namespace SatisPress\Test\Integration\Route;
 
+use Composer\MetadataMinifier\MetadataMinifier;
 use DateTimeImmutable;
 use PHPUnit\Framework\Attributes\DataProvider;
 use SatisPress\Capabilities;
@@ -27,8 +28,14 @@ class MetadataTest extends TestCase {
 
 	const VERSIONS = [
 		[
-			'name'    => self::PACKAGE_NAME,
-			'version' => '1.0.0',
+			'name'        => self::PACKAGE_NAME,
+			'version'     => '2.0.0',
+			'description' => 'Basic plugin.',
+		],
+		[
+			'name'        => self::PACKAGE_NAME,
+			'version'     => '1.0.0',
+			'description' => 'Basic plugin.',
 		],
 	];
 
@@ -88,7 +95,18 @@ class MetadataTest extends TestCase {
 		$body->emit();
 		$data = json_decode( (string) ob_get_clean(), true );
 
-		$this->assertSame( [ 'packages' => [ self::PACKAGE_NAME => self::VERSIONS ] ], $data );
+		$this->assertSame( Metadata::MINIFIED_FORMAT, $data['minified'] );
+
+		// Later versions only list what changed.
+		$this->assertSame(
+			[
+				self::VERSIONS[0],
+				[ 'version' => '1.0.0' ],
+			],
+			$data['packages'][ self::PACKAGE_NAME ]
+		);
+
+		$this->assertSame( self::VERSIONS, MetadataMinifier::expand( $data['packages'][ self::PACKAGE_NAME ] ) );
 	}
 
 	public function test_not_modified_when_cache_is_current(): void {

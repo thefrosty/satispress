@@ -1,5 +1,5 @@
 {
-	"name": "cedaro/satispress",
+	"name": "thefrosty/satispress",
 	"description": "Generate a Composer repository from installed WordPress plugins and themes.",
 	"keywords": [
 		"wordpress",
@@ -7,7 +7,7 @@
 		"satis"
 	],
 	"type": "wordpress-plugin",
-	"homepage": "https://github.com/cedaro/satispress",
+	"homepage": "https://github.com/thefrosty/satispress",
 	"license": "GPL-2.0-or-later",
 	"authors": [
 		{
@@ -22,8 +22,8 @@
 		}
 	],
 	"support": {
-		"issues": "https://github.com/cedaro/satispress/issues",
-		"source": "https://github.com/cedaro/satispress"
+		"issues": "https://github.com/thefrosty/satispress/issues",
+		"source": "https://github.com/thefrosty/satispress"
 	},
 	"config": {
 		"allow-plugins": {
@@ -49,10 +49,12 @@
 		"php": ">=8.4",
 		"cedaro/wp-plugin": "^1.0",
 		"composer/installers": "^2.0",
+		"composer/metadata-minifier": "^1.0",
 		"composer/semver": "^3.2",
 		"pimple/pimple": "^3.5",
 		"psr/container": "^2.0",
-		"psr/log": "^3.0"
+		"psr/log": "^3.0",
+		"yahnis-elsts/plugin-update-checker": "^6.0"
 	},
 	"require-dev": {
 		"brain/monkey": "^2.2",

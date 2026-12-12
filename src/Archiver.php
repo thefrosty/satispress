@@ -187,6 +187,7 @@ class Archiver {
 	 * @throws LogicException If a registered server doesn't implement the server interface.
 	 * @throws InvalidPackageArtifact If downloaded artifact cannot be validated.
 	 * @throws FileOperationFailed If a temporary artifact can't be renamed.
+	 * @throws \Throwable Rethrows any failure after deleting the downloaded file.
 	 * @return string Absolute path to the artifact.
 	 */
 	public function archive_from_url( Release $release ): string {
@@ -201,30 +202,36 @@ class Archiver {
 				'Download failed.',
 				[
 					'error' => $tmpfname,
-					'url'   => $release->get_source_url(),
+					'url'   => get_loggable_url( $release->get_source_url() ),
 				]
 			);
 
 			throw FileDownloadFailed::forFileName( $filename );
 		}
 
-		if ( ! wp_mkdir_p( \dirname( $filename ) ) ) {
-			throw FileOperationFailed::unableToCreateTemporaryDirectory( $filename );
-		}
-
-		foreach ( $this->validators as $validator ) {
-			if ( ! $validator instanceof ArtifactValidator ) {
-				throw new LogicException( 'Artifact validators must implement \SatisPress\Validator\ArtifactValidator.' );
+		try {
+			if ( ! wp_mkdir_p( \dirname( $filename ) ) ) {
+				throw FileOperationFailed::unableToCreateTemporaryDirectory( $filename );
 			}
 
-			if ( ! $validator->validate( $tmpfname, $release ) ) {
-				throw new InvalidPackageArtifact( "Unable to validate {$tmpfname} as a zip archive." );
-			}
-		}
+			foreach ( $this->validators as $validator ) {
+				if ( ! $validator instanceof ArtifactValidator ) {
+					throw new LogicException( 'Artifact validators must implement \SatisPress\Validator\ArtifactValidator.' );
+				}
 
-		// phpcs:ignore WordPress.WP.AlternativeFunctions.rename_rename
-		if ( ! rename( $tmpfname, $filename ) ) {
-			throw FileOperationFailed::unableToRenameTemporaryArtifact( $filename, $tmpfname );
+				if ( ! $validator->validate( $tmpfname, $release ) ) {
+					throw new InvalidPackageArtifact( "Unable to validate {$tmpfname} as a zip archive." );
+				}
+			}
+
+			// phpcs:ignore WordPress.WP.AlternativeFunctions.rename_rename
+			if ( ! rename( $tmpfname, $filename ) ) {
+				throw FileOperationFailed::unableToRenameTemporaryArtifact( $filename, $tmpfname );
+			}
+		} catch ( \Throwable $e ) {
+			// Don't leave rejected or partial downloads in the temp directory.
+			wp_delete_file( $tmpfname );
+			throw $e;
 		}
 
 		$this->logger->info(

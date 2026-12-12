@@ -171,8 +171,8 @@ class HealthCheck extends AbstractHookProvider {
 			$this->send_json_error(
 				'missing_header',
 				sprintf(
-					'The authorization header check failed; the header was missing. <a href="%s" target="_blank" rel="noopener noreferer">Learn more about this issue</a>.',
-					'https://github.com/cedaro/satispress/blob/develop/docs/troubleshooting.md#basic-auth-not-working'
+					'The authorization header check failed; the header was missing. <a href="%s" target="_blank" rel="noopener noreferrer">Learn more about this issue</a>.',
+					'https://github.com/thefrosty/satispress/blob/develop/docs/troubleshooting.md#basic-auth-not-working'
 				)
 			);
 		}

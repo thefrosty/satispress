@@ -26,5 +26,5 @@ namespace SatisPress;
 <div id="satispress-api-key-manager"></div>
 
 <p>
-	<a href="https://github.com/cedaro/satispress/blob/develop/docs/security.md" target="_blank" rel="noopener noreferer"><em><?php esc_html_e( 'Read more about securing your SatisPress repository.', 'satispress' ); ?></em></a>
+	<a href="https://github.com/thefrosty/satispress/blob/develop/docs/security.md" target="_blank" rel="noopener noreferrer"><em><?php esc_html_e( 'Read more about securing your SatisPress repository.', 'satispress' ); ?></em></a>
 </p>

@@ -38,7 +38,7 @@ class FileNotFound extends \RuntimeException implements SatispressException {
 	/**
 	 * Create an exception for invalid modified time operations.
 	 *
-	 * @since 3.1.0
+	 * @since 4.0.0
 	 *
 	 * @param string     $filename The filename that couldn't be found.
 	 * @param int        $code     Optional. The Exception code.
