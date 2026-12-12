@@ -273,5 +273,4 @@ class PackageArchiver extends AbstractHookProvider {
 			);
 		}
 	}
-
 }
