@@ -11,6 +11,7 @@ declare ( strict_types = 1 );
 
 namespace SatisPress\Transformer;
 
+use DateTimeInterface;
 use Psr\Log\LoggerInterface;
 use SatisPress\Capabilities;
 use SatisPress\Exception\FileNotFound;
@@ -158,6 +159,7 @@ class ComposerRepositoryTransformer implements PackageRepositoryTransformer {
 					],
 					'description'        => $package->get_description(),
 					'homepage'           => $package->get_homepage(),
+					'published-time'     => $this->release_manager->published_time( $release )->format( DateTimeInterface::RFC3339 ),
 				];
 			} catch ( FileNotFound $e ) {
 				$this->logger->error(

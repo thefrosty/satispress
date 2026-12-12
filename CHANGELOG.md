@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 
+* Added `published-time` to each version in `packages.json` so Composer 2.11's cooldown policy works with SatisPress repositories. The time is when SatisPress first stored the release artifact. See [cedaro/satispress#229](https://github.com/cedaro/satispress/issues/229).
 * Added `#[\SensitiveParameter]` to API key token parameters so they're redacted from stack traces. See [#10](https://github.com/thefrosty/satispress/issues/10).
 
 ## [3.0.0] - 2026-07-12

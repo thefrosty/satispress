@@ -134,6 +134,19 @@ class CachedStorage implements Storage {
 	}
 
 	/**
+	 * Retrieve the time a file was last modified.
+	 *
+	 * @since 3.1.0
+	 *
+	 * @param string $file Relative file path.
+	 * @throws \SatisPress\Exception\FileNotFound If the file doesn't exist.
+	 * @return int Unix timestamp.
+	 */
+	public function modified_time( string $file ): int {
+		return $this->storage->modified_time( $file );
+	}
+
+	/**
 	 * Move a file.
 	 *
 	 * @since 3.0.0

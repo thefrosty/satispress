@@ -61,6 +61,17 @@ interface Storage {
 	public function list_files( string $path ): array;
 
 	/**
+	 * Retrieve the time a file was last modified.
+	 *
+	 * @since 3.1.0
+	 *
+	 * @param string $file Relative file path.
+	 * @throws \SatisPress\Exception\FileNotFound If the file doesn't exist.
+	 * @return int Unix timestamp.
+	 */
+	public function modified_time( string $file ): int;
+
+	/**
 	 * Move a file.
 	 *
 	 * @param string $source      Absolute path to a file on the local file system.

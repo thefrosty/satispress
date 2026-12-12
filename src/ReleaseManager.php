@@ -11,6 +11,7 @@ declare ( strict_types = 1 );
 
 namespace SatisPress;
 
+use DateTimeImmutable;
 use SatisPress\Exception\FileOperationFailed;
 use SatisPress\Exception\InvalidReleaseSource;
 use SatisPress\HTTP\Response;
@@ -113,6 +114,23 @@ class ReleaseManager {
 	 */
 	public function checksum( string $algorithm, Release $release ): string {
 		return $this->storage->checksum( $algorithm, $release->get_file_path() );
+	}
+
+	/**
+	 * Retrieve the time a release was published to the repository.
+	 *
+	 * This is the time the release artifact was stored, which can't be
+	 * influenced by package authors. Composer uses it for the "published-time"
+	 * field that its cooldown policy relies on.
+	 *
+	 * @since 3.1.0
+	 *
+	 * @param Release $release Release instance.
+	 * @throws \SatisPress\Exception\FileNotFound If the release artifact doesn't exist.
+	 * @return DateTimeImmutable Publication time in UTC.
+	 */
+	public function published_time( Release $release ): DateTimeImmutable {
+		return new DateTimeImmutable( '@' . $this->storage->modified_time( $release->get_file_path() ) );
 	}
 
 	/**

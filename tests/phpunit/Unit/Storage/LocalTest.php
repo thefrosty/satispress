@@ -1,0 +1,48 @@
+<?php
+declare ( strict_types = 1 );
+
+namespace SatisPress\Test\Unit\Storage;
+
+use SatisPress\Exception\FileNotFound;
+use SatisPress\Storage\Local;
+use SatisPress\Test\Unit\TestCase;
+
+class LocalTest extends TestCase {
+	const FILE = 'basic/basic-1.0.zip';
+
+	const MODIFIED_TIME = 1735689600;
+
+	protected string $directory;
+
+	public function setUp(): void {
+		parent::setUp();
+
+		$this->directory = sys_get_temp_dir() . '/satispress-' . uniqid();
+		mkdir( $this->directory . '/basic', 0777, true );
+	}
+
+	public function tearDown(): void {
+		@unlink( $this->directory . '/' . self::FILE );
+		@rmdir( $this->directory . '/basic' );
+		@rmdir( $this->directory );
+
+		parent::tearDown();
+	}
+
+	public function test_modified_time_returns_file_modified_time() {
+		$filename = $this->directory . '/' . self::FILE;
+		file_put_contents( $filename, 'zip' );
+		touch( $filename, self::MODIFIED_TIME );
+
+		$storage = new Local( $this->directory );
+
+		$this->assertSame( self::MODIFIED_TIME, $storage->modified_time( self::FILE ) );
+	}
+
+	public function test_modified_time_for_missing_file_throws_exception() {
+		$this->expectException( FileNotFound::class );
+
+		$storage = new Local( $this->directory );
+		$storage->modified_time( self::FILE );
+	}
+}
