@@ -31,7 +31,11 @@ final class Factory {
 	 * @param string|null $token Optional. API Key token.
 	 * @return ApiKey
 	 */
-	public function create( WP_User $user, ?array $data = null, ?string $token = null ): ApiKey {
+	public function create(
+		WP_User $user,
+		?array $data = null,
+		#[\SensitiveParameter] ?string $token = null
+	): ApiKey {
 		$data ??= [];
 
 		if ( ! isset( $data['created'] ) ) {

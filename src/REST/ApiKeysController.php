@@ -333,7 +333,7 @@ class ApiKeysController extends WP_REST_Controller {
 	 * @param string $token API Key token.
 	 * @return bool
 	 */
-	protected function validate_token_param( $token ) {
+	protected function validate_token_param( #[\SensitiveParameter] $token ) {
 		if ( is_string( $token ) && ! preg_match( '/' . self::TOKEN_PATTERN . '/', $token ) ) {
 			return true;
 		}
