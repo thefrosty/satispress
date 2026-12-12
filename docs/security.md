@@ -56,10 +56,18 @@ Third-party authentication providers that hook into the `determine_current_user`
 We've taken several measures to attempt to ensure package artifacts are protected. Most of these approaches are used by several top backup and eCommerce plugins on the market:
 
 * Package artifacts are cached in a randomly named directory to prevent easy discovery.
-* An `.htaccess` file is added to the cache directory to deny access to direct requests on Apache servers.
+* An `.htaccess` file is added to the cache directory to deny access to direct requests on Apache servers (2.2 and 2.4).
+* `index.php` files are added to the cache directories to prevent directory listings.
 * Download requests can only be made by authenticated users.
 
-_If your site is running on NGINX, you may need to implement custom redirects to deny direct access to the cache directory._
+_If your site is running on NGINX, add a rule to deny direct access to the cache directory. The directory name is stored in the `satispress_working_directory` option, unless `SATISPRESS_WORKING_DIRECTORY` is defined:_
+
+```nginx
+location ~* ^/wp-content/uploads/satispress-[^/]+/ {
+	deny all;
+	return 404;
+}
+```
 
 ## Capabilities
 
