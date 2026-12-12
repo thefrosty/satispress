@@ -187,6 +187,7 @@ class Archiver {
 	 * @throws LogicException If a registered server doesn't implement the server interface.
 	 * @throws InvalidPackageArtifact If downloaded artifact cannot be validated.
 	 * @throws FileOperationFailed If a temporary artifact can't be renamed.
+	 * @throws \Throwable Rethrows any failure after deleting the downloaded file.
 	 * @return string Absolute path to the artifact.
 	 */
 	public function archive_from_url( Release $release ): string {
