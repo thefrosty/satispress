@@ -10,6 +10,11 @@
 	"homepage": "https://github.com/thefrosty/satispress",
 	"license": "GPL-2.0-or-later",
 	"authors": [
+        {
+            "name": "Austin Passy",
+            "email": "thefrosty@users.noreply.github.com",
+            "homepage": "https://austin.passy.co/"
+        },
 		{
 			"name": "Brady Vercher",
 			"email": "brady@blazersix.com",

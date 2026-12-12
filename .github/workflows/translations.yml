@@ -1,0 +1,27 @@
+name: Generate Translations
+
+on:
+  push:
+    branches:
+      - translate/*
+  workflow_dispatch:
+
+jobs:
+  generate-translations:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: WordPress POT/PO/MO Generator
+        uses: strangerstudios/action-wp-pot-po-mo-generator@main
+        with:
+          destination_path: './languages'
+          generate_mo: 0
+          generate_po: 0
+          generate_pot: 1
+          merge_changes: 1
+          slug: 'satispress'
+          text_domain: 'satispress'
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
