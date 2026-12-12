@@ -39,5 +39,6 @@ class Deactivation extends AbstractHookProvider {
 	public function deactivate() {
 		delete_option( 'rewrite_rules' );
 		delete_option( 'satispress_flush_rewrite_rules' );
+		delete_transient( RewriteRules::MISSING_RULES_TRANSIENT );
 	}
 }
