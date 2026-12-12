@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 
+* Added `published-time` to each version in `packages.json` so Composer 2.11's cooldown policy works with SatisPress repositories. The time is when SatisPress first stored the release artifact. See [cedaro/satispress#229](https://github.com/cedaro/satispress/issues/229).
 * Fixed a fatal error during upgrades when a plugin or theme update transient row has a `package` URL but no `new_version` (e.g. rows added by Git Updater). Plugin and theme rows are now read the same way whether they're arrays or objects. See [cedaro/satispress#227](https://github.com/cedaro/satispress/issues/227).
 * Added `#[\SensitiveParameter]` to API key token parameters so they're redacted from stack traces. See [#10](https://github.com/thefrosty/satispress/issues/10).
 
