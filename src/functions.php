@@ -118,6 +118,64 @@ function get_packages_permalink( ?array $args = null ): string {
 }
 
 /**
+ * Sanitize a plugin or theme version for use as a Composer version.
+ *
+ * Some vendors put extra text in the version header, like
+ * "2.7 | built on 11.12.2020 11:47". Composer can't parse those, so the
+ * release would be left out of packages.json. Versions Composer accepts are
+ * returned unchanged (trimmed); otherwise the leading version number is used.
+ *
+ * @since 3.1.0
+ *
+ * @param string $version Version string.
+ * @return string
+ */
+function sanitize_version( string $version ): string {
+	$original  = $version;
+	$version   = trim( $version );
+	$sanitized = $version;
+
+	if ( ! is_valid_composer_version( $version )
+		&& preg_match( '/^v?\d+(?:\.\d+)*(?:-?(?:alpha|beta|rc|patch|pl|p)\.?\d*)?/i', $version, $matches )
+		&& is_valid_composer_version( $matches[0] )
+	) {
+		$sanitized = $matches[0];
+	}
+
+	/**
+	 * Filter a sanitized package version.
+	 *
+	 * @since 3.1.0
+	 *
+	 * @param string $sanitized Sanitized version.
+	 * @param string $original  Version before sanitizing.
+	 */
+	return (string) apply_filters( 'satispress_sanitize_version', $sanitized, $original );
+}
+
+/**
+ * Whether Composer can parse a version string.
+ *
+ * @since 3.1.0
+ *
+ * @param string $version Version string.
+ * @return bool
+ */
+function is_valid_composer_version( string $version ): bool {
+	if ( '' === $version ) {
+		return false;
+	}
+
+	try {
+		( new \Composer\Semver\VersionParser() )->normalize( $version );
+	} catch ( \UnexpectedValueException ) {
+		return false;
+	}
+
+	return true;
+}
+
+/**
  * Retrieve ID for the user being edited.
  *
  * @since 0.3.0

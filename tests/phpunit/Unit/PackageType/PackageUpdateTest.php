@@ -74,6 +74,28 @@ class PackageUpdateTest extends TestCase {
 		$this->assert_pending_update( $package, false );
 	}
 
+	public function test_installed_and_update_versions_are_sanitized(): void {
+		$this->mock_transient(
+			'update_plugins',
+			'basic/basic.php',
+			[
+				'new_version' => '2.8 | built on 01.02.2021 10:00',
+				'package'     => self::PACKAGE_URL,
+			]
+		);
+
+		$package = new PluginBuilder( new Plugin(), $this->get_release_manager() )
+			->set_basename( 'basic/basic.php' )
+			->set_slug( 'basic' )
+			->set_installed( true )
+			->set_installed_version( '2.7 | built on 11.12.2020 11:47' )
+			->add_initial_releases()
+			->build();
+
+		$this->assertSame( '2.7', $package->get_installed_version() );
+		$this->assertSame( [ '2.8', '2.7' ], array_keys( $package->get_releases() ) );
+	}
+
 	protected function assert_pending_update( Package $package, bool $expected ): void {
 		$releases = $package->get_releases();
 
