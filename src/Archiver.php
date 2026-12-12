@@ -202,7 +202,7 @@ class Archiver {
 				'Download failed.',
 				[
 					'error' => $tmpfname,
-					'url'   => get_loggable_url( $release->get_source_url() ),
+					'url'   => UrlRedactor::redact( $release->get_source_url() ),
 				]
 			);
 

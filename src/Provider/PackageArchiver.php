@@ -18,8 +18,7 @@ use SatisPress\Package;
 use SatisPress\Release;
 use SatisPress\ReleaseManager;
 use SatisPress\Repository\PackageRepository;
-
-use function SatisPress\sanitize_version;
+use SatisPress\VersionSanitizer;
 
 /**
  * Package archiver class.
@@ -54,6 +53,13 @@ class PackageArchiver extends AbstractHookProvider {
 	 * @var PackageRepository
 	 */
 	protected $managed_packages;
+
+	/**
+	 * Whether SatisPress itself was upgraded in the current request.
+	 *
+	 * @var bool
+	 */
+	protected bool $is_upgrading_self = false;
 
 	/**
 	 * Constructor.
@@ -144,7 +150,7 @@ class PackageArchiver extends AbstractHookProvider {
 	 * @return object
 	 */
 	public function archive_updates( $value ) {
-		if ( empty( $value->response ) ) {
+		if ( $this->is_upgrading_self || empty( $value->response ) ) {
 			return $value;
 		}
 
@@ -163,7 +169,7 @@ class PackageArchiver extends AbstractHookProvider {
 				continue;
 			}
 
-			$version = sanitize_version( (string) $version );
+			$version = VersionSanitizer::sanitize( (string) $version );
 			if ( '' === $version ) {
 				continue;
 			}
@@ -225,6 +231,16 @@ class PackageArchiver extends AbstractHookProvider {
 	 * @return bool|WP_Error
 	 */
 	public function archive_on_upgrade( $result, array $hook_extra, array $data ) {
+		// When SatisPress replaces its own files, this request keeps running
+		// the previous version's code while autoloading classes from the new
+		// files. Mixing the two can fatal (e.g. a new class calling a function
+		// the old src/functions.php doesn't define), so skip archiving for the
+		// rest of the request; the next request runs only the new code.
+		if ( $this->is_satispress_upgrade( $hook_extra, $data ) ) {
+			$this->is_upgrading_self = true;
+			return $result;
+		}
+
 		$type = $hook_extra['type'] ?? '';
 
 		// Determine the type from the the extra info.
@@ -242,6 +258,28 @@ class PackageArchiver extends AbstractHookProvider {
 		}
 
 		return $result;
+	}
+
+	/**
+	 * Whether an upgrader is installing SatisPress itself.
+	 *
+	 * @since 4.0.1
+	 *
+	 * @param array $hook_extra Extra arguments passed to hooked filters.
+	 * @param array $data       Installation result data.
+	 * @return bool
+	 */
+	protected function is_satispress_upgrade( array $hook_extra, array $data ): bool {
+		$basename = $this->plugin->get_basename();
+
+		if ( isset( $hook_extra['plugin'] ) ) {
+			return $basename === $hook_extra['plugin'];
+		}
+
+		// Uploaded zips ("Replace current with uploaded") only report the
+		// destination directory.
+		return 'plugin' === ( $hook_extra['type'] ?? '' )
+			&& \dirname( $basename ) === ( $data['destination_name'] ?? '' );
 	}
 
 	/**

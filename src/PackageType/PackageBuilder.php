@@ -15,8 +15,7 @@ use ReflectionClass;
 use SatisPress\Package;
 use SatisPress\Release;
 use SatisPress\ReleaseManager;
-
-use function SatisPress\sanitize_version;
+use SatisPress\VersionSanitizer;
 
 /**
  * Package builder class.
@@ -170,7 +169,7 @@ class PackageBuilder {
 	 * @return $this
 	 */
 	public function set_installed_version( string $version ): self {
-		return $this->set( 'installed_version', sanitize_version( $version ) );
+		return $this->set( 'installed_version', VersionSanitizer::sanitize( $version ) );
 	}
 
 	/**
@@ -356,7 +355,7 @@ class PackageBuilder {
 			return null;
 		}
 
-		$version = sanitize_version( (string) $version );
+		$version = VersionSanitizer::sanitize( (string) $version );
 		if ( '' === $version ) {
 			return null;
 		}

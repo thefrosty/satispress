@@ -4,6 +4,7 @@ declare ( strict_types = 1 );
 namespace SatisPress\Test\Unit\Provider;
 
 use Brain\Monkey\Filters;
+use Cedaro\WP\Plugin\PluginInterface;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Psr\Log\NullLogger;
 use SatisPress\Package;
@@ -17,6 +18,8 @@ class PackageArchiverTest extends TestCase {
 	const HOOK = 'pre_set_site_transient_update_themes';
 
 	const PACKAGE_URL = 'https://example.org/basic-2.0.zip';
+
+	const SATISPRESS_BASENAME = 'satispress/satispress.php';
 
 	public static function invalid_row_provider(): array {
 		return [
@@ -81,6 +84,50 @@ class PackageArchiverTest extends TestCase {
 
 		$archiver = new PackageArchiver( $packages, $this->createMock( PackageRepository::class ), $release_manager, new NullLogger() );
 		$archiver->archive_on_option_update( [], [ 'removed-theme' ], 'satispress_themes' );
+	}
+
+	public static function self_upgrade_provider(): array {
+		return [
+			'update from the Plugins screen' => [ [ 'plugin' => self::SATISPRESS_BASENAME, 'type' => 'plugin' ], [ 'destination_name' => 'satispress' ] ],
+			'uploaded zip replacing SatisPress' => [ [ 'type' => 'plugin', 'action' => 'install' ], [ 'destination_name' => 'satispress' ] ],
+		];
+	}
+
+	#[DataProvider( 'self_upgrade_provider' )]
+	public function test_upgrading_satispress_skips_archiving_for_the_request( array $hook_extra, array $data ): void {
+		$managed = $this->createMock( PackageRepository::class );
+		$managed->expects( $this->never() )->method( 'contains' );
+
+		$release_manager = $this->get_release_manager();
+		$release_manager->expects( $this->never() )->method( 'archive' );
+
+		$packages = $this->createMock( PackageRepository::class );
+		$packages->method( 'first_where' )->willReturn( $this->createMock( Package::class ) );
+
+		$archiver = new PackageArchiver( $packages, $managed, $release_manager, new NullLogger() );
+		$archiver->set_plugin( $this->get_plugin() );
+
+		$this->assertTrue( $archiver->archive_on_upgrade( true, $hook_extra, $data ) );
+
+		// Later update checks in the same request are skipped too.
+		$this->run_archive_updates( $archiver, [ 'new_version' => '2.0', 'package' => self::PACKAGE_URL ] );
+	}
+
+	public function test_upgrading_another_plugin_still_archives(): void {
+		$managed = $this->createMock( PackageRepository::class );
+		$managed->expects( $this->once() )->method( 'contains' )->willReturn( false );
+
+		$archiver = new PackageArchiver( $this->createMock( PackageRepository::class ), $managed, $this->get_release_manager(), new NullLogger() );
+		$archiver->set_plugin( $this->get_plugin() );
+
+		$archiver->archive_on_upgrade( true, [ 'plugin' => 'basic/basic.php', 'type' => 'plugin' ], [ 'destination_name' => 'basic' ] );
+	}
+
+	protected function get_plugin(): PluginInterface {
+		$plugin = $this->createMock( PluginInterface::class );
+		$plugin->method( 'get_basename' )->willReturn( self::SATISPRESS_BASENAME );
+
+		return $plugin;
 	}
 
 	protected function run_archive_updates( PackageArchiver $archiver, array $row ): object {
