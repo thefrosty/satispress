@@ -257,7 +257,7 @@ function display_missing_dependencies_notice() {
 	$message = sprintf(
 		/* translators: %s: documentation URL */
 		__( 'SatisPress is missing required dependencies. <a href="%s" target="_blank" rel="noopener noreferrer">Learn more.</a>', 'satispress' ),
-		'https://github.com/cedaro/satispress/blob/master/docs/installation.md'
+		'https://github.com/thefrosty/satispress/blob/develop/docs/installation.md'
 	);
 
 	printf(

@@ -7,7 +7,7 @@
 		"satis"
 	],
 	"type": "wordpress-plugin",
-	"homepage": "https://github.com/cedaro/satispress",
+	"homepage": "https://github.com/thefrosty/satispress",
 	"license": "GPL-2.0-or-later",
 	"authors": [
 		{
@@ -22,8 +22,8 @@
 		}
 	],
 	"support": {
-		"issues": "https://github.com/cedaro/satispress/issues",
-		"source": "https://github.com/cedaro/satispress"
+		"issues": "https://github.com/thefrosty/satispress/issues",
+		"source": "https://github.com/thefrosty/satispress"
 	},
 	"config": {
 		"allow-plugins": {

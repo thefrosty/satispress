@@ -4,6 +4,7 @@
 
 ## [4.0.0] - Unreleased
 
+* Updates, support and documentation links now point to the [thefrosty/satispress](https://github.com/thefrosty/satispress) fork (`GitHub Plugin URI`, `Plugin URI`, Composer/npm metadata, admin help links). Vulnerabilities are reported through the fork's private security advisories.
 * Existing sites no longer need an admin visit after upgrading: if the `/satispress/p2/` rewrite rule is missing (e.g. after an update via WP-CLI, auto-updates or a deployment), rules are flushed on the next request.
 * Per-package metadata is minified with [composer/metadata-minifier](https://github.com/composer/metadata-minifier) (`"minified": "composer/2.0"`), so each version only lists what changed from the previous one.
 * Unknown SatisPress routes and `latest` downloads for packages without releases now return a 404 instead of a 500. Package downloads are sent as `application/zip` with `X-Content-Type-Options: nosniff`. Unreadable archives are rejected by the hidden directory validator, non-array settings no longer cause a fatal error, and a missing `REQUEST_URI` no longer triggers warnings.
