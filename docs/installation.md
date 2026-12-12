@@ -31,11 +31,17 @@ add_filter( 'satispress_enable_update_checker', '__return_false' );
 
 ## Composer
 
-The package keeps the `cedaro/satispress` name, but [Packagist](https://packagist.org/packages/cedaro/satispress) only has the upstream 3.x releases. Add the fork as a VCS repository to install 4.x:
+Version 4.0.0 and later are published as `thefrosty/satispress`:
 
 ```bash
-composer config repositories.satispress vcs https://github.com/thefrosty/satispress
-composer require cedaro/satispress:^4.0
+composer require thefrosty/satispress
+```
+
+The upstream `cedaro/satispress` package on Packagist only has 3.x releases. To switch an existing project, remove the old package first, since both install to the same `satispress` plugin directory:
+
+```bash
+composer remove cedaro/satispress
+composer require thefrosty/satispress
 ```
 
 [Back to Index](index.md)

@@ -13,7 +13,7 @@ As an example, the following configuration in `composer.json` would install Sati
     "installer-paths": {
       "wp-content/mu-plugins/{$name}/": [
         "type:wordpress-muplugin",
-        "cedaro/satispress"
+        "thefrosty/satispress"
       ]
     }
   }

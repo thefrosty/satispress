@@ -11,8 +11,8 @@
  * Plugin URI: https://github.com/thefrosty/satispress
  * Description: Generate a Composer repository from installed WordPress plugins and themes.
  * Version: 4.0.0
- * Author: Cedaro
- * Author URI: https://www.cedaro.com/
+ * Author: Austin
+ * Author URI: https://austin.passy.co/
  * License: GPL-2.0-or-later
  * License URI: https://www.gnu.org/licenses/gpl-2.0.html
  * Text Domain: satispress
