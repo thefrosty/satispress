@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+* Added `#[\SensitiveParameter]` to API key token parameters so they're redacted from stack traces. See [#10](https://github.com/thefrosty/satispress/issues/10).
+
 ## [3.0.0] - 2026-07-12
 
 * Added a storage adapter to cache checksums.

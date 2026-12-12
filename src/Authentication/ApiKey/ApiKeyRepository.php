@@ -27,7 +27,7 @@ interface ApiKeyRepository {
 	 * @param string $token API Key token.
 	 * @return ApiKey|null
 	 */
-	public function find_by_token( string $token );
+	public function find_by_token( #[\SensitiveParameter] string $token );
 
 	/**
 	 * Retrieve all API keys for a given user.

@@ -51,7 +51,7 @@ class Repository implements ApiKeyRepository {
 	 * @param string $token API Key token.
 	 * @return ApiKey|null
 	 */
-	public function find_by_token( string $token ) {
+	public function find_by_token( #[\SensitiveParameter] string $token ) {
 		$meta_key = static::get_meta_key( $token );
 
 		$query = new WP_User_Query(
@@ -143,7 +143,7 @@ class Repository implements ApiKeyRepository {
 	 * @param string $token API key token.
 	 * @return string
 	 */
-	protected static function get_meta_key( string $token ): string {
+	protected static function get_meta_key( #[\SensitiveParameter] string $token ): string {
 		return static::META_PREFIX . $token;
 	}
 }
