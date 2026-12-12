@@ -4,6 +4,7 @@
 
 ## [4.0.0] - Unreleased
 
+* Added update checks for release zip installs using [Plugin Update Checker](https://github.com/YahnisElsts/plugin-update-checker). SatisPress checks this fork's GitHub releases and only installs the built `satispress.zip` asset. The checker is off for Composer installs, Git checkouts, and when Git Updater is active; override with the `satispress_enable_update_checker` filter.
 * Updates, support and documentation links now point to the [thefrosty/satispress](https://github.com/thefrosty/satispress) fork (`GitHub Plugin URI`, `Plugin URI`, Composer/npm metadata, admin help links). Vulnerabilities are reported through the fork's private security advisories.
 * Existing sites no longer need an admin visit after upgrading: if the `/satispress/p2/` rewrite rule is missing (e.g. after an update via WP-CLI, auto-updates or a deployment), rules are flushed on the next request.
 * Per-package metadata is minified with [composer/metadata-minifier](https://github.com/composer/metadata-minifier) (`"minified": "composer/2.0"`), so each version only lists what changed from the previous one.
