@@ -43,13 +43,38 @@ jobs:
         run: cs2pr ./phpcs-report.xml
 
   run-phpunit:
-    name: Run PHPUnit
+    name: Run PHPUnit (Unit)
     runs-on: ubuntu-latest
     strategy:
       matrix:
-        php-version: [ "8.4"]
-        wp-version: [ 'latest' ]
-        coverage: [ true ]
+        php-version: [ "8.4" ]
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Setup
+        id: ci-setup
+        uses: thefrosty/wp-utilities-dev/actions/ci-setup@main
+        with:
+          extensions: 'curl, zip'
+          extensions-cache-key: run-phpunit-${{ matrix.php-version }}
+          php-version: ${{ matrix.php-version }}
+          token: ${{ secrets.GITHUB_TOKEN }}
+          tools: 'composer, phpunit:11'
+
+      - name: Run PHPUnit
+        id: phpunit
+        run: composer test
+        env:
+          CHANGED_FILES: ${{ steps.ci-setup.outputs.files }}
+
+  run-phpunit-integration:
+    name: Run PHPUnit (Integration)
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        php-version: [ "8.4" ]
     services:
       mysql:
         image: mysql:8.0
@@ -63,28 +88,26 @@ jobs:
       WORDPRESS_DB_NAME: wordpress_test
       WORDPRESS_DB_PASS: root
       WORDPRESS_DB_USER: root
+      WORDPRESS_DB_HOST: 127.0.0.1:3306
 
     steps:
       - name: Checkout
         uses: actions/checkout@v7
-
-      - name: Install SVN
-        run: sudo apt-get update && sudo apt-get install -y subversion
 
       - name: Setup
         id: ci-setup
         uses: thefrosty/wp-utilities-dev/actions/ci-setup@main
         with:
           extensions: 'curl, mysql, mysqli, zip'
-          extensions-cache-key: run-phpunit-${{ matrix.wp-version }}-${{ matrix.php-version }}
+          extensions-cache-key: run-phpunit-integration-${{ matrix.php-version }}
           php-version: ${{ matrix.php-version }}
           token: ${{ secrets.GITHUB_TOKEN }}
-          tools: 'composer, phpunit:10'
+          tools: 'composer, phpunit:11'
 
+      # The WordPress test library comes from wp-phpunit/wp-phpunit and core
+      # from roots/wordpress (see tests/phpunit/wp-tests-config.php).
       - name: Run PHPUnit
         id: phpunit
-        run: composer test
+        run: composer test:integration
         env:
           CHANGED_FILES: ${{ steps.ci-setup.outputs.files }}
-          DB_PORT: ${{ job.services.mysql.ports[3306] }}
-          IS_PHPUNIT__TEST: ${{ true }}
