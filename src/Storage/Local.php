@@ -122,7 +122,7 @@ class Local implements Storage {
 	 * Release artifacts are written once when they're archived, so this is
 	 * effectively the time SatisPress first stored the release.
 	 *
-	 * @since 3.1.0
+	 * @since 4.0.0
 	 *
 	 * @param string $file Relative file or directory path.
 	 * @throws FileNotFound If the file doesn't exist.

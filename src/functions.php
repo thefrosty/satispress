@@ -123,7 +123,7 @@ function get_packages_permalink( ?array $args = null ): string {
  * Composer replaces the %package% placeholder with a package name (and
  * appends "~dev" when it looks for dev versions).
  *
- * @since 3.1.0
+ * @since 4.0.0
  *
  * @return string
  */
@@ -151,7 +151,7 @@ function get_package_metadata_url(): string {
  * release would be left out of packages.json. Versions Composer accepts are
  * returned unchanged (trimmed); otherwise the leading version number is used.
  *
- * @since 3.1.0
+ * @since 4.0.0
  *
  * @param string $version Version string.
  * @return string
@@ -172,7 +172,7 @@ function sanitize_version( string $version ): string {
 /**
  * Whether Composer can parse a version string.
  *
- * @since 3.1.0
+ * @since 4.0.0
  *
  * @param string $version Version string.
  * @return bool

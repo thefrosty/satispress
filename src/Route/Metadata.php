@@ -4,7 +4,7 @@
  *
  * @package SatisPress
  * @license GPL-2.0-or-later
- * @since 3.1.0
+ * @since 4.0.0
  */
 
 declare ( strict_types = 1 );
@@ -31,7 +31,7 @@ use WP_Http as HTTP;
  * Handles requests to the metadata-url advertised in packages.json, such as
  * /satispress/p2/satispress/plugin-slug.json.
  *
- * @since 3.1.0
+ * @since 4.0.0
  */
 class Metadata implements Route {
 	/**
@@ -58,7 +58,7 @@ class Metadata implements Route {
 	/**
 	 * Constructor.
 	 *
-	 * @since 3.1.0
+	 * @since 4.0.0
 	 *
 	 * @param PackageRepository             $repository            Package repository.
 	 * @param ComposerRepositoryTransformer $transformer           Composer repository transformer.
@@ -77,7 +77,7 @@ class Metadata implements Route {
 	/**
 	 * Handle a request for a package's metadata.
 	 *
-	 * @since 3.1.0
+	 * @since 4.0.0
 	 *
 	 * @param Request $request HTTP request instance.
 	 * @throws HttpException For invalid or unknown packages.
@@ -137,7 +137,7 @@ class Metadata implements Route {
 	/**
 	 * Find a package by its Composer package name.
 	 *
-	 * @since 3.1.0
+	 * @since 4.0.0
 	 *
 	 * @param string $name Lowercase Composer package name.
 	 * @return Package|null
@@ -155,7 +155,7 @@ class Metadata implements Route {
 	/**
 	 * Retrieve the time a package's metadata last changed.
 	 *
-	 * @since 3.1.0
+	 * @since 4.0.0
 	 *
 	 * @param Package $package Package instance.
 	 * @return DateTimeImmutable|null
@@ -177,7 +177,7 @@ class Metadata implements Route {
 	/**
 	 * Whether the client's cached copy is still current.
 	 *
-	 * @since 3.1.0
+	 * @since 4.0.0
 	 *
 	 * @param Request           $request       HTTP request instance.
 	 * @param DateTimeImmutable $last_modified Time the metadata last changed.
