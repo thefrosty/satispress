@@ -157,26 +157,16 @@ function get_package_metadata_url(): string {
  * @return string
  */
 function sanitize_version( string $version ): string {
-	$original  = $version;
-	$version   = trim( $version );
-	$sanitized = $version;
+	$version = trim( $version );
 
 	if ( ! is_valid_composer_version( $version )
 		&& preg_match( '/^v?\d+(?:\.\d+)*(?:-?(?:alpha|beta|rc|patch|pl|p)\.?\d*)?/i', $version, $matches )
 		&& is_valid_composer_version( $matches[0] )
 	) {
-		$sanitized = $matches[0];
+		return $matches[0];
 	}
 
-	/**
-	 * Filter a sanitized package version.
-	 *
-	 * @since 3.1.0
-	 *
-	 * @param string $sanitized Sanitized version.
-	 * @param string $original  Version before sanitizing.
-	 */
-	return (string) apply_filters( 'satispress_sanitize_version', $sanitized, $original );
+	return $version;
 }
 
 /**

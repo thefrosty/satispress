@@ -3,7 +3,6 @@ declare ( strict_types = 1 );
 
 namespace SatisPress\Test\Unit;
 
-use Brain\Monkey\Filters;
 use PHPUnit\Framework\Attributes\DataProvider;
 
 use function SatisPress\sanitize_version;
@@ -28,14 +27,5 @@ class SanitizeVersionTest extends TestCase {
 	#[DataProvider( 'version_provider' )]
 	public function test_sanitize_version( string $version, string $expected ): void {
 		$this->assertSame( $expected, sanitize_version( $version ) );
-	}
-
-	public function test_sanitized_version_is_filterable(): void {
-		Filters\expectApplied( 'satispress_sanitize_version' )
-			->once()
-			->with( '2.7', '2.7 | built on 11.12.2020 11:47' )
-			->andReturn( '2.7.1' );
-
-		$this->assertSame( '2.7.1', sanitize_version( '2.7 | built on 11.12.2020 11:47' ) );
 	}
 }
