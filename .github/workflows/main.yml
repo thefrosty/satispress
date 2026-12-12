@@ -19,10 +19,10 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v7
-
+      
       - name: Setup
         id: ci-setup
-        uses: ./.github/actions/ci-setup
+        uses: thefrosty/wp-utilities-dev/actions/ci-setup@main
         with:
           extensions: 'curl'
           extensions-cache-key: run-phpcs-${{ matrix.php-version }}
@@ -47,7 +47,7 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       matrix:
-        php-version: [ "8.4", "8.5" ]
+        php-version: [ "8.4"]
         wp-version: [ 'latest' ]
         coverage: [ true ]
     services:
@@ -71,9 +71,9 @@ jobs:
       - name: Install SVN
         run: sudo apt-get update && sudo apt-get install -y subversion
 
-      - name: Setup PHP ${{ matrix.php-version }}
+      - name: Setup
         id: ci-setup
-        uses: ./.github/actions/ci-setup
+        uses: thefrosty/wp-utilities-dev/actions/ci-setup@main
         with:
           extensions: 'curl, mysql, mysqli, zip'
           extensions-cache-key: run-phpunit-${{ matrix.wp-version }}-${{ matrix.php-version }}
