@@ -58,6 +58,14 @@ class RewriteRules extends AbstractHookProvider {
 			'top'
 		);
 
+		// Composer v2 metadata for a single package. Must precede the download
+		// rule. Captures "~dev" requests too so they can be answered with a 404.
+		add_rewrite_rule(
+			'satispress/p2/([^/]+/[^/]+)\.json$',
+			'index.php?satispress_route=metadata&satispress_params[package]=$matches[1]',
+			'top'
+		);
+
 		// Don't add a file extension. Some servers don't route file extensions
 		// through WordPress' front controller.
 		add_rewrite_rule(
@@ -81,6 +89,11 @@ class RewriteRules extends AbstractHookProvider {
 		$wp_rewrite->add_external_rule(
 			'satispress/packages.json$',
 			'index.php?satispress_route=composer'
+		);
+
+		$wp_rewrite->add_external_rule(
+			'satispress/p2/([^/]+/[^/]+)\.json$',
+			'index.php?satispress_route=metadata&satispress_params[package]=$1'
 		);
 	}
 

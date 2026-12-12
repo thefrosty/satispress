@@ -22,12 +22,28 @@ use SatisPress\Repository\PackageRepository;
 use SatisPress\VersionParser;
 use UnexpectedValueException;
 
+use function SatisPress\get_package_metadata_url;
+
 /**
  * Composer repository transformer class.
  *
  * @since 0.3.0
  */
 class ComposerRepositoryTransformer implements PackageRepositoryTransformer {
+	/**
+	 * Composer versions that can't read Composer v2 repository metadata.
+	 *
+	 * @var string
+	 */
+	const COMPOSER_V1_VERSIONS = '<2.0';
+
+	/**
+	 * Warning shown to Composer v1 clients.
+	 *
+	 * @var string
+	 */
+	const COMPOSER_V1_WARNING = 'This SatisPress repository only supports Composer 2. Upgrade Composer to install its packages.';
+
 	/**
 	 * Release manager.
 	 *
@@ -79,34 +95,67 @@ class ComposerRepositoryTransformer implements PackageRepositoryTransformer {
 	}
 
 	/**
-	 * Transform a repository of packages into the format used in packages.json.
+	 * Transform a repository of packages into the packages.json root index.
+	 *
+	 * SatisPress serves Composer v2 metadata only. The root index lists the
+	 * available package names and a metadata URL template; Composer requests
+	 * each package's versions from that URL as needed.
 	 *
 	 * @since 0.3.0
+	 * @since 3.1.0 Returns the Composer v2 root index instead of inlining every package.
 	 *
 	 * @param PackageRepository $repository Package repository.
 	 * @return array
 	 */
 	public function transform( PackageRepository $repository ): array {
-		$items = [];
+		$names = [];
 
-		foreach ( $repository->all() as $slug => $package ) {
+		foreach ( $repository->all() as $package ) {
 			/* @var Package $package Package. */
 			if ( ! $package->has_releases() ) {
 				continue;
 			}
 
-			$package = $this->composer_transformer->transform( $package );
-			$item    = $this->transform_item( $package );
-
-			// Skip if there aren't any viewable releases.
-			if ( empty( $item ) ) {
-				continue;
-			}
-
-			$items[ $package->get_name() ] = $item;
+			$names[] = $this->get_package_name( $package );
 		}
 
-		return [ 'packages' => $items ];
+		sort( $names );
+
+		return [
+			'packages'           => [],
+			'metadata-url'       => get_package_metadata_url(),
+			'available-packages' => $names,
+			'warning'            => self::COMPOSER_V1_WARNING,
+			'warning-versions'   => self::COMPOSER_V1_VERSIONS,
+		];
+	}
+
+	/**
+	 * Retrieve the Composer package name for a package.
+	 *
+	 * @since 3.1.0
+	 *
+	 * @param Package $package Package instance.
+	 * @return string
+	 */
+	public function get_package_name( Package $package ): string {
+		return $this->composer_transformer->transform( $package )->get_name();
+	}
+
+	/**
+	 * Transform a package into the list of versions served from its metadata URL.
+	 *
+	 * @since 3.1.0
+	 *
+	 * @param Package $package Package instance.
+	 * @return array List of version data.
+	 */
+	public function transform_package( Package $package ): array {
+		if ( ! $package->has_releases() ) {
+			return [];
+		}
+
+		return array_values( $this->transform_item( $this->composer_transformer->transform( $package ) ) );
 	}
 
 	/**
