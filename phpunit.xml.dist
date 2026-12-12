@@ -13,6 +13,7 @@
          displayDetailsOnTestsThatTriggerWarnings="true"
          displayDetailsOnSkippedTests="true"
          displayDetailsOnIncompleteTests="true"
+         failOnDeprecation="true"
          failOnPhpunitDeprecation="true"
          failOnWarning="true">
 

@@ -4,12 +4,17 @@ declare ( strict_types = 1 );
 namespace SatisPress\Test\Unit\Transformer;
 
 use Brain\Monkey\Functions;
+use SatisPress\Package;
 use SatisPress\PackageFactory;
 use SatisPress\ReleaseManager;
 use SatisPress\Transformer\ComposerPackageTransformer;
 use SatisPress\Test\Unit\TestCase;
 
 class ComposerPackageTransformerTest extends TestCase {
+	protected Package $package;
+
+	protected ComposerPackageTransformer $transformer;
+
 	public function setUp(): void {
 		parent::setUp();
 

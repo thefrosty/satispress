@@ -16,6 +16,8 @@ use SatisPress\Storage\Local as LocalStorage;
 use SatisPress\Test\Unit\TestCase;
 
 class PackageReleasesTest extends TestCase {
+	protected PackageBuilder $builder;
+
 	public function setUp(): void {
 		parent::setUp();
 

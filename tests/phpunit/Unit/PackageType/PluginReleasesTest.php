@@ -6,6 +6,7 @@ namespace SatisPress\Test\Unit\PackageType;
 use Brain\Monkey\Functions;
 use Psr\Log\NullLogger;
 use SatisPress\Archiver;
+use SatisPress\PackageType\PackageBuilder;
 use SatisPress\PackageType\Plugin;
 use SatisPress\PackageType\PluginBuilder;
 use SatisPress\Release;
@@ -14,6 +15,8 @@ use SatisPress\Storage\Local as LocalStorage;
 use SatisPress\Test\Unit\TestCase;
 
 class PluginReleasesTest extends TestCase {
+	protected PackageBuilder $builder;
+
 	public function setUp(): void {
 		parent::setUp();
 

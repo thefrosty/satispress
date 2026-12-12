@@ -10,6 +10,8 @@ use SatisPress\ReleaseManager;
 use SatisPress\Test\Unit\TestCase;
 
 class PackageBuilderTest extends TestCase {
+	protected PackageBuilder $builder;
+
 	public function setUp(): void {
 		parent::setUp();
 

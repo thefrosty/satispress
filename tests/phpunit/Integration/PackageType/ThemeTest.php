@@ -3,12 +3,17 @@ declare ( strict_types = 1 );
 
 namespace SatisPress\Test\Integration\PackageType;
 
+use SatisPress\PackageFactory;
 use SatisPress\PackageType\Theme;
 use SatisPress\Test\Unit\TestCase;
 
 use function SatisPress\plugin;
 
 class ThemeTest extends TestCase {
+	protected array $original_theme_directories;
+
+	protected PackageFactory $factory;
+
 	public function setUp(): void {
 		parent::setUp();
 
