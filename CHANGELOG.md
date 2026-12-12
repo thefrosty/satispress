@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 
+* Fixed a fatal error during plugin and theme update checks when an update row has no `new_version`, and sanitized update versions before archiving them.
 * **Breaking:** Dropped Composer v1 support. `packages.json` is now a Composer v2 root index (`metadata-url` and `available-packages`), and each package's versions are served from `/satispress/p2/{vendor}/{package}.json`. Composer only fetches metadata for the packages it needs, and per-package `Last-Modified`/`304 Not Modified` responses let it reuse cached metadata. Composer 1 clients get a warning to upgrade. See [cedaro/satispress#226](https://github.com/cedaro/satispress/issues/226) and [cedaro/satispress#225](https://github.com/cedaro/satispress/issues/225).
 * Rewrite rules are flushed when SatisPress is upgraded so new routes are registered.
 * Fixed plugins and themes with extra text in their version header (e.g. `2.7 | built on 11.12.2020 11:47`) being left out of `packages.json`. Versions Composer can't parse are reduced to their leading version number (`2.7`). See [cedaro/satispress#202](https://github.com/cedaro/satispress/issues/202).
