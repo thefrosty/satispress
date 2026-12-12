@@ -4,14 +4,36 @@ declare ( strict_types = 1 );
 use Cedaro\WP\Tests\TestSuite;
 use Psr\Log\NullLogger;
 
-use function Cedaro\WP\Tests\get_current_suite;
-
 require dirname( __DIR__, 2 ) . '/vendor/autoload.php';
 
 define( 'SATISPRESS_TESTS_DIR', __DIR__ );
 define( 'WP_PLUGIN_DIR', __DIR__ . '/Fixture/wp-content/plugins' );
 
-if ( 'Unit' === get_current_suite() ) {
+/**
+ * Whether PHPUnit is running the Unit suite.
+ *
+ * Replaces Cedaro\WP\Tests\get_current_suite(), which relies on
+ * PHPUnit\TextUI\Command and fails in the bootstrap on PHPUnit 10+.
+ *
+ * @param array $argv Command line arguments.
+ * @return bool
+ */
+function satispress_is_unit_suite( array $argv ): bool {
+	foreach ( $argv as $index => $arg ) {
+		if ( '--testsuite=Unit' === $arg || ( '--testsuite' === $arg && 'Unit' === ( $argv[ $index + 1 ] ?? '' ) ) ) {
+			return true;
+		}
+
+		// A file or directory under tests/phpunit/Unit.
+		if ( str_contains( str_replace( '\\', '/', (string) $arg ), 'tests/phpunit/Unit' ) ) {
+			return true;
+		}
+	}
+
+	return false;
+}
+
+if ( satispress_is_unit_suite( $GLOBALS['argv'] ?? [] ) ) {
 	return;
 }
 
