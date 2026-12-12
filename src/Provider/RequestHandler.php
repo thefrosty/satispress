@@ -14,6 +14,7 @@ namespace SatisPress\Provider;
 use Cedaro\WP\Plugin\AbstractHookProvider;
 use Psr\Container\ContainerInterface;
 use SatisPress\Exception\AuthenticationException;
+use SatisPress\Exception\HttpException;
 use SatisPress\HTTP\Request;
 use SatisPress\HTTP\Response;
 use SatisPress\Route\Route;
@@ -169,9 +170,14 @@ class RequestHandler extends AbstractHookProvider {
 	 * @since 0.3.0
 	 *
 	 * @param string $route Route identifier.
+	 * @throws HttpException If the route doesn't exist.
 	 * @return Route
 	 */
 	protected function get_route_controller( string $route ): Route {
+		if ( ! $this->controllers->has( $route ) ) {
+			throw HttpException::forUnknownRoute( $route );
+		}
+
 		return $this->controllers->get( $route );
 	}
 

@@ -32,4 +32,10 @@ class HiddenDirectoryValidatorTest extends TestCase {
 		$filename = $this->directory . '/invalid-osx-zip.zip';
 		$this->validator->validate( $filename, $this->release );
 	}
+
+	public function test_validator_throws_exception_for_unreadable_artifact() {
+		$this->expectException( InvalidPackageArtifact::class );
+		$filename = $this->directory . '/invalid-zip.zip';
+		$this->validator->validate( $filename, $this->release );
+	}
 }

@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 
+* Unknown SatisPress routes and `latest` downloads for packages without releases now return a 404 instead of a 500. Package downloads are sent as `application/zip` with `X-Content-Type-Options: nosniff`. Unreadable archives are rejected by the hidden directory validator, non-array settings no longer cause a fatal error, and a missing `REQUEST_URI` no longer triggers warnings.
 * Storage protection: the `.htaccess` rules now work on Apache 2.2 and 2.4, `index.php` files prevent directory listings, and both are refreshed on every upgrade. Added an nginx rule to the security docs.
 * Package download URLs are no longer written to logs with their query string, fragment or credentials, which often hold license keys. Rejected or partial downloads are removed from the temp directory, and errors (not just exceptions) are formatted in logs.
 * Hardened the API keys REST endpoint: deleting a key checks capabilities before looking up the token, so the response no longer reveals whether a token exists; listing or creating keys for an unknown user returns a 404 instead of a fatal error; `user` is required when listing keys.

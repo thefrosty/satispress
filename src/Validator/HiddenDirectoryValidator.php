@@ -34,7 +34,14 @@ class HiddenDirectoryValidator implements ArtifactValidator {
 	public function validate( string $filename, Release $release ): bool {
 		$zip = new PclZip( $filename );
 
-		if ( $this->has_top_level_macosx_directory( $zip ) ) {
+		$contents = $zip->listContent();
+
+		// PclZip returns 0 when it can't read the archive.
+		if ( ! \is_array( $contents ) ) {
+			throw InvalidPackageArtifact::unreadableZip( $filename );
+		}
+
+		if ( $this->has_top_level_macosx_directory( $contents ) ) {
 			throw InvalidPackageArtifact::containsMacOsxDirectory( $filename );
 		}
 
@@ -42,17 +49,15 @@ class HiddenDirectoryValidator implements ArtifactValidator {
 	}
 
 	/**
-	 * Whether a zip contains a top level __MACOSX directory.
+	 * Whether a zip archive's contents include a top-level __MACOSX directory.
 	 *
 	 * @since 0.7.0
+	 * @since 4.0.0 Accepts the archive's contents instead of the archive.
 	 *
-	 * @param  PclZip $zip PclZip instance.
+	 * @param array $contents Archive contents from PclZip::listContent().
 	 * @return bool
 	 */
-	protected function has_top_level_macosx_directory( PclZip $zip ): bool {
-		$directories = [];
-
-		$contents = $zip->listContent();
+	protected function has_top_level_macosx_directory( array $contents ): bool {
 		foreach ( $contents as $file ) {
 			if ( str_starts_with( (string) $file['filename'], '__MACOSX/' ) ) {
 				return true;

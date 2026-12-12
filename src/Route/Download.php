@@ -120,11 +120,11 @@ class Download implements Route {
 	 * @return Response
 	 */
 	protected function send_package( Package $package, string $version ): Response {
-		if ( self::LATEST_VERSION === $version ) {
-			$version = $package->get_latest_release()->get_version();
-		}
-
 		try {
+			if ( self::LATEST_VERSION === $version ) {
+				$version = $package->get_latest_release()->get_version();
+			}
+
 			$release = $package->get_release( $version );
 		} catch ( InvalidReleaseVersion ) {
 			throw HttpException::forInvalidRelease( $package, $version );

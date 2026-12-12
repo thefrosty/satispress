@@ -202,10 +202,13 @@ class Settings extends AbstractHookProvider {
 	 *
 	 * @since 0.2.0
 	 *
-	 * @param array $value Settings values.
+	 * @param mixed $value Settings values.
 	 * @return array Sanitized and filtered settings values.
 	 */
-	public function sanitize_settings( array $value ): array {
+	public function sanitize_settings( mixed $value ): array {
+		// WordPress can pass a non-array, e.g. null when the option is deleted.
+		$value = \is_array( $value ) ? $value : [];
+
 		if ( ! empty( $value['vendor'] ) ) {
 			$value['vendor'] = preg_replace( '/[^a-z0-9_\-.]+/i', '', (string) $value['vendor'] );
 		}

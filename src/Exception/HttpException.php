@@ -52,6 +52,26 @@ class HttpException extends \Exception implements SatispressException {
 	}
 
 	/**
+	 * Create an exception for a request to an unknown route.
+	 *
+	 * @since 4.0.0
+	 *
+	 * @param string    $route    Route identifier.
+	 * @param int       $code     Optional. The Exception code.
+	 * @param Throwable $previous Optional. The previous throwable used for the exception chaining.
+	 * @return HTTPException
+	 */
+	public static function forUnknownRoute(
+		string $route,
+		int $code = 0,
+		?Throwable $previous = null
+	): HttpException {
+		$message = "Route does not exist; Route: {$route}";
+
+		return new static( $message, HTTP::NOT_FOUND, $code, $previous );
+	}
+
+	/**
 	 * Create an exception for a forbidden resource request.
 	 *
 	 * @since 0.3.0.
@@ -65,7 +85,7 @@ class HttpException extends \Exception implements SatispressException {
 		?Throwable $previous = null
 	): HttpException {
 		$user_id     = get_current_user_id();
-		$request_uri = $_SERVER['REQUEST_URI'];
+		$request_uri = $_SERVER['REQUEST_URI'] ?? '';
 		$message     = "Forbidden resource requested; User: {$user_id}; URI: {$request_uri}";
 
 		return new static( $message, HTTP::FORBIDDEN, $code, $previous );
