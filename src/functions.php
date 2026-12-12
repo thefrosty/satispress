@@ -123,24 +123,14 @@ function get_packages_permalink( ?array $args = null ): string {
  * Composer replaces the %package% placeholder with a package name (and
  * appends "~dev" when it looks for dev versions).
  *
+ * Classes should call Route\Metadata::get_url_template(); see sanitize_version().
+ *
  * @since 4.0.0
  *
  * @return string
  */
 function get_package_metadata_url(): string {
-	$permalink = get_option( 'permalink_structure' );
-
-	if ( empty( $permalink ) ) {
-		return add_query_arg(
-			[
-				'satispress_route'           => 'metadata',
-				'satispress_params[package]' => '%package%',
-			],
-			home_url( '/' )
-		);
-	}
-
-	return network_home_url( '/satispress/p2/%package%.json' );
+	return Route\Metadata::get_url_template();
 }
 
 /**
@@ -151,26 +141,23 @@ function get_package_metadata_url(): string {
  * release would be left out of packages.json. Versions Composer accepts are
  * returned unchanged (trimmed); otherwise the leading version number is used.
  *
+ * Classes should call VersionSanitizer::sanitize(). Functions added to this
+ * file aren't defined while an upgrade is still running the previous
+ * version's code, but classes are loaded from the new files.
+ *
  * @since 4.0.0
  *
  * @param string $version Version string.
  * @return string
  */
 function sanitize_version( string $version ): string {
-	$version = trim( $version );
-
-	if ( ! is_valid_composer_version( $version )
-		&& preg_match( '/^v?\d+(?:\.\d+)*(?:-?(?:alpha|beta|rc|patch|pl|p)\.?\d*)?/i', $version, $matches )
-		&& is_valid_composer_version( $matches[0] )
-	) {
-		return $matches[0];
-	}
-
-	return $version;
+	return VersionSanitizer::sanitize( $version );
 }
 
 /**
  * Whether Composer can parse a version string.
+ *
+ * Classes should call VersionSanitizer::is_valid(); see sanitize_version().
  *
  * @since 4.0.0
  *
@@ -178,17 +165,7 @@ function sanitize_version( string $version ): string {
  * @return bool
  */
 function is_valid_composer_version( string $version ): bool {
-	if ( '' === $version ) {
-		return false;
-	}
-
-	try {
-		( new \Composer\Semver\VersionParser() )->normalize( $version );
-	} catch ( \UnexpectedValueException ) {
-		return false;
-	}
-
-	return true;
+	return VersionSanitizer::is_valid( $version );
 }
 
 /**
@@ -198,25 +175,15 @@ function is_valid_composer_version( string $version ): bool {
  * credentials in the query string or user info, so only the scheme, host,
  * port and path are kept.
  *
+ * Classes should call UrlRedactor::redact(); see sanitize_version().
+ *
  * @since 4.0.0
  *
  * @param string $url URL.
  * @return string
  */
 function get_loggable_url( string $url ): string {
-	$parts = wp_parse_url( $url );
-
-	if ( empty( $parts['host'] ) ) {
-		return '';
-	}
-
-	$loggable = ( $parts['scheme'] ?? 'https' ) . '://' . $parts['host'];
-
-	if ( ! empty( $parts['port'] ) ) {
-		$loggable .= ':' . $parts['port'];
-	}
-
-	return $loggable . ( $parts['path'] ?? '' );
+	return UrlRedactor::redact( $url );
 }
 
 /**

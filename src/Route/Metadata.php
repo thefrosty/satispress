@@ -75,6 +75,32 @@ class Metadata implements Route {
 	}
 
 	/**
+	 * Retrieve the Composer v2 metadata URL template.
+	 *
+	 * Composer replaces the %package% placeholder with a package name (and
+	 * appends "~dev" when it looks for dev versions).
+	 *
+	 * @since 4.0.1
+	 *
+	 * @return string
+	 */
+	public static function get_url_template(): string {
+		$permalink = get_option( 'permalink_structure' );
+
+		if ( empty( $permalink ) ) {
+			return add_query_arg(
+				[
+					'satispress_route'           => 'metadata',
+					'satispress_params[package]' => '%package%',
+				],
+				home_url( '/' )
+			);
+		}
+
+		return network_home_url( '/satispress/p2/%package%.json' );
+	}
+
+	/**
 	 * Handle a request for a package's metadata.
 	 *
 	 * @since 4.0.0

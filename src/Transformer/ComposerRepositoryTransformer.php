@@ -19,10 +19,9 @@ use SatisPress\Exception\SatispressException;
 use SatisPress\Package;
 use SatisPress\ReleaseManager;
 use SatisPress\Repository\PackageRepository;
+use SatisPress\Route\Metadata;
 use SatisPress\VersionParser;
 use UnexpectedValueException;
-
-use function SatisPress\get_package_metadata_url;
 
 /**
  * Composer repository transformer class.
@@ -123,7 +122,7 @@ class ComposerRepositoryTransformer implements PackageRepositoryTransformer {
 
 		return [
 			'packages'           => [],
-			'metadata-url'       => get_package_metadata_url(),
+			'metadata-url'       => Metadata::get_url_template(),
 			'available-packages' => $names,
 			'warning'            => self::COMPOSER_V1_WARNING,
 			'warning-versions'   => self::COMPOSER_V1_VERSIONS,
