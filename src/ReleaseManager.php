@@ -12,6 +12,7 @@ declare ( strict_types = 1 );
 namespace SatisPress;
 
 use DateTimeImmutable;
+use SatisPress\Exception\FileNotFound;
 use SatisPress\Exception\FileOperationFailed;
 use SatisPress\Exception\InvalidReleaseSource;
 use SatisPress\HTTP\Response;
@@ -131,6 +132,38 @@ class ReleaseManager {
 	 */
 	public function published_time( Release $release ): DateTimeImmutable {
 		return new DateTimeImmutable( '@' . $this->storage->modified_time( $release->get_file_path() ) );
+	}
+
+	/**
+	 * Retrieve the time a package's release artifacts last changed.
+	 *
+	 * Includes the package's storage directory, whose modified time changes
+	 * when an artifact is added or removed, so deleting a release is detected
+	 * even when the newest remaining artifact is unchanged.
+	 *
+	 * @since 3.1.0
+	 *
+	 * @param Package $package Package instance.
+	 * @return DateTimeImmutable|null Time in UTC, or null if nothing is stored.
+	 */
+	public function last_modified( Package $package ): ?DateTimeImmutable {
+		$paths = [ $package->get_slug() ];
+
+		foreach ( $package->get_releases() as $release ) {
+			$paths[] = $release->get_file_path();
+		}
+
+		$timestamp = null;
+
+		foreach ( $paths as $path ) {
+			try {
+				$timestamp = max( $timestamp ?? 0, $this->storage->modified_time( $path ) );
+			} catch ( FileNotFound ) {
+				continue;
+			}
+		}
+
+		return null === $timestamp ? null : new DateTimeImmutable( '@' . $timestamp );
 	}
 
 	/**

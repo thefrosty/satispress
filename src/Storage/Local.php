@@ -117,14 +117,14 @@ class Local implements Storage {
 	}
 
 	/**
-	 * Retrieve the time a file was last modified.
+	 * Retrieve the time a file or directory was last modified.
 	 *
 	 * Release artifacts are written once when they're archived, so this is
 	 * effectively the time SatisPress first stored the release.
 	 *
 	 * @since 3.1.0
 	 *
-	 * @param string $file Relative file path.
+	 * @param string $file Relative file or directory path.
 	 * @throws FileNotFound If the file doesn't exist.
 	 * @return int Unix timestamp.
 	 */

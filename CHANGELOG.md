@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+* **Breaking:** Dropped Composer v1 support. `packages.json` is now a Composer v2 root index (`metadata-url` and `available-packages`), and each package's versions are served from `/satispress/p2/{vendor}/{package}.json`. Composer only fetches metadata for the packages it needs, and per-package `Last-Modified`/`304 Not Modified` responses let it reuse cached metadata. Composer 1 clients get a warning to upgrade. See [cedaro/satispress#226](https://github.com/cedaro/satispress/issues/226) and [cedaro/satispress#225](https://github.com/cedaro/satispress/issues/225).
+* Rewrite rules are flushed when SatisPress is upgraded so new routes are registered.
 * Added `published-time` to each version in `packages.json` so Composer 2.11's cooldown policy works with SatisPress repositories. The time is when SatisPress first stored the release artifact. See [cedaro/satispress#229](https://github.com/cedaro/satispress/issues/229).
 * Fixed a fatal error during upgrades when a plugin or theme update transient row has a `package` URL but no `new_version` (e.g. rows added by Git Updater). Plugin and theme rows are now read the same way whether they're arrays or objects. See [cedaro/satispress#227](https://github.com/cedaro/satispress/issues/227).
 * Added `#[\SensitiveParameter]` to API key token parameters so they're redacted from stack traces. See [#10](https://github.com/thefrosty/satispress/issues/10).
