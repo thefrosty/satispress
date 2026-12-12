@@ -20,7 +20,7 @@ class SanitizeVersionTest extends TestCase {
 			'parenthesized build'       => [ '3.1 (build 5)', '3.1' ],
 			'trailing label'            => [ '4.0.1 - premium', '4.0.1' ],
 			'pre-release with build'    => [ '2.0-RC1 build 7', '2.0-RC1' ],
-			'unparseable is unchanged'  => [ 'garbage', 'garbage' ],
+			'no version is unchanged'   => [ 'garbage', 'garbage' ],
 			'empty'                     => [ '', '' ],
 		];
 	}
