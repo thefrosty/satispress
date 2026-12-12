@@ -60,6 +60,7 @@ Oftentimes vendors only provide access to the latest release, so you're stuck if
 
 ## Requirements
 
+* WordPress 7.0 or later
 * PHP 8.4 or later
 * Composer 2 for projects that install packages from a SatisPress repository
 * Pretty permalinks enabled (_Settings &rarr; Permalinks_)

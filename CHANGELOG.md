@@ -4,6 +4,7 @@
 
 ## [4.0.0] - Unreleased
 
+* SatisPress now declares `Requires at least: 7.0`, so WordPress won't activate it on older versions.
 * Fixed a race in the Access screen where API keys could be requested before the user ID was set (`?user=null`), which the API keys endpoint now rejects.
 * With `WP_DEBUG` enabled, requests for unknown SatisPress routes or packages (e.g. `/satispress/p2/packages.json`) now return a 404 instead of an uncaught `HttpException`. Unexpected exceptions are still rethrown in debug mode.
 * **Breaking:** The Composer package is now `thefrosty/satispress` (was `cedaro/satispress`). Projects need to `composer remove cedaro/satispress` and `composer require thefrosty/satispress`.
