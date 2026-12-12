@@ -2,7 +2,7 @@
 
 As a standard WordPress plugin, installation is the same as most other plugins. This can be done by uploading the plugin as a zip file, or using Composer.
 
-SatisPress requires PHP 8.4 or later. Version 4.0.0 and later are released from the [thefrosty/satispress](https://github.com/thefrosty/satispress) fork.
+SatisPress requires WordPress 7.0 or later and PHP 8.4 or later. Version 4.0.0 and later are released from the [thefrosty/satispress](https://github.com/thefrosty/satispress) fork.
 
 ## Zip File
 

@@ -79,7 +79,8 @@ const store = createReduxStore( STORE_KEY, {
 		setUserId,
 	},
 	selectors: {
-		getApiKeys( state ) {
+		// The userId argument keys the resolver; the list itself is in state.
+		getApiKeys( state, userId ) {
 			return state.apiKeys || [];
 		},
 		getUserId( state ) {
@@ -87,8 +88,14 @@ const store = createReduxStore( STORE_KEY, {
 		},
 	},
 	resolvers: {
-		getApiKeys: () => async ( { dispatch, select } ) => {
-			const userId = select.getUserId();
+		// Takes the user ID as an argument rather than reading it from state:
+		// setUserId() runs in an effect after the first render, so the store's
+		// userId can still be null when this resolver first runs.
+		getApiKeys: ( userId ) => async ( { dispatch } ) => {
+			if ( ! userId ) {
+				return;
+			}
+
 			const apiKeys = await apiFetch( { path: `/satispress/v1/apikeys?user=${ userId }` } );
 			dispatch.setApiKeys( apiKeys );
 		},

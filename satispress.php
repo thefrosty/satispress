@@ -17,6 +17,7 @@
  * License URI: https://www.gnu.org/licenses/gpl-2.0.html
  * Text Domain: satispress
  * Domain Path: /languages
+ * Requires at least: 7.0
  * Requires PHP: 8.4
  * Network: true
  * GitHub Plugin URI: thefrosty/satispress
