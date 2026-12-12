@@ -1,5 +1,5 @@
 {
-	"name": "cedaro/satispress",
+	"name": "thefrosty/satispress",
 	"description": "Generate a Composer repository from installed WordPress plugins and themes.",
 	"keywords": [
 		"wordpress",
