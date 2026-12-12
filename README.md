@@ -71,7 +71,7 @@ Download `satispress.zip` from the [latest release](https://github.com/thefrosty
 Or install it with Composer:
 
 ```bash
-composer require thefrosty/satispress
+composer require thefrosty/satispress:^4.0
 ```
 
 See the [installation guide](docs/installation.md) for details, including switching from `cedaro/satispress`.

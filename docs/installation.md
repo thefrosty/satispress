@@ -34,14 +34,14 @@ add_filter( 'satispress_enable_update_checker', '__return_false' );
 Version 4.0.0 and later are published as `thefrosty/satispress`:
 
 ```bash
-composer require thefrosty/satispress
+composer require thefrosty/satispress:^4.0
 ```
 
 The upstream `cedaro/satispress` package on Packagist only has 3.x releases. To switch an existing project, remove the old package first, since both install to the same `satispress` plugin directory:
 
 ```bash
 composer remove cedaro/satispress
-composer require thefrosty/satispress
+composer require thefrosty/satispress:^4.0
 ```
 
 [Back to Index](index.md)
