@@ -2,6 +2,7 @@
 
 ## [Unreleased]
 
+* Package download URLs are no longer written to logs with their query string, fragment or credentials, which often hold license keys. Rejected or partial downloads are removed from the temp directory, and errors (not just exceptions) are formatted in logs.
 * Hardened the API keys REST endpoint: deleting a key checks capabilities before looking up the token, so the response no longer reveals whether a token exists; listing or creating keys for an unknown user returns a 404 instead of a fatal error; `user` is required when listing keys.
 * Fixed a fatal error during plugin and theme update checks when an update row has no `new_version`, and sanitized update versions before archiving them.
 * **Breaking:** Dropped Composer v1 support. `packages.json` is now a Composer v2 root index (`metadata-url` and `available-packages`), and each package's versions are served from `/satispress/p2/{vendor}/{package}.json`. Composer only fetches metadata for the packages it needs, and per-package `Last-Modified`/`304 Not Modified` responses let it reuse cached metadata. Composer 1 clients get a warning to upgrade. See [cedaro/satispress#226](https://github.com/cedaro/satispress/issues/226) and [cedaro/satispress#225](https://github.com/cedaro/satispress/issues/225).

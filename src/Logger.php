@@ -14,7 +14,7 @@ declare ( strict_types = 1 );
 namespace SatisPress;
 
 use DateTime;
-use Exception;
+use Throwable;
 use Psr\Log\AbstractLogger;
 use Psr\Log\LogLevel;
 use ReflectionClass;
@@ -126,7 +126,7 @@ final class Logger extends AbstractLogger {
 		}
 
 		// Append an exception.
-		if ( ! empty( $exception ) && $exception instanceof Exception ) {
+		if ( ! empty( $exception ) && $exception instanceof Throwable ) {
 			$line .= ' ' . $this->format_exception( $exception );
 		}
 
@@ -138,10 +138,10 @@ final class Logger extends AbstractLogger {
 	 *
 	 * @since 0.4.0
 	 *
-	 * @param Exception $e Exception.
+	 * @param Throwable $e Exception or error.
 	 * @return string
 	 */
-	protected function format_exception( Exception $e ): string {
+	protected function format_exception( Throwable $e ): string {
 		return wp_json_encode(
 			[
 				'message' => $e->getMessage(),

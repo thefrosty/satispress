@@ -192,6 +192,34 @@ function is_valid_composer_version( string $version ): bool {
 }
 
 /**
+ * Retrieve a version of a URL that's safe to write to logs.
+ *
+ * Package download URLs often carry license keys, signed tokens or
+ * credentials in the query string or user info, so only the scheme, host,
+ * port and path are kept.
+ *
+ * @since 4.0.0
+ *
+ * @param string $url URL.
+ * @return string
+ */
+function get_loggable_url( string $url ): string {
+	$parts = wp_parse_url( $url );
+
+	if ( empty( $parts['host'] ) ) {
+		return '';
+	}
+
+	$loggable = ( $parts['scheme'] ?? 'https' ) . '://' . $parts['host'];
+
+	if ( ! empty( $parts['port'] ) ) {
+		$loggable .= ':' . $parts['port'];
+	}
+
+	return $loggable . ( $parts['path'] ?? '' );
+}
+
+/**
  * Retrieve ID for the user being edited.
  *
  * @since 0.3.0
