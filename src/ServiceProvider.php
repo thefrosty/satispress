@@ -132,6 +132,10 @@ class ServiceProvider implements ServiceProviderInterface {
 				$request->set_header( 'PHP_AUTH_PW', $_SERVER['PHP_AUTH_PW'] ?? null );
 			}
 
+			if ( isset( $_SERVER['HTTP_IF_MODIFIED_SINCE'] ) ) {
+				$request->set_header( 'If-Modified-Since', sanitize_text_field( wp_unslash( $_SERVER['HTTP_IF_MODIFIED_SINCE'] ) ) );
+			}
+
 			return $request;
 		};
 
@@ -272,6 +276,15 @@ class ServiceProvider implements ServiceProviderInterface {
 			$container['transformer.composer_repository']
 		) );
 
+		$container['route.metadata'] = ( fn( $container ) => new Route\Metadata(
+			$container['repository.managed'],
+			$container['transformer.composer_repository'],
+			$container['release.manager'],
+			// Report SatisPress updates as metadata changes so Composer
+			// refreshes cached metadata when the output format changes.
+			(int) filemtime( \dirname( __DIR__ ) . '/satispress.php' )
+		) );
+
 		$container['route.download'] = ( fn( $container ) => new Route\Download(
 			$container['repository.managed'],
 			$container['release.manager']
@@ -282,6 +295,7 @@ class ServiceProvider implements ServiceProviderInterface {
 			[
 				'composer' => 'route.composer',
 				'download' => 'route.download',
+				'metadata' => 'route.metadata',
 			]
 		) );
 

@@ -23,6 +23,9 @@ use WP_Http as HTTP;
 /**
  * Class for rendering packages.json for Composer.
  *
+ * Serves the Composer v2 root index. Package versions are served by the
+ * metadata route.
+ *
  * @since 0.3.0
  */
 class Composer implements Route {

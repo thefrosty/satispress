@@ -118,6 +118,8 @@ class Upgrade extends AbstractHookProvider {
 		}
 
 		if ( version_compare( $saved_version, VERSION, '<' ) ) {
+			// Pick up rewrite rules added in new versions.
+			update_option( 'satispress_flush_rewrite_rules', 'yes' );
 			update_option( self::VERSION_OPTION_NAME, VERSION );
 		}
 	}

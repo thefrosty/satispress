@@ -134,11 +134,11 @@ class CachedStorage implements Storage {
 	}
 
 	/**
-	 * Retrieve the time a file was last modified.
+	 * Retrieve the time a file or directory was last modified.
 	 *
 	 * @since 3.1.0
 	 *
-	 * @param string $file Relative file path.
+	 * @param string $file Relative file or directory path.
 	 * @throws \SatisPress\Exception\FileNotFound If the file doesn't exist.
 	 * @return int Unix timestamp.
 	 */

@@ -118,6 +118,32 @@ function get_packages_permalink( ?array $args = null ): string {
 }
 
 /**
+ * Retrieve the Composer v2 metadata URL template.
+ *
+ * Composer replaces the %package% placeholder with a package name (and
+ * appends "~dev" when it looks for dev versions).
+ *
+ * @since 3.1.0
+ *
+ * @return string
+ */
+function get_package_metadata_url(): string {
+	$permalink = get_option( 'permalink_structure' );
+
+	if ( empty( $permalink ) ) {
+		return add_query_arg(
+			[
+				'satispress_route'           => 'metadata',
+				'satispress_params[package]' => '%package%',
+			],
+			home_url( '/' )
+		);
+	}
+
+	return network_home_url( '/satispress/p2/%package%.json' );
+}
+
+/**
  * Sanitize a plugin or theme version for use as a Composer version.
  *
  * Some vendors put extra text in the version header, like
