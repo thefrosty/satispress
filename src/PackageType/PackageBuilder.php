@@ -16,6 +16,8 @@ use SatisPress\Package;
 use SatisPress\Release;
 use SatisPress\ReleaseManager;
 
+use function SatisPress\sanitize_version;
+
 /**
  * Package builder class.
  *
@@ -162,12 +164,13 @@ class PackageBuilder {
 	 * Set the installed version.
 	 *
 	 * @since 0.3.0
+	 * @since 3.1.0 The version is sanitized for Composer.
 	 *
 	 * @param string $version Version.
 	 * @return $this
 	 */
 	public function set_installed_version( string $version ): self {
-		return $this->set( 'installed_version', $version );
+		return $this->set( 'installed_version', sanitize_version( $version ) );
 	}
 
 	/**
@@ -353,7 +356,12 @@ class PackageBuilder {
 			return null;
 		}
 
-		return new Release( $package, (string) $version, (string) $source_url );
+		$version = sanitize_version( (string) $version );
+		if ( '' === $version ) {
+			return null;
+		}
+
+		return new Release( $package, $version, (string) $source_url );
 	}
 
 	/**
