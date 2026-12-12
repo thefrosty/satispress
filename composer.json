@@ -58,7 +58,7 @@
 		"brain/monkey": "^2.2",
 		"cedaro/wp-test-suite": "dev-develop",
 		"dealerdirect/phpcodesniffer-composer-installer": "^1.0",
-		"php-stubs/wordpress-stubs": "^6.4",
+		"php-stubs/wordpress-stubs": "^7.2",
 		"phpcompatibility/phpcompatibility-wp": "^2",
 		"phpunit/phpunit": "^10",
 		"rector/rector": "^2.5",
