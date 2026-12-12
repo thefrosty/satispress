@@ -130,4 +130,17 @@ class CachedStorageTest extends TestCase {
 
 		$this->assertTrue( $storage->delete( 'basic/basic-1.0.zip' ) );
 	}
+
+	public function test_modified_time_is_delegated_to_inner_storage() {
+		$inner = $this->createMock( Storage::class );
+		$inner
+			->expects( $this->once() )
+			->method( 'modified_time' )
+			->with( 'basic/basic-1.0.zip' )
+			->willReturn( 1735689600 );
+
+		$storage = new CachedStorage( $inner, self::CACHE_TTL );
+
+		$this->assertSame( 1735689600, $storage->modified_time( 'basic/basic-1.0.zip' ) );
+	}
 }

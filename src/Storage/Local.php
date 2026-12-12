@@ -117,6 +117,29 @@ class Local implements Storage {
 	}
 
 	/**
+	 * Retrieve the time a file was last modified.
+	 *
+	 * Release artifacts are written once when they're archived, so this is
+	 * effectively the time SatisPress first stored the release.
+	 *
+	 * @since 3.1.0
+	 *
+	 * @param string $file Relative file path.
+	 * @throws FileNotFound If the file doesn't exist.
+	 * @return int Unix timestamp.
+	 */
+	public function modified_time( string $file ): int {
+		$filename = $this->get_absolute_path( $file );
+		$time     = file_exists( $filename ) ? filemtime( $filename ) : false;
+
+		if ( false === $time ) {
+			throw FileNotFound::forInvalidModifiedTime( $filename );
+		}
+
+		return $time;
+	}
+
+	/**
 	 * Move a file.
 	 *
 	 * @since 0.3.0
@@ -136,6 +159,11 @@ class Local implements Storage {
 		if ( ! rename( $source, $filename ) ) {
 			return false;
 		}
+
+		// Stamp the artifact with the time it was stored, since rename()
+		// keeps the source file's modified time.
+		// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_touch
+		touch( $filename );
 
 		return true;
 	}
