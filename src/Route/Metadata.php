@@ -11,6 +11,7 @@ declare ( strict_types = 1 );
 
 namespace SatisPress\Route;
 
+use Composer\MetadataMinifier\MetadataMinifier;
 use DateTimeImmutable;
 use SatisPress\Capabilities;
 use SatisPress\Exception\HttpException;
@@ -46,6 +47,13 @@ class Metadata implements Route {
 	 * @var string
 	 */
 	const HTTP_DATE_FORMAT = 'D, d M Y H:i:s \G\M\T';
+
+	/**
+	 * Value of the "minified" key that tells Composer to expand version data.
+	 *
+	 * @var string
+	 */
+	const MINIFIED_FORMAT = 'composer/2.0';
 
 	/**
 	 * Constructor.
@@ -112,8 +120,15 @@ class Metadata implements Route {
 
 		$headers['Content-Type'] = 'application/json; charset=' . get_option( 'blog_charset' );
 
+		// Versions are sorted newest first, so each one only lists what
+		// changed from the previous one.
 		return new Response(
-			new JsonBody( [ 'packages' => [ $name => $versions ] ] ),
+			new JsonBody(
+				[
+					'packages' => [ $name => MetadataMinifier::minify( $versions ) ],
+					'minified' => self::MINIFIED_FORMAT,
+				]
+			),
 			HTTP::OK,
 			$headers
 		);
