@@ -9,4 +9,5 @@
 /phpcs.xml
 /.phpcs.xml
 /.phpunit.result.cache
+/tests/.phpunit.cache
 /phpunit.xml

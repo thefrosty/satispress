@@ -14,6 +14,8 @@ use SatisPress\Storage\Local as LocalStorage;
 use SatisPress\Test\Unit\TestCase;
 
 class PluginTest extends TestCase {
+	protected PluginBuilder $builder;
+
 	public function setUp(): void {
 		parent::setUp();
 

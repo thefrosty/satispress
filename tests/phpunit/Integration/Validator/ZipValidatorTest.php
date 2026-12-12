@@ -10,6 +10,12 @@ use SatisPress\Test\Unit\TestCase;
 use SatisPress\Validator\ZipValidator;
 
 class ZipValidatorTest extends TestCase {
+	protected string $directory;
+
+	protected Release $release;
+
+	protected ZipValidator $validator;
+
 	public function setUp(): void {
 		parent::setUp();
 

@@ -16,6 +16,7 @@ use function SatisPress\get_packages_permalink;
 use function SatisPress\plugin;
 
 class AuthenticationTest extends TestCase {
+	protected Authentication $provider;
 	protected static $api_key;
 	protected static $user_id;
 	protected static $redefine_handle;

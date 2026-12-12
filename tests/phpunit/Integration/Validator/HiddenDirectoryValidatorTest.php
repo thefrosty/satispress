@@ -9,6 +9,12 @@ use SatisPress\Test\Unit\TestCase;
 use SatisPress\Validator\HiddenDirectoryValidator;
 
 class HiddenDirectoryValidatorTest extends TestCase {
+	protected string $directory;
+
+	protected Release $release;
+
+	protected HiddenDirectoryValidator $validator;
+
 	public function setUp(): void {
 		parent::setUp();
 

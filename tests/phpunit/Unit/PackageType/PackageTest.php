@@ -11,6 +11,8 @@ use SatisPress\ReleaseManager;
 use SatisPress\Test\Unit\TestCase;
 
 class PackageTest extends TestCase {
+	protected BasePackage $package;
+
 	public function setUp(): void {
 		parent::setUp();
 
