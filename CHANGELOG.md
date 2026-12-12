@@ -2,9 +2,11 @@
 
 ## [Unreleased]
 
+## [4.0.1] - 2026-12-12
+
 * Fixed a fatal error (`Call to undefined function SatisPress\sanitize_version()`) when upgrading from 3.x to 4.0.0. The 4.0 helpers in `src/functions.php` are now wrappers around `VersionSanitizer`, `UrlRedactor` and `Route\Metadata::get_url_template()`, which classes call directly. SatisPress also skips archiving packages for the rest of the request when it upgrades itself, and a unit test fails if a class calls a `functions.php` function added after 3.0.0.
 
-## [4.0.0] - Unreleased
+## [4.0.0] - 2026-12-12
 
 * SatisPress now declares `Requires at least: 7.0`, so WordPress won't activate it on older versions.
 * Fixed a race in the Access screen where API keys could be requested before the user ID was set (`?user=null`), which the API keys endpoint now rejects.
@@ -182,8 +184,9 @@ Major changes include:
 * [Capabilities](docs/security.md#capabilities) were added for viewing and downloading packages, as well as managing SatisPress options. Only administrators have access by default.
 * The storage layer was abstracted to make it swappable.
 
-[Unreleased]: https://github.com/thefrosty/satispress/compare/v4.0.0...HEAD
-[4.0.0]: https://github.com/thefrosty/satispress/compare/v3.0.0...v4.0.0
+[Unreleased]: https://github.com/thefrosty/satispress/compare/4.0.1...HEAD
+[4.0.1]: https://github.com/thefrosty/satispress/compare/4.0.0...4.0.1
+[4.0.0]: https://github.com/thefrosty/satispress/compare/3.0.0...4.0.0
 [3.0.0]: https://github.com/cedaro/satispress/compare/v2.0.1...v3.0.0
 [2.0.1]: https://github.com/cedaro/satispress/compare/v2.0.0...v2.0.1
 [2.0.0]: https://github.com/cedaro/satispress/compare/v1.0.4...v2.0.0
