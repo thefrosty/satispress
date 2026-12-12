@@ -1,6 +1,16 @@
 # SatisPress
 
+[![Latest release](https://img.shields.io/github/v/release/thefrosty/satispress?sort=semver&label=release)](https://github.com/thefrosty/satispress/releases/latest)
+[![Packagist version](https://img.shields.io/packagist/v/thefrosty/satispress?label=packagist)](https://packagist.org/packages/thefrosty/satispress)
+[![CI](https://img.shields.io/github/actions/workflow/status/thefrosty/satispress/main.yml?event=pull_request&label=CI)](https://github.com/thefrosty/satispress/actions/workflows/main.yml)
+[![PHP](https://img.shields.io/badge/php-%3E%3D8.4-777BB4?logo=php&logoColor=white)](https://www.php.net/supported-versions.php)
+[![Composer](https://img.shields.io/badge/composer-2.x-885630?logo=composer&logoColor=white)](https://getcomposer.org/)
+[![WordPress plugin](https://img.shields.io/badge/wordpress-plugin-21759B?logo=wordpress&logoColor=white)](https://github.com/thefrosty/satispress)
+[![License](https://img.shields.io/badge/license-GPL--2.0--or--later-blue)](https://www.gnu.org/licenses/gpl-2.0.html)
+
 Facilitate modern best practices for managing WordPress websites by automating Composer support for private plugins and themes.
+
+> **About this fork:** `thefrosty/satispress` is a maintained fork of [cedaro/satispress](https://github.com/cedaro/satispress). Version 4.0 serves Composer 2 repository metadata, requires PHP 8.4, and is published as `thefrosty/satispress`. See the [changelog](CHANGELOG.md) for what changed and how to upgrade.
 
 ## What is Composer?
 
@@ -48,10 +58,64 @@ SatisPress can still benefit you since it makes releases downloadable directly f
 
 Oftentimes vendors only provide access to the latest release, so you're stuck if something breaks and you didn't save the previous version. With SatisPress, you can download previously cached releases to rollback if needed and compare the code to see what changed.
 
+## Requirements
+
+* PHP 8.4 or later
+* Composer 2 for projects that install packages from a SatisPress repository
+* Pretty permalinks enabled (_Settings &rarr; Permalinks_)
+
+## Installation
+
+Download `satispress.zip` from the [latest release](https://github.com/thefrosty/satispress/releases/latest) and upload it on the _Plugins &rarr; Add New_ screen. Release zip installs receive updates from this repository's GitHub releases on the _Plugins_ screen.
+
+Or install it with Composer:
+
+```bash
+composer require thefrosty/satispress
+```
+
+See the [installation guide](docs/installation.md) for details, including switching from `cedaro/satispress`.
+
+## Using the repository
+
+Add your SatisPress repository to a project's `composer.json`, using an [API key](docs/security.md#api-keys) to authenticate:
+
+```json
+{
+	"repositories": {
+		"satispress": {
+			"type": "composer",
+			"url": "https://example.com/satispress/"
+		}
+	}
+}
+```
+
+Then require packages with the `satispress` vendor (or your custom vendor):
+
+```bash
+composer require satispress/plugin-slug
+```
+
+Composer reads `packages.json` and fetches each package's metadata from `/satispress/p2/{vendor}/{package}.json` as needed. See [Composer](docs/composer.md) for authentication and more.
+
 ## Documentation
 
 For installation notes, information about usage, security, and more, see the [documentation](docs/index.md).
 
+## Contributing
+
+Bug reports and pull requests are welcome on [GitHub](https://github.com/thefrosty/satispress/issues). Please report security vulnerabilities privately; see [Security](docs/security.md).
+
+```bash
+composer install
+composer test              # Unit tests
+composer test:integration  # Integration tests (requires MySQL; see tests/phpunit/wp-tests-config.php)
+composer phpcs
+```
+
 ## Credits
 
 Created by [Brady Vercher](https://www.cedaro.com/) and supported by [Gary Jones](https://gamajo.com).
+
+This fork is maintained by [Austin Passy](https://austin.passy.co/).
