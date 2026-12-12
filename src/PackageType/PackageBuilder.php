@@ -315,29 +315,45 @@ class PackageBuilder {
 	/**
 	 * Retrieve a release for a pending theme or plugin update.
 	 *
+	 * Update transients can be modified by third-party filters, so rows are
+	 * normalized to arrays and only used when both the version and the
+	 * package URL are present.
+	 *
 	 * @since 0.3.0
 	 *
 	 * @param Package $package Package instance.
 	 * @return null|Release
 	 */
-	protected function get_package_update( Package $package ) {
-		$release = null;
-
+	protected function get_package_update( Package $package ): ?Release {
 		if ( $package instanceof Plugin ) {
 			$updates = get_site_transient( 'update_plugins' );
-			if ( ! empty( $updates->response[ $package->get_basename() ]->package ) ) {
-				$update  = $updates->response[ $package->get_basename() ];
-				$release = new Release( $package, $update->new_version, (string) $update->package );
-			}
+			$key     = $package->get_basename();
 		} elseif ( $package instanceof Theme ) {
 			$updates = get_site_transient( 'update_themes' );
-			if ( ! empty( $updates->response[ $package->get_slug() ]['package'] ) ) {
-				$update  = $updates->response[ $package->get_slug() ];
-				$release = new Release( $package, $update['new_version'], (string) $update['package'] );
-			}
+			$key     = $package->get_slug();
+		} else {
+			return null;
 		}
 
-		return $release;
+		$update = \is_object( $updates ) ? ( $updates->response[ $key ] ?? null ) : null;
+
+		if ( ! \is_array( $update ) && ! \is_object( $update ) ) {
+			return null;
+		}
+
+		$update     = (array) $update;
+		$version    = $update['new_version'] ?? null;
+		$source_url = $update['package'] ?? null;
+
+		if ( ! \is_scalar( $version ) || '' === (string) $version ) {
+			return null;
+		}
+
+		if ( ! \is_scalar( $source_url ) || '' === (string) $source_url ) {
+			return null;
+		}
+
+		return new Release( $package, (string) $version, (string) $source_url );
 	}
 
 	/**
