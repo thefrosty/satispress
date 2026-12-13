@@ -75,6 +75,14 @@ class ServiceProvider implements ServiceProviderInterface {
 
 		$container['hooks.activation'] = fn() => new Provider\Activation();
 
+		$container['hooks.add_plugin_icons'] = fn() => new Provider\AddPluginIcons(
+			[
+				Provider\AddPluginIcons::ICON_SVG => plugin()->get_url( 'images/icon.svg' ),
+				Provider\AddPluginIcons::ICON_1X  => plugin()->get_url( 'images/icon-128x128.png' ),
+				Provider\AddPluginIcons::ICON_2X  => plugin()->get_url( 'images/icon-256x256.png' ),
+			]
+		);
+
 		$container['hooks.admin_assets'] = fn() => new Provider\AdminAssets();
 
 		$container['hooks.authentication'] = fn( $container ) => new Provider\Authentication(
