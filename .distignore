@@ -2,7 +2,6 @@
 .git
 .github
 .idea
-assets/wordpress-org
 bin
 dist
 docs

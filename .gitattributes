@@ -1,6 +1,5 @@
 /.git export-ignore
 /.github export-ignore
-/assets/wordpress-org export-ignore
 /bin export-ignore
 /docs export-ignore
 /node_modules export-ignore
