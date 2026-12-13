@@ -1,4 +1,4 @@
-<p align="center"><img src="images/banner-772x250.png" srcset="images/banner-772x250.png 1x, images/banner-1544x500.png 2x" width="772" alt="SatisPress: your WordPress plugins and themes as a private Composer repository"></p>
+<p align="center"><img src="images/banner-1544x500.png" width="772" alt="SatisPress: your WordPress plugins and themes as a private Composer repository"></p>
 
 # SatisPress
 
