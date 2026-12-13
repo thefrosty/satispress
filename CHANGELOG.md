@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+* Added plugin directory banners and icons in `images/`. The icons also appear in SatisPress' plugin data in the admin (`all_plugins`), using a copy of wp-utilities' `AddPluginIcons` until SatisPress moves to [thefrosty/wp-utilities](https://github.com/thefrosty/wp-utilities).
+
 ## [4.0.1] - 2026-12-12
 
 * Fixed a fatal error (`Call to undefined function SatisPress\sanitize_version()`) when upgrading from 3.x to 4.0.0. The 4.0 helpers in `src/functions.php` are now wrappers around `VersionSanitizer`, `UrlRedactor` and `Route\Metadata::get_url_template()`, which classes call directly. SatisPress also skips archiving packages for the rest of the request when it upgrades itself, and a unit test fails if a class calls a `functions.php` function added after 3.0.0.
