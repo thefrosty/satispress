@@ -17,7 +17,8 @@ namespace SatisPress\Provider;
 use Cedaro\WP\Plugin\AbstractHookProvider;
 
 /**
- * Adds SatisPress' icons to its plugin data in the admin.
+ * Adds SatisPress' icons wherever WordPress shows plugin icons: plugin data,
+ * the plugin information API and update rows.
  *
  * @link https://github.com/thefrosty/wp-utilities/blob/develop/src/WpAdmin/AddPluginIcons.php
  *
@@ -46,11 +47,25 @@ class AddPluginIcons extends AbstractHookProvider {
 	final public const string ICON_SVG = 'svg';
 
 	/**
+	 * The `plugins_api` action that requests a plugin's details.
+	 *
+	 * @var string
+	 */
+	final public const string PLUGINS_API_ACTION = 'plugin_information';
+
+	/**
 	 * Plugin data key that holds the icons.
 	 *
 	 * @var string
 	 */
 	final public const string PLUGIN_DATA_ICONS = 'icons';
+
+	/**
+	 * Update transient groups that can hold SatisPress' row.
+	 *
+	 * @var string[]
+	 */
+	final public const array UPDATE_GROUPS = [ 'response', 'no_update' ];
 
 	/**
 	 * Constructor method.
@@ -75,9 +90,15 @@ class AddPluginIcons extends AbstractHookProvider {
 	 * @since 4.1.0
 	 */
 	public function register_hooks() {
-		if ( ! empty( $this->icons ) ) {
-			add_filter( 'all_plugins', [ $this, 'filter_all_plugins' ] );
+		if ( empty( $this->get_icons() ) ) {
+			return;
 		}
+
+		add_filter( 'all_plugins', [ $this, 'filter_all_plugins' ] );
+		// After the update checker builds its plugin information (priority 20).
+		add_filter( 'plugins_api', [ $this, 'filter_plugins_api' ], 30, 3 );
+		// After the update checker injects its update (priority 10).
+		add_filter( 'site_transient_update_plugins', [ $this, 'filter_update_plugins' ], 20 );
 	}
 
 	/**
@@ -97,12 +118,81 @@ class AddPluginIcons extends AbstractHookProvider {
 			return $plugins;
 		}
 
-		foreach ( [ self::ICON_SVG, self::ICON_1X, self::ICON_2X ] as $key ) {
-			if ( \array_key_exists( $key, $this->icons ) ) {
-				$plugins[ $basename ][ self::PLUGIN_DATA_ICONS ][ $key ] = $this->icons[ $key ];
+		$plugins[ $basename ][ self::PLUGIN_DATA_ICONS ] = $this->merge_icons( $plugins[ $basename ][ self::PLUGIN_DATA_ICONS ] ?? [] );
+
+		return $plugins;
+	}
+
+	/**
+	 * Add the icons to SatisPress' plugin information.
+	 *
+	 * @since 4.1.0
+	 *
+	 * @param false|object|array $result The result object, array or false.
+	 * @param string             $action The type of information being requested.
+	 * @param object             $args   Plugin API arguments.
+	 * @return false|object|array
+	 */
+	public function filter_plugins_api( $result, $action, $args ) {
+		if (
+			self::PLUGINS_API_ACTION !== $action
+			|| ! \is_object( $result )
+			|| ( $args->slug ?? '' ) !== $this->plugin->get_slug()
+		) {
+			return $result;
+		}
+
+		$result->{self::PLUGIN_DATA_ICONS} = $this->merge_icons( $result->{self::PLUGIN_DATA_ICONS} ?? [] );
+
+		return $result;
+	}
+
+	/**
+	 * Add the icons to SatisPress' row in the plugin update transient.
+	 *
+	 * @since 4.1.0
+	 *
+	 * @param mixed $transient Value of the `update_plugins` site transient.
+	 * @return mixed
+	 */
+	public function filter_update_plugins( $transient ) {
+		if ( ! \is_object( $transient ) ) {
+			return $transient;
+		}
+
+		$basename = $this->plugin->get_basename();
+
+		foreach ( self::UPDATE_GROUPS as $group ) {
+			$item = $transient->{$group}[ $basename ] ?? null;
+
+			if ( \is_object( $item ) ) {
+				$item->{self::PLUGIN_DATA_ICONS} = $this->merge_icons( $item->{self::PLUGIN_DATA_ICONS} ?? [] );
 			}
 		}
 
-		return $plugins;
+		return $transient;
+	}
+
+	/**
+	 * The configured icons, limited to the sizes WordPress supports.
+	 *
+	 * @since 4.1.0
+	 *
+	 * @return array<string, string>
+	 */
+	protected function get_icons(): array {
+		return \array_intersect_key( $this->icons, array_flip( [ self::ICON_SVG, self::ICON_1X, self::ICON_2X ] ) );
+	}
+
+	/**
+	 * Merge the icons into an existing icons array; SatisPress' icons win.
+	 *
+	 * @since 4.1.0
+	 *
+	 * @param mixed $icons Existing icons.
+	 * @return array<string, string>
+	 */
+	protected function merge_icons( $icons ): array {
+		return array_merge( (array) $icons, $this->get_icons() );
 	}
 }

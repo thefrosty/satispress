@@ -2,7 +2,7 @@
 
 ## [Unreleased]
 
-* Added plugin directory banners and icons in `images/`. The icons also appear in SatisPress' plugin data in the admin (`all_plugins`), using a copy of wp-utilities' `AddPluginIcons` until SatisPress moves to [thefrosty/wp-utilities](https://github.com/thefrosty/wp-utilities).
+* Added plugin directory banners and icons in `images/`. The icons are added to SatisPress' plugin data (`all_plugins`), its plugin details (`plugins_api`) and its update rows (`site_transient_update_plugins`), using a copy of wp-utilities' `AddPluginIcons` until SatisPress moves to [thefrosty/wp-utilities](https://github.com/thefrosty/wp-utilities).
 
 ## [4.0.1] - 2026-12-12
 
