@@ -85,6 +85,11 @@ class ServiceProvider implements ServiceProviderInterface {
 
 		$container['hooks.admin_assets'] = fn() => new Provider\AdminAssets();
 
+		$container['hooks.archive_cleanup'] = fn( $container ) => new Provider\ArchiveCleanup(
+			$container['storage.local'],
+			$container['logger']
+		);
+
 		$container['hooks.authentication'] = fn( $container ) => new Provider\Authentication(
 			$container['authentication.servers'],
 			$container['http.request']
