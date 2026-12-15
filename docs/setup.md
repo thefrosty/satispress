@@ -20,6 +20,18 @@ Once packages have been added to the repository and releases become available, t
 
 ![Screenshot of the Repository tab showing releases for a package](images/repository.png)
 
+## Remove Plugins or Themes
+
+Unchecking a package in the **Manage Packages** panel removes it from the repository right away, and Composer can no longer download it. Its archived releases are kept, so checking it again restores every version.
+
+When you delete a plugin or theme from WordPress, SatisPress stops managing it and deletes its archived releases. Archives of packages that are no longer installed are also cleaned up after SatisPress upgrades. Before deleting a package, remove it from the `composer.json` of any project that requires it: a fresh `composer install` fails for packages that are gone.
+
+To keep archives of deleted plugins and themes, turn the cleanup off:
+
+```php
+add_filter( 'satispress_delete_orphaned_archives', '__return_false' );
+```
+
 ## Create an API Key
 
 Cached packages are automatically protected, so you'll need to create an API key on the **Access** tab to access them from Composer.

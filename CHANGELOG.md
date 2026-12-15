@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+* Deleting a plugin or theme now removes it from the managed packages and deletes its archived releases. Archives of packages that are no longer installed are also deleted after SatisPress upgrades. Use the `satispress_delete_orphaned_archives` filter to keep them.
+
 * Added plugin directory banners and icons in `images/`. The icons are added to SatisPress' plugin data (`all_plugins`), its plugin details (`plugins_api`) and its update rows (`site_transient_update_plugins`), using a copy of wp-utilities' `AddPluginIcons` until SatisPress moves to [thefrosty/wp-utilities](https://github.com/thefrosty/wp-utilities).
 
 ## [4.0.1] - 2026-12-12

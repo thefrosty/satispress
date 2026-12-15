@@ -48,6 +48,7 @@ class Plugin extends BasePlugin implements Composable {
 			->register_hooks( $container->get( 'hooks.request_handler' ) )
 			->register_hooks( $container->get( 'hooks.rest' ) )
 			->register_hooks( $container->get( 'hooks.package_archiver' ) )
+			->register_hooks( $container->get( 'hooks.archive_cleanup' ) )
 			->register_hooks( $container->get( 'hooks.update_checker' ) );
 
 		if ( is_admin() ) {

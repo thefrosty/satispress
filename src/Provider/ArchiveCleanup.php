@@ -1,0 +1,263 @@
+<?php
+/**
+ * Archive cleanup provider.
+ *
+ * @package SatisPress
+ * @license GPL-2.0-or-later
+ * @since 4.1.0
+ */
+
+declare ( strict_types = 1 );
+
+namespace SatisPress\Provider;
+
+use Cedaro\WP\Plugin\AbstractHookProvider;
+use DirectoryIterator;
+use Psr\Log\LoggerInterface;
+use SatisPress\Storage\Local;
+
+/**
+ * Deletes archived releases of plugins and themes that are no longer installed.
+ *
+ * Runs when a plugin or theme is deleted, and after SatisPress upgrades so
+ * archives left behind by earlier versions are cleaned up too.
+ *
+ * @since 4.1.0
+ */
+class ArchiveCleanup extends AbstractHookProvider {
+	/**
+	 * Filter that can turn the cleanup off.
+	 *
+	 * @var string
+	 */
+	final public const string FILTER_ENABLED = 'satispress_delete_orphaned_archives';
+
+	/**
+	 * Option holding the managed plugin basenames.
+	 *
+	 * @var string
+	 */
+	final public const string PLUGINS_OPTION = 'satispress_plugins';
+
+	/**
+	 * Option holding the managed theme slugs.
+	 *
+	 * @var string
+	 */
+	final public const string THEMES_OPTION = 'satispress_themes';
+
+	/**
+	 * Constructor method.
+	 *
+	 * @since 4.1.0
+	 *
+	 * @param Local           $storage Local package storage.
+	 * @param LoggerInterface $logger  Logger.
+	 */
+	public function __construct(
+		protected readonly Local $storage,
+		protected readonly LoggerInterface $logger
+	) {
+	}
+
+	/**
+	 * Register hooks.
+	 *
+	 * @since 4.1.0
+	 */
+	public function register_hooks() {
+		add_action( 'deleted_plugin', [ $this, 'handle_deleted_plugin' ], 10, 2 );
+		add_action( 'deleted_theme', [ $this, 'handle_deleted_theme' ], 10, 2 );
+		add_action( 'update_option_' . Upgrade::VERSION_OPTION_NAME, [ $this, 'delete_orphaned_archives' ], 10, 0 );
+	}
+
+	/**
+	 * Stop managing a deleted plugin and delete orphaned archives.
+	 *
+	 * @since 4.1.0
+	 *
+	 * @param string $plugin_file Plugin basename.
+	 * @param bool   $deleted     Whether the plugin was deleted.
+	 */
+	public function handle_deleted_plugin( $plugin_file, $deleted ): void {
+		if ( ! $deleted ) {
+			return;
+		}
+
+		$this->remove_from_option( self::PLUGINS_OPTION, (string) $plugin_file );
+		$this->delete_orphaned_archives();
+	}
+
+	/**
+	 * Stop managing a deleted theme and delete orphaned archives.
+	 *
+	 * @since 4.1.0
+	 *
+	 * @param string $stylesheet Theme slug.
+	 * @param bool   $deleted    Whether the theme was deleted.
+	 */
+	public function handle_deleted_theme( $stylesheet, $deleted ): void {
+		if ( ! $deleted ) {
+			return;
+		}
+
+		$this->remove_from_option( self::THEMES_OPTION, (string) $stylesheet );
+		$this->delete_orphaned_archives();
+	}
+
+	/**
+	 * Delete the archives of every package whose plugin or theme isn't installed.
+	 *
+	 * @since 4.1.0
+	 *
+	 * @return string[] Slugs whose archives were deleted.
+	 */
+	public function delete_orphaned_archives(): array {
+		/**
+		 * Whether to delete archives of plugins and themes that are no longer installed.
+		 *
+		 * @since 4.1.0
+		 *
+		 * @param bool $enabled Whether to delete orphaned archives. Default true.
+		 */
+		if ( ! apply_filters( self::FILTER_ENABLED, true ) ) {
+			return [];
+		}
+
+		$deleted = [];
+
+		foreach ( $this->get_archived_slugs() as $slug ) {
+			if ( $this->is_installed( $slug ) ) {
+				continue;
+			}
+
+			$this->delete_archives( $slug );
+			$deleted[] = $slug;
+		}
+
+		return $deleted;
+	}
+
+	/**
+	 * Slugs that have an archive directory.
+	 *
+	 * @since 4.1.0
+	 *
+	 * @return string[]
+	 */
+	protected function get_archived_slugs(): array {
+		$directory = $this->storage->get_absolute_path();
+
+		if ( ! is_dir( $directory ) ) {
+			return [];
+		}
+
+		$slugs = [];
+
+		foreach ( new DirectoryIterator( $directory ) as $fileinfo ) {
+			if ( $fileinfo->isDir() && ! $fileinfo->isDot() ) {
+				$slugs[] = $fileinfo->getFilename();
+			}
+		}
+
+		return $slugs;
+	}
+
+	/**
+	 * Whether a plugin or theme with the slug is installed.
+	 *
+	 * Checks the filesystem instead of the plugin and theme caches, which can
+	 * still list a package in the request that deletes it.
+	 *
+	 * @since 4.1.0
+	 *
+	 * @param string $slug Package slug.
+	 * @return bool
+	 */
+	protected function is_installed( string $slug ): bool {
+		$plugin_directory = $this->get_plugin_directory();
+
+		if ( is_dir( path_join( $plugin_directory, $slug ) ) || is_file( path_join( $plugin_directory, $slug . '.php' ) ) ) {
+			return true;
+		}
+
+		foreach ( $this->get_theme_directories() as $theme_directory ) {
+			if ( is_dir( path_join( $theme_directory, $slug ) ) ) {
+				return true;
+			}
+		}
+
+		return false;
+	}
+
+	/**
+	 * Delete a package's archives, and its directory once it's empty.
+	 *
+	 * @since 4.1.0
+	 *
+	 * @param string $slug Package slug.
+	 */
+	protected function delete_archives( string $slug ): void {
+		$files = $this->storage->list_files( $slug );
+
+		foreach ( $files as $filename ) {
+			$this->storage->delete( path_join( $slug, $filename ) );
+		}
+
+		$directory = $this->storage->get_absolute_path( $slug );
+		$remaining = array_diff( (array) scandir( $directory ), [ '.', '..' ] );
+
+		if ( empty( $remaining ) ) {
+			// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_rmdir
+			rmdir( $directory );
+		}
+
+		$this->logger->info(
+			'Deleted {count} archives for {package}, which is no longer installed.',
+			[
+				'count'   => \count( $files ),
+				'package' => $slug,
+			]
+		);
+	}
+
+	/**
+	 * Remove a value from a list option.
+	 *
+	 * @since 4.1.0
+	 *
+	 * @param string $option Option name.
+	 * @param string $value  Value to remove.
+	 */
+	protected function remove_from_option( string $option, string $value ): void {
+		$values = (array) get_option( $option, [] );
+
+		if ( \in_array( $value, $values, true ) ) {
+			update_option( $option, array_values( array_diff( $values, [ $value ] ) ) );
+		}
+	}
+
+	/**
+	 * The plugins directory.
+	 *
+	 * @since 4.1.0
+	 *
+	 * @return string
+	 */
+	protected function get_plugin_directory(): string {
+		return WP_PLUGIN_DIR;
+	}
+
+	/**
+	 * Registered theme directories.
+	 *
+	 * @since 4.1.0
+	 *
+	 * @return string[]
+	 */
+	protected function get_theme_directories(): array {
+		global $wp_theme_directories;
+
+		return empty( $wp_theme_directories ) ? [ get_theme_root() ] : (array) $wp_theme_directories;
+	}
+}
