@@ -43,7 +43,8 @@ class ArchiveCleanupTest extends TestCase {
 	}
 
 	public function test_register_hooks(): void {
-		$provider = $this->get_provider();
+		// Brain Monkey can't record callbacks on anonymous classes, so use the real class.
+		$provider = new ArchiveCleanup( new Local( $this->root . '/packages' ), new NullLogger() );
 
 		Actions\expectAdded( 'deleted_plugin' )->once()->with( [ $provider, 'handle_deleted_plugin' ], 10, 2 );
 		Actions\expectAdded( 'deleted_theme' )->once()->with( [ $provider, 'handle_deleted_theme' ], 10, 2 );
