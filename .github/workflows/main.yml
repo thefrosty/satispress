@@ -1,7 +1,20 @@
 name: Main PHP Version(s) CI
 
+# A change to only Markdown or docs/ skips CI.
 on:
+  push:
+    branches: [ develop ]
+    paths-ignore:
+      - '**.md'
+      - 'docs/**'
   pull_request:
+    paths-ignore:
+      - '**.md'
+      - 'docs/**'
+
+permissions:
+  contents: read
+  pull-requests: read
 
 # Cancels all previous workflow runs for the same branch that have not yet completed.
 concurrency:
@@ -75,15 +88,6 @@ jobs:
     strategy:
       matrix:
         php-version: [ "8.4" ]
-    services:
-      mysql:
-        image: mysql:8.0
-        env:
-          MYSQL_DATABASE: wordpress_test
-          MYSQL_ROOT_PASSWORD: root
-        ports:
-          - "3306:3306"
-        options: --health-cmd="mysqladmin ping" --health-interval=10s --health-timeout=10s --health-retries=10
     env:
       WORDPRESS_DB_NAME: wordpress_test
       WORDPRESS_DB_PASS: root
@@ -100,9 +104,13 @@ jobs:
         with:
           extensions: 'curl, mysql, mysqli, zip'
           extensions-cache-key: run-phpunit-integration-${{ matrix.php-version }}
+          mysql: 'true'
           php-version: ${{ matrix.php-version }}
           token: ${{ secrets.GITHUB_TOKEN }}
           tools: 'composer, phpunit:11'
+
+      - name: Create the test database
+        run: mysql --host=127.0.0.1 --user=root --password=root --execute='CREATE DATABASE wordpress_test'
 
       # The WordPress test library comes from wp-phpunit/wp-phpunit and core
       # from roots/wordpress (see tests/phpunit/wp-tests-config.php).
