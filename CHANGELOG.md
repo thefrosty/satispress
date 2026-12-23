@@ -2,7 +2,9 @@
 
 ## [Unreleased]
 
-* Deleting a plugin or theme now removes it from the managed packages and deletes its archived releases. Archives of packages that are no longer installed are also deleted after SatisPress upgrades. Use the `satispress_delete_orphaned_archives` filter to keep them.
+## [4.1.0] - 2026-12-23
+
+* Deleting a plugin or theme now removes it from the managed packages and deletes its archived releases. Archives of packages that are no longer installed are also deleted after SatisPress upgrades, including the upgrade to this version. To keep them, add the `satispress_delete_orphaned_archives` filter before upgrading.
 
 * Added plugin directory banners and icons in `images/`. The icons are added to SatisPress' plugin data (`all_plugins`), its plugin details (`plugins_api`) and its update rows (`site_transient_update_plugins`), using a copy of wp-utilities' `AddPluginIcons` until SatisPress moves to [thefrosty/wp-utilities](https://github.com/thefrosty/wp-utilities).
 
@@ -188,7 +190,8 @@ Major changes include:
 * [Capabilities](docs/security.md#capabilities) were added for viewing and downloading packages, as well as managing SatisPress options. Only administrators have access by default.
 * The storage layer was abstracted to make it swappable.
 
-[Unreleased]: https://github.com/thefrosty/satispress/compare/4.0.1...HEAD
+[Unreleased]: https://github.com/thefrosty/satispress/compare/4.1.0...HEAD
+[4.1.0]: https://github.com/thefrosty/satispress/compare/4.0.1...4.1.0
 [4.0.1]: https://github.com/thefrosty/satispress/compare/4.0.0...4.0.1
 [4.0.0]: https://github.com/thefrosty/satispress/compare/3.0.0...4.0.0
 [3.0.0]: https://github.com/cedaro/satispress/compare/v2.0.1...v3.0.0
