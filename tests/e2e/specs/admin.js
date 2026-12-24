@@ -14,6 +14,8 @@ const SETTINGS_PATH = '/wp-admin/options-general.php?page=satispress'
  */
 const test = base.extend({
   page: async ({ page }, use) => {
+    // Dialogs don't fade in then, so axe doesn't measure the contrast of half-transparent text.
+    await page.emulateMedia({ reducedMotion: 'reduce' })
     await page.goto('/wp-login.php')
     await page.getByLabel('Username or Email Address').fill(USERNAME)
     await page.getByLabel('Password', { exact: true }).fill(PASSWORD)
