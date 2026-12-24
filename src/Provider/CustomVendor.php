@@ -27,7 +27,7 @@ class CustomVendor extends AbstractHookProvider
      */
     public function register_hooks(): void
     {
-        add_filter('satispress_vendor', [$this, 'filter_vendor'], 5);
+        add_filter('satispress_vendor', [$this, 'filterVendor'], 5);
     }
 
     /**
@@ -38,7 +38,7 @@ class CustomVendor extends AbstractHookProvider
      * @param string $vendor Vendor string.
      * @return string
      */
-    public function filter_vendor(string $vendor): string
+    public function filterVendor(string $vendor): string
     {
         $option = get_option('satispress');
         if (!empty($option['vendor'])) {

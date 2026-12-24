@@ -24,97 +24,97 @@ class PackageTest extends TestCase
         };
     }
 
-    public function test_implements_package_interface(): void
+    public function testImplementsPackageInterface(): void
     {
         $this->assertInstanceOf(Package::class, $this->package);
     }
 
-    public function test_author(): void
+    public function testAuthor(): void
     {
         $expected = 'Cedaro';
         $this->package->author = $expected;
 
-        $this->assertSame($expected, $this->package->get_author());
+        $this->assertSame($expected, $this->package->getAuthor());
     }
 
-    public function test_author_url(): void
+    public function testAuthorUrl(): void
     {
         $expected = 'https://www.cedaro.com/';
         $this->package->author_url = $expected;
 
-        $this->assertSame($expected, $this->package->get_author_url());
+        $this->assertSame($expected, $this->package->getAuthorUrl());
     }
 
-    public function test_description(): void
+    public function testDescription(): void
     {
         $expected = 'A package description.';
         $this->package->description = $expected;
 
-        $this->assertSame($expected, $this->package->get_description());
+        $this->assertSame($expected, $this->package->getDescription());
     }
 
-    public function test_directory(): void
+    public function testDirectory(): void
     {
         $expected = __DIR__ . '/';
         $this->package->directory = $expected;
 
-        $this->assertSame($expected, $this->package->get_directory());
+        $this->assertSame($expected, $this->package->getDirectory());
     }
 
-    public function test_homepage(): void
+    public function testHomepage(): void
     {
         $expected = 'https://www.cedaro.com/';
         $this->package->homepage = $expected;
 
-        $this->assertSame($expected, $this->package->get_homepage());
+        $this->assertSame($expected, $this->package->getHomepage());
     }
 
-    public function test_is_installed(): void
+    public function testIsInstalled(): void
     {
-        $this->assertFalse($this->package->is_installed());
+        $this->assertFalse($this->package->isInstalled());
 
         $this->package->is_installed = true;
-        $this->assertTrue($this->package->is_installed());
+        $this->assertTrue($this->package->isInstalled());
     }
 
-    public function test_installed_version(): void
+    public function testInstalledVersion(): void
     {
         $expected = '1.0.0';
         $this->package->is_installed = true;
         $this->package->installed_version = $expected;
 
-        $this->assertSame($expected, $this->package->get_installed_version());
+        $this->assertSame($expected, $this->package->getInstalledVersion());
     }
 
-    public function test_get_installed_version_throws_exception_when_plugin_not_installed(): void
+    public function testGetInstalledVersionThrowsExceptionWhenPluginNotInstalled(): void
     {
         $this->expectException(PackageNotInstalled::class);
 
         $this->package->installed_version = '1.0.0';
-        $this->package->get_installed_version();
+        $this->package->getInstalledVersion();
     }
 
-    public function test_name(): void
+    public function testName(): void
     {
         $expected = 'SatisPress';
         $this->package->name = $expected;
 
-        $this->assertSame($expected, $this->package->get_name());
+        $this->assertSame($expected, $this->package->getName());
     }
 
-    public function test_slug(): void
+    public function testSlug(): void
     {
         $expected = 'satispress';
         $this->package->slug = $expected;
 
-        $this->assertSame($expected, $this->package->get_slug());
+        $this->assertSame($expected, $this->package->getSlug());
     }
 
-    public function test_type(): void
+    public function testType(): void
     {
         $expected = 'plugin';
         $this->package->type = $expected;
 
-        $this->assertSame($expected, $this->package->get_type());
+        $this->assertSame($expected, $this->package->getType());
     }
 }

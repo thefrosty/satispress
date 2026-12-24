@@ -71,7 +71,7 @@ final class Logger extends AbstractLogger
      */
     public function __construct(string $minimum_level)
     {
-        $this->minimum_level_code = $this->get_level_code($minimum_level);
+        $this->minimum_level_code = $this->getLevelCode($minimum_level);
     }
 
     /**
@@ -85,7 +85,7 @@ final class Logger extends AbstractLogger
      */
     public function log($level, $message, array $context = []): void
     {
-        if (!$this->handle_level($level)) {
+        if (!$this->handleLevel($level)) {
             return;
         }
 
@@ -128,7 +128,7 @@ final class Logger extends AbstractLogger
             }
 
             array_push($search, '{' . $key . '}');
-            array_push($replace, $this->to_string($value));
+            array_push($replace, $this->toString($value));
             unset($context[ $key ]);
         }
 
@@ -141,7 +141,7 @@ final class Logger extends AbstractLogger
 
         // Append an exception.
         if (!empty($exception) && $exception instanceof Throwable) {
-            $line .= ' ' . $this->format_exception($exception);
+            $line .= ' ' . $this->formatException($exception);
         }
 
         return $line;
@@ -155,7 +155,7 @@ final class Logger extends AbstractLogger
      * @param Throwable $e Exception or error.
      * @return string
      */
-    protected function format_exception(Throwable $e): string
+    protected function formatException(Throwable $e): string
     {
         return wp_json_encode(
             [
@@ -176,7 +176,7 @@ final class Logger extends AbstractLogger
      * @param mixed $value Message.
      * @return string
      */
-    protected function to_string(mixed $value): string
+    protected function toString(mixed $value): string
     {
         if (is_wp_error($value)) {
             $value = $value->get_error_message();
@@ -197,9 +197,9 @@ final class Logger extends AbstractLogger
      * @param mixed $level PSR Log level.
      * @return bool
      */
-    protected function handle_level(mixed $level): bool
+    protected function handleLevel(mixed $level): bool
     {
-        return $this->minimum_level_code >= 0 && $this->minimum_level_code <= $this->get_level_code($level);
+        return $this->minimum_level_code >= 0 && $this->minimum_level_code <= $this->getLevelCode($level);
     }
 
     /**
@@ -210,7 +210,7 @@ final class Logger extends AbstractLogger
      * @param mixed $level PSR log level.
      * @return int
      */
-    protected function get_level_code(mixed $level): int
+    protected function getLevelCode(mixed $level): int
     {
         $code = array_search($level, $this->levels, true);
         return $code === false ? -1 : $code;

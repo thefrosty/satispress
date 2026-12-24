@@ -83,7 +83,7 @@ class Archiver
      * @param ServiceIterator $validators Artifact validators.
      * @return $this
      */
-    public function register_validators(ServiceIterator $validators)
+    public function registerValidators(ServiceIterator $validators)
     {
         $this->validators = $validators;
         return $this;
@@ -101,23 +101,23 @@ class Archiver
      * @throws FileOperationFailed If zip creation fails.
      * @return string Absolute path to the artifact.
      */
-    public function archive_from_source(Package $package, string $version): string
+    public function archiveFromSource(Package $package, string $version): string
     {
-        if (!$package->is_installed()) {
+        if (!$package->isInstalled()) {
             throw PackageNotInstalled::unableToArchiveFromSource($package);
         }
 
-        $release = $package->get_release($version);
-        $remove_path = dirname($package->get_directory());
-        $excludes = $this->get_excluded_files($package, $release);
+        $release = $package->getRelease($version);
+        $remove_path = dirname($package->getDirectory());
+        $excludes = $this->getExcludedFiles($package, $release);
 
-        $files = $package->get_files($excludes);
+        $files = $package->getFiles($excludes);
 
-        if ($package instanceof Plugin && $package->is_single_file()) {
-            $remove_path = $package->get_directory();
+        if ($package instanceof Plugin && $package->isSingleFile()) {
+            $remove_path = $package->getDirectory();
         }
 
-        $filename = $this->get_absolute_path($release->get_file());
+        $filename = $this->getAbsolutePath($release->getFile());
 
         if (!wp_mkdir_p(dirname($filename))) {
             throw FileOperationFailed::unableToCreateTemporaryDirectory($filename);
@@ -138,7 +138,7 @@ class Archiver
         $this->logger->info(
             'Archived {package} {version} from source.',
             [
-                'package' => $package->get_name(),
+                'package' => $package->getName(),
                 'version' => $version,
             ]
         );
@@ -160,12 +160,12 @@ class Archiver
      * @throws \Throwable Rethrows any failure after deleting the downloaded file.
      * @return string Absolute path to the artifact.
      */
-    public function archive_from_url(Release $release): string
+    public function archiveFromUrl(Release $release): string
     {
         include_once ABSPATH . 'wp-admin/includes/file.php';
 
-        $filename = $this->get_absolute_path($release->get_file());
-        $download_url = apply_filters('satispress_package_download_url', $release->get_source_url(), $release);
+        $filename = $this->getAbsolutePath($release->getFile());
+        $download_url = apply_filters('satispress_package_download_url', $release->getSourceUrl(), $release);
         $tmpfname = download_url($download_url);
 
         if (is_wp_error($tmpfname)) {
@@ -173,7 +173,7 @@ class Archiver
                 'Download failed.',
                 [
                     'error' => $tmpfname,
-                    'url' => UrlRedactor::redact($release->get_source_url()),
+                    'url' => UrlRedactor::redact($release->getSourceUrl()),
                 ]
             );
 
@@ -207,8 +207,8 @@ class Archiver
         $this->logger->info(
             'Archived {package} {version} from URL.',
             [
-                'package' => $release->get_package()->get_name(),
-                'version' => $release->get_version(),
+                'package' => $release->getPackage()->getName(),
+                'version' => $release->getVersion(),
             ]
         );
 
@@ -224,12 +224,12 @@ class Archiver
      * @param Release $release Release instance.
      * @return string[] Array of files to exclude.
      */
-    protected function get_excluded_files(Package $package, Release $release): array
+    protected function getExcludedFiles(Package $package, Release $release): array
     {
-        $dist_ignore_path = $package->get_directory() . '/.distignore';
+        $dist_ignore_path = $package->getDirectory() . '/.distignore';
 
-        if (( !$package instanceof Plugin || !$package->is_single_file() ) && file_exists($dist_ignore_path)) {
-            $excludes = $this->get_dist_ignored_files($dist_ignore_path);
+        if (( !$package instanceof Plugin || !$package->isSingleFile() ) && file_exists($dist_ignore_path)) {
+            $excludes = $this->getDistIgnoredFiles($dist_ignore_path);
         } else {
             $excludes = [
                 '.DS_Store',
@@ -248,7 +248,7 @@ class Archiver
      * @param string $path Optional. Relative path.
      * @return string
      */
-    protected function get_absolute_path(string $path = ''): string
+    protected function getAbsolutePath(string $path = ''): string
     {
         return get_temp_dir() . 'satispress/' . ltrim($path, '/');
     }
@@ -261,7 +261,7 @@ class Archiver
      * @param string $dist_ignore_path Path to the .distignore file. File must already exist.
      * @return string[]
      */
-    private function get_dist_ignored_files(string $dist_ignore_path): array
+    private function getDistIgnoredFiles(string $dist_ignore_path): array
     {
         $ignored_files = [];
 

@@ -60,10 +60,10 @@ class RewriteRules extends AbstractHookProvider
      */
     public function register_hooks(): void
     {
-        add_filter('query_vars', [$this, 'register_query_vars']);
-        add_action('init', [$this, 'register_rewrite_rules']);
-        add_action('generate_rewrite_rules', [$this, 'register_external_rewrite_rules']);
-        add_action('wp_loaded', [$this, 'maybe_flush_rewrite_rules']);
+        add_filter('query_vars', [$this, 'registerQueryVars']);
+        add_action('init', [$this, 'registerRewriteRules']);
+        add_action('generate_rewrite_rules', [$this, 'registerExternalRewriteRules']);
+        add_action('wp_loaded', [$this, 'maybeFlushRewriteRules']);
     }
 
     /**
@@ -74,7 +74,7 @@ class RewriteRules extends AbstractHookProvider
      * @param array $vars List of query variables.
      * @return array
      */
-    public function register_query_vars(array $vars): array
+    public function registerQueryVars(array $vars): array
     {
         $vars[] = 'satispress_params';
         $vars[] = 'satispress_route';
@@ -86,7 +86,7 @@ class RewriteRules extends AbstractHookProvider
      *
      * @since 0.3.0
      */
-    public function register_rewrite_rules(): void
+    public function registerRewriteRules(): void
     {
         add_rewrite_rule(
             self::PACKAGES_RULE,
@@ -121,7 +121,7 @@ class RewriteRules extends AbstractHookProvider
      *
      * @param WP_Rewrite $wp_rewrite WP rewrite API.
      */
-    public function register_external_rewrite_rules(WP_Rewrite $wp_rewrite): void
+    public function registerExternalRewriteRules(WP_Rewrite $wp_rewrite): void
     {
         $wp_rewrite->add_external_rule(
             self::PACKAGES_RULE,
@@ -146,13 +146,13 @@ class RewriteRules extends AbstractHookProvider
      * @since 0.3.0
      * @since 4.0.0 Also flushes when SatisPress' rules are missing.
      */
-    public function maybe_flush_rewrite_rules(): void
+    public function maybeFlushRewriteRules(): void
     {
         if (is_network_admin()) {
             return;
         }
 
-        if (get_option('satispress_flush_rewrite_rules') === 'no' && !$this->should_restore_missing_rules()) {
+        if (get_option('satispress_flush_rewrite_rules') === 'no' && !$this->shouldRestoreMissingRules()) {
             return;
         }
 
@@ -170,7 +170,7 @@ class RewriteRules extends AbstractHookProvider
      *
      * @return bool
      */
-    protected function should_restore_missing_rules(): bool
+    protected function shouldRestoreMissingRules(): bool
     {
         $rules = get_option('rewrite_rules');
 

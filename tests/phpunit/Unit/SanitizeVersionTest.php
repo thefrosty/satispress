@@ -8,7 +8,7 @@ use function TheFrosty\SatisPress\sanitize_version;
 
 class SanitizeVersionTest extends TestCase
 {
-    public static function version_provider(): array
+    public static function versionProvider(): array
     {
         return [
             'semver' => [ '1.2.3', '1.2.3' ],
@@ -25,8 +25,8 @@ class SanitizeVersionTest extends TestCase
         ];
     }
 
-    #[DataProvider('version_provider')]
-    public function test_sanitize_version(string $version, string $expected): void
+    #[DataProvider('versionProvider')]
+    public function testSanitizeVersion(string $version, string $expected): void
     {
         $this->assertSame($expected, sanitize_version($version));
     }

@@ -154,13 +154,13 @@ class InstalledPackagesController extends WP_REST_Controller
     public function prepare_item_for_response($package, $request): WP_REST_Response
     {
         $data = [
-            'slug' => $package->get_slug(),
-            'name' => $package->get_name(),
-            'description' => $package->get_description(),
-            'homepage' => $package->get_homepage(),
-            'author' => $package->get_author(),
-            'author_url' => esc_url($package->get_author_url()),
-            'type' => $package->get_type(),
+            'slug' => $package->getSlug(),
+            'name' => $package->getName(),
+            'description' => $package->getDescription(),
+            'homepage' => $package->getHomepage(),
+            'author' => $package->getAuthor(),
+            'author_url' => esc_url($package->getAuthorUrl()),
+            'type' => $package->getType(),
         ];
 
         $data = $this->filter_response_by_context($data, $request['context']);

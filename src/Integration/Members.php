@@ -32,8 +32,8 @@ class Members extends AbstractHookProvider
      */
     public function register_hooks(): void
     {
-        add_action('members_register_cap_groups', [$this, 'register_capability_group']);
-        add_action('members_register_caps', [$this, 'register_capabilities']);
+        add_action('members_register_cap_groups', [$this, 'registerCapabilityGroup']);
+        add_action('members_register_caps', [$this, 'registerCapabilities']);
     }
 
     /**
@@ -43,7 +43,7 @@ class Members extends AbstractHookProvider
      *
      * @link https://wordpress.org/plugins/members/
      */
-    public function register_capability_group(): void
+    public function registerCapabilityGroup(): void
     {
         members_register_cap_group(
             'satispress',
@@ -63,7 +63,7 @@ class Members extends AbstractHookProvider
      *
      * @link https://wordpress.org/plugins/members/
      */
-    public function register_capabilities(): void
+    public function registerCapabilities(): void
     {
         members_register_cap(
             Capabilities::DOWNLOAD_PACKAGES,

@@ -31,90 +31,90 @@ class PackageBuilderTest extends TestCase
         $this->builder = new PackageBuilder($package, $manager);
     }
 
-    public function test_implements_package_interface(): void
+    public function testImplementsPackageInterface(): void
     {
         $package = $this->builder->build();
 
         $this->assertInstanceOf(Package::class, $package);
     }
 
-    public function test_author(): void
+    public function testAuthor(): void
     {
         $expected = 'Cedaro';
-        $package = $this->builder->set_author($expected)->build();
+        $package = $this->builder->setAuthor($expected)->build();
 
         $this->assertSame($expected, $package->author);
     }
 
-    public function test_author_url(): void
+    public function testAuthorUrl(): void
     {
         $expected = 'https://www.cedaro.com/';
-        $package = $this->builder->set_author_url($expected)->build();
+        $package = $this->builder->setAuthorUrl($expected)->build();
 
         $this->assertSame($expected, $package->author_url);
     }
 
-    public function test_description(): void
+    public function testDescription(): void
     {
         $expected = 'A package description.';
-        $package = $this->builder->set_description($expected)->build();
+        $package = $this->builder->setDescription($expected)->build();
 
         $this->assertSame($expected, $package->description);
     }
 
-    public function test_directory(): void
+    public function testDirectory(): void
     {
         $expected = 'directory';
-        $package = $this->builder->set_directory($expected)->build();
+        $package = $this->builder->setDirectory($expected)->build();
 
         $this->assertSame($expected . '/', $package->directory);
     }
 
-    public function test_homepage(): void
+    public function testHomepage(): void
     {
         $expected = 'https://www.cedaro.com/';
-        $package = $this->builder->set_homepage($expected)->build();
+        $package = $this->builder->setHomepage($expected)->build();
 
         $this->assertSame($expected, $package->homepage);
     }
 
-    public function test_is_installed(): void
+    public function testIsInstalled(): void
     {
         $package = $this->builder->build();
         $this->assertFalse($package->is_installed);
 
-        $package = $this->builder->set_installed(true)->build();
+        $package = $this->builder->setInstalled(true)->build();
         $this->assertTrue($package->is_installed);
     }
 
-    public function test_installed_version(): void
+    public function testInstalledVersion(): void
     {
         $expected = '1.0.0';
-        $package = $this->builder->set_installed(true)->set_installed_version($expected)->build();
+        $package = $this->builder->setInstalled(true)->setInstalledVersion($expected)->build();
 
         $this->assertSame($expected, $package->installed_version);
     }
 
-    public function test_name(): void
+    public function testName(): void
     {
         $expected = 'SatisPress';
-        $package = $this->builder->set_name($expected)->build();
+        $package = $this->builder->setName($expected)->build();
 
         $this->assertSame($expected, $package->name);
     }
 
-    public function test_slug(): void
+    public function testSlug(): void
     {
         $expected = 'satispress';
-        $package = $this->builder->set_slug($expected)->build();
+        $package = $this->builder->setSlug($expected)->build();
 
         $this->assertSame($expected, $package->slug);
     }
 
-    public function test_type(): void
+    public function testType(): void
     {
         $expected = 'plugin';
-        $package = $this->builder->set_type($expected)->build();
+        $package = $this->builder->setType($expected)->build();
 
         $this->assertSame($expected, $package->type);
     }

@@ -23,8 +23,10 @@ use function ltrim;
 use function method_exists;
 use function reset;
 use function scandir;
+use function str_replace;
 use function strrpos;
 use function substr;
+use function ucwords;
 use function version_compare;
 use const SCANDIR_SORT_NONE;
 
@@ -119,7 +121,7 @@ class BasePackage implements ArrayAccess, Package
      *
      * @return string
      */
-    public function get_author(): string
+    public function getAuthor(): string
     {
         return $this->author;
     }
@@ -131,7 +133,7 @@ class BasePackage implements ArrayAccess, Package
      *
      * @return string
      */
-    public function get_author_url(): string
+    public function getAuthorUrl(): string
     {
         return $this->author_url;
     }
@@ -143,7 +145,7 @@ class BasePackage implements ArrayAccess, Package
      *
      * @return string
      */
-    public function get_description(): string
+    public function getDescription(): string
     {
         return $this->description;
     }
@@ -155,7 +157,7 @@ class BasePackage implements ArrayAccess, Package
      *
      * @return string
      */
-    public function get_directory(): string
+    public function getDirectory(): string
     {
         return $this->directory;
     }
@@ -169,18 +171,18 @@ class BasePackage implements ArrayAccess, Package
      * @throws PackageNotInstalled If the package is not installed.
      * @return array
      */
-    public function get_files(array $excludes = []): array
+    public function getFiles(array $excludes = []): array
     {
-        if (!$this->is_installed()) {
+        if (!$this->isInstalled()) {
             throw PackageNotInstalled::forInvalidMethodCall(__FUNCTION__, $this);
         }
 
-        $directory = $this->get_directory();
+        $directory = $this->getDirectory();
         $files = scandir($directory, SCANDIR_SORT_NONE);
         $files = array_values(array_diff($files, $excludes, ['.', '..']));
 
         return array_map(
-            fn($file) => $this->get_path($file),
+            fn($file) => $this->getPath($file),
             $files
         );
     }
@@ -192,7 +194,7 @@ class BasePackage implements ArrayAccess, Package
      *
      * @return string
      */
-    public function get_homepage(): string
+    public function getHomepage(): string
     {
         return $this->homepage;
     }
@@ -204,7 +206,7 @@ class BasePackage implements ArrayAccess, Package
      *
      * @return string
      */
-    public function get_name(): string
+    public function getName(): string
     {
         return $this->name;
     }
@@ -217,7 +219,7 @@ class BasePackage implements ArrayAccess, Package
      * @param string $path Optional. Path relative to the package root.
      * @return string
      */
-    public function get_path(string $path = ''): string
+    public function getPath(string $path = ''): string
     {
         return $this->directory . ltrim($path, '/');
     }
@@ -229,7 +231,7 @@ class BasePackage implements ArrayAccess, Package
      *
      * @return string
      */
-    public function get_slug(): string
+    public function getSlug(): string
     {
         return $this->slug;
     }
@@ -241,7 +243,7 @@ class BasePackage implements ArrayAccess, Package
      *
      * @return string
      */
-    public function get_type(): string
+    public function getType(): string
     {
         return $this->type;
     }
@@ -253,7 +255,7 @@ class BasePackage implements ArrayAccess, Package
      *
      * @return bool
      */
-    public function is_installed(): bool
+    public function isInstalled(): bool
     {
         return $this->is_installed;
     }
@@ -265,7 +267,7 @@ class BasePackage implements ArrayAccess, Package
      *
      * @return bool
      */
-    public function has_releases(): bool
+    public function hasReleases(): bool
     {
         return !empty($this->releases);
     }
@@ -279,10 +281,10 @@ class BasePackage implements ArrayAccess, Package
      * @throws InvalidReleaseVersion If the version is invalid.
      * @return Release
      */
-    public function get_release(string $version): Release
+    public function getRelease(string $version): Release
     {
         if (!isset($this->releases[ $version ])) {
-            throw InvalidReleaseVersion::fromVersion($version, $this->get_name());
+            throw InvalidReleaseVersion::fromVersion($version, $this->getName());
         }
 
         return $this->releases[ $version ];
@@ -295,7 +297,7 @@ class BasePackage implements ArrayAccess, Package
      *
      * @return Release[]
      */
-    public function get_releases(): array
+    public function getReleases(): array
     {
         return $this->releases;
     }
@@ -308,9 +310,9 @@ class BasePackage implements ArrayAccess, Package
      * @throws PackageNotInstalled If the package is not installed.
      * @return string
      */
-    public function get_installed_version(): string
+    public function getInstalledVersion(): string
     {
-        if (!$this->is_installed()) {
+        if (!$this->isInstalled()) {
             throw PackageNotInstalled::forInvalidMethodCall(__FUNCTION__, $this);
         }
 
@@ -325,13 +327,13 @@ class BasePackage implements ArrayAccess, Package
      * @throws PackageNotInstalled If the package is not installed.
      * @return Release
      */
-    public function get_installed_release(): Release
+    public function getInstalledRelease(): Release
     {
-        if (!$this->is_installed()) {
+        if (!$this->isInstalled()) {
             throw PackageNotInstalled::forInvalidMethodCall(__FUNCTION__, $this);
         }
 
-        return $this->get_release($this->get_installed_version());
+        return $this->getRelease($this->getInstalledVersion());
     }
 
     /**
@@ -342,13 +344,13 @@ class BasePackage implements ArrayAccess, Package
      * @param Release $release Release.
      * @return bool
      */
-    public function is_installed_release(Release $release): bool
+    public function isInstalledRelease(Release $release): bool
     {
-        if (!$this->is_installed()) {
+        if (!$this->isInstalled()) {
             return false;
         }
 
-        return version_compare($release->get_version(), $this->get_installed_version(), '=');
+        return version_compare($release->getVersion(), $this->getInstalledVersion(), '=');
     }
 
     /**
@@ -359,9 +361,9 @@ class BasePackage implements ArrayAccess, Package
      * @throws InvalidReleaseVersion If the package doesn't have any releases.
      * @return string
      */
-    public function get_latest_version(): string
+    public function getLatestVersion(): string
     {
-        return $this->get_latest_release()->get_version();
+        return $this->getLatestRelease()->getVersion();
     }
 
     /**
@@ -372,13 +374,13 @@ class BasePackage implements ArrayAccess, Package
      * @throws InvalidReleaseVersion If the package doesn't have any releases.
      * @return Release
      */
-    public function get_latest_release(): Release
+    public function getLatestRelease(): Release
     {
-        if ($this->has_releases()) {
+        if ($this->hasReleases()) {
             return reset($this->releases);
         }
 
-        throw InvalidReleaseVersion::hasNoReleases($this->get_name());
+        throw InvalidReleaseVersion::hasNoReleases($this->getName());
     }
 
     /**
@@ -389,9 +391,9 @@ class BasePackage implements ArrayAccess, Package
      * @throws InvalidReleaseVersion If the package doesn't have any releases.
      * @return string
      */
-    public function get_latest_download_url(): string
+    public function getLatestDownloadUrl(): string
     {
-        $url = $this->get_latest_release()->get_download_url();
+        $url = $this->getLatestRelease()->getDownloadUrl();
         $url = substr($url, 0, strrpos($url, '/'));
         return $url . '/latest';
     }
@@ -403,9 +405,9 @@ class BasePackage implements ArrayAccess, Package
      *
      * @return bool
      */
-    public function is_update_available(): bool
+    public function isUpdateAvailable(): bool
     {
-        return $this->is_installed() && version_compare($this->get_installed_version(), $this->get_latest_version(), '<');
+        return $this->isInstalled() && version_compare($this->getInstalledVersion(), $this->getLatestVersion(), '<');
     }
 
     /**
@@ -420,7 +422,7 @@ class BasePackage implements ArrayAccess, Package
      */
     public function offsetExists($name): bool
     {
-        return method_exists($this, "get_{$name}");
+        return method_exists($this, $this->getMethodName($name));
     }
 
     /**
@@ -433,7 +435,7 @@ class BasePackage implements ArrayAccess, Package
      */
     public function offsetGet($name): mixed
     {
-        $method = "get_{$name}";
+        $method = $this->getMethodName($name);
 
         if (!method_exists($this, $method)) {
             return null;
@@ -465,6 +467,17 @@ class BasePackage implements ArrayAccess, Package
     public function offsetUnset($name): void
     {
         // Prevent properties from being modified.
+    }
+
+    /**
+     * Get the name of the getter for a field, such as `getAuthorUrl` for `author_url`.
+     *
+     * @param string $name Field name.
+     * @return string
+     */
+    private function getMethodName(string $name): string
+    {
+        return 'get' . str_replace('_', '', ucwords($name, '_'));
     }
 
     /**

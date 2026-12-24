@@ -49,7 +49,7 @@ class Local implements Storage
      */
     public function __construct(string $base_directory)
     {
-        $this->set_base_directory($base_directory);
+        $this->setBaseDirectory($base_directory);
     }
 
     /**
@@ -64,7 +64,7 @@ class Local implements Storage
      */
     public function checksum(string $algorithm, string $file): string
     {
-        $filename = $this->get_absolute_path($file);
+        $filename = $this->getAbsolutePath($file);
 
         if (!file_exists($filename)) {
             throw FileNotFound::forInvalidChecksum($filename);
@@ -83,7 +83,7 @@ class Local implements Storage
      */
     public function delete(string $file): bool
     {
-        return unlink($this->get_absolute_path($file));
+        return unlink($this->getAbsolutePath($file));
     }
 
     /**
@@ -96,7 +96,7 @@ class Local implements Storage
      */
     public function exists(string $file): bool
     {
-        $filename = $this->get_absolute_path($file);
+        $filename = $this->getAbsolutePath($file);
         return file_exists($filename);
     }
 
@@ -108,9 +108,9 @@ class Local implements Storage
      * @param string $path Relative path.
      * @return array Array of relative file paths.
      */
-    public function list_files(string $path): array
+    public function listFiles(string $path): array
     {
-        $directory = $this->get_absolute_path($path);
+        $directory = $this->getAbsolutePath($path);
         if (!file_exists($directory)) {
             return [];
         }
@@ -144,9 +144,9 @@ class Local implements Storage
      * @throws FileNotFound If the file doesn't exist.
      * @return int Unix timestamp.
      */
-    public function modified_time(string $file): int
+    public function modifiedTime(string $file): int
     {
-        $filename = $this->get_absolute_path($file);
+        $filename = $this->getAbsolutePath($file);
         $time = file_exists($filename) ? filemtime($filename) : false;
 
         if ($time === false) {
@@ -167,7 +167,7 @@ class Local implements Storage
      */
     public function move(string $source, string $destination): bool
     {
-        $filename = $this->get_absolute_path($destination);
+        $filename = $this->getAbsolutePath($destination);
 
         if (!wp_mkdir_p(dirname($filename))) {
             return false;
@@ -194,8 +194,8 @@ class Local implements Storage
      */
     public function send(string $file): Response
     {
-        $filename = $this->get_absolute_path($file);
-        return Response::for_file($filename);
+        $filename = $this->getAbsolutePath($file);
+        return Response::forFile($filename);
     }
 
     /**
@@ -205,7 +205,7 @@ class Local implements Storage
      *
      * @return string
      */
-    public function get_base_directory(): string
+    public function getBaseDirectory(): string
     {
         return $this->base_directory;
     }
@@ -218,7 +218,7 @@ class Local implements Storage
      * @param string $directory Absolute path.
      * @return $this
      */
-    public function set_base_directory(string $directory): Storage
+    public function setBaseDirectory(string $directory): Storage
     {
         $this->base_directory = rtrim($directory, '/') . '/';
         return $this;
@@ -232,8 +232,8 @@ class Local implements Storage
      * @param string $path Relative path.
      * @return string
      */
-    public function get_absolute_path(string $path = ''): string
+    public function getAbsolutePath(string $path = ''): string
     {
-        return $this->get_base_directory() . ltrim($path, '/');
+        return $this->getBaseDirectory() . ltrim($path, '/');
     }
 }

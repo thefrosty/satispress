@@ -57,33 +57,33 @@ class UpgradeTest extends TestCase
         parent::tearDown();
     }
 
-    public function test_upgrade_protects_storage(): void
+    public function testUpgradeProtectsStorage(): void
     {
         $htaccess = $this->createMock(Htaccess::class);
-        $htaccess->method('get_file')->willReturn($this->directory . '/.htaccess');
-        $htaccess->expects($this->once())->method('add_rules')->with(Upgrade::HTACCESS_RULES);
+        $htaccess->method('getFile')->willReturn($this->directory . '/.htaccess');
+        $htaccess->expects($this->once())->method('addRules')->with(Upgrade::HTACCESS_RULES);
         $htaccess->expects($this->once())->method('save');
 
-        $this->get_upgrade($htaccess)->maybe_upgrade();
+        $this->getUpgrade($htaccess)->maybeUpgrade();
 
         $this->assertStringEqualsFile($this->directory . '/index.php', Upgrade::INDEX_FILE_CONTENTS);
         $this->assertStringEqualsFile($this->directory . '/packages/index.php', Upgrade::INDEX_FILE_CONTENTS);
     }
 
-    public function test_existing_index_file_is_not_overwritten(): void
+    public function testExistingIndexFileIsNotOverwritten(): void
     {
         mkdir($this->directory . '/packages', 0777, true);
         file_put_contents($this->directory . '/index.php', 'custom');
 
         $htaccess = $this->createMock(Htaccess::class);
-        $htaccess->method('get_file')->willReturn($this->directory . '/.htaccess');
+        $htaccess->method('getFile')->willReturn($this->directory . '/.htaccess');
 
-        $this->get_upgrade($htaccess)->maybe_upgrade();
+        $this->getUpgrade($htaccess)->maybeUpgrade();
 
         $this->assertStringEqualsFile($this->directory . '/index.php', 'custom');
     }
 
-    public function test_htaccess_rules_support_apache_2_2_and_2_4(): void
+    public function testHtaccessRulesSupportApache22And24(): void
     {
         $rules = implode("\n", Upgrade::HTACCESS_RULES);
 
@@ -92,7 +92,7 @@ class UpgradeTest extends TestCase
         $this->assertStringContainsString('<IfModule mod_authz_core.c>', $rules);
     }
 
-    protected function get_upgrade(Htaccess $htaccess): Upgrade
+    protected function getUpgrade(Htaccess $htaccess): Upgrade
     {
         $release_manager = $this->getMockBuilder(ReleaseManager::class)
             ->disableOriginalConstructor()

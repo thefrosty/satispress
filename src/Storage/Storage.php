@@ -59,7 +59,7 @@ interface Storage
      * @param string $path Relative path.
      * @return array Array of relative file paths.
      */
-    public function list_files(string $path): array;
+    public function listFiles(string $path): array;
 
     /**
      * Retrieve the time a file or directory was last modified.
@@ -70,7 +70,7 @@ interface Storage
      * @throws \TheFrosty\SatisPress\Exception\FileNotFound If the file doesn't exist.
      * @return int Unix timestamp.
      */
-    public function modified_time(string $file): int;
+    public function modifiedTime(string $file): int;
 
     /**
      * Move a file.

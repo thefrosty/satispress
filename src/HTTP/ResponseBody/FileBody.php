@@ -68,9 +68,9 @@ class FileBody implements ResponseBody
      */
     public function emit(): void
     {
-        $this->configure_environment();
-        $this->clean_buffers();
-        $this->readfile_chunked($this->filename);
+        $this->configureEnvironment();
+        $this->cleanBuffers();
+        $this->readfileChunked($this->filename);
     }
 
     /**
@@ -78,19 +78,19 @@ class FileBody implements ResponseBody
      *
      * @since 0.3.0
      */
-    protected function configure_environment(): void
+    protected function configureEnvironment(): void
     {
         session_write_close();
 
-        if ($this->function_exists('apache_setenv')) {
+        if ($this->functionExists('apache_setenv')) {
             apache_setenv('no-gzip', '1');
         }
 
-        if ($this->function_exists('ini_set')) {
+        if ($this->functionExists('ini_set')) {
             ini_set('zlib.output_compression', 'Off');
         }
 
-        if ($this->function_exists('set_time_limit')) {
+        if ($this->functionExists('set_time_limit')) {
             set_time_limit(0);
         }
     }
@@ -100,7 +100,7 @@ class FileBody implements ResponseBody
      *
      * @since 0.3.0
      */
-    protected function clean_buffers(): void
+    protected function cleanBuffers(): void
     {
         $levels = ob_get_level();
         for ($i = 0; $i < $levels; $i++) {
@@ -119,7 +119,7 @@ class FileBody implements ResponseBody
      *
      * @param string $filename Absolute path to a file.
      */
-    protected function readfile_chunked(string $filename): void
+    protected function readfileChunked(string $filename): void
     {
         $handle = fopen($filename, 'rb');
         if ($handle === false) {
@@ -143,7 +143,7 @@ class FileBody implements ResponseBody
      * @param string $name Function name.
      * @return bool
      */
-    protected function function_exists(string $name): bool
+    protected function functionExists(string $name): bool
     {
         return function_exists($name) && !str_contains(ini_get('disable_functions'), $name);
     }

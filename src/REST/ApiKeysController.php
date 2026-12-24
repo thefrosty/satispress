@@ -158,7 +158,7 @@ class ApiKeysController extends WP_REST_Controller
             );
         }
 
-        $user = $this->get_user($request['user']);
+        $user = $this->getUser($request['user']);
         if (is_wp_error($user)) {
             return $user;
         }
@@ -187,7 +187,7 @@ class ApiKeysController extends WP_REST_Controller
         $items = [];
 
         $user = get_user_by('id', $request['user']);
-        $api_keys = $this->repository->find_for_user($user);
+        $api_keys = $this->repository->findForUser($user);
 
         foreach ($api_keys as $api_key) {
             $data = $this->prepare_item_for_response($api_key, $request);
@@ -213,7 +213,7 @@ class ApiKeysController extends WP_REST_Controller
             );
         }
 
-        $user = $this->get_user($request['user']);
+        $user = $this->getUser($request['user']);
         if (is_wp_error($user)) {
             return $user;
         }
@@ -279,7 +279,7 @@ class ApiKeysController extends WP_REST_Controller
             );
         }
 
-        $api_key = $this->repository->find_by_token($request['token']);
+        $api_key = $this->repository->findByToken($request['token']);
 
         if ($api_key === null) {
             return new WP_Error(
@@ -289,7 +289,7 @@ class ApiKeysController extends WP_REST_Controller
             );
         }
 
-        if (!current_user_can('edit_user', $api_key->get_user()->ID)) {
+        if (!current_user_can('edit_user', $api_key->getUser()->ID)) {
             return new WP_Error(
                 'rest_cannot_read',
                 esc_html__('Sorry, you are not allowed to delete API Keys for this user.', 'satispress'),
@@ -310,7 +310,7 @@ class ApiKeysController extends WP_REST_Controller
      */
     public function delete_item($request): WP_REST_Response|WP_Error
     {
-        $api_key = $this->repository->find_by_token($request['token']);
+        $api_key = $this->repository->findByToken($request['token']);
         $this->repository->revoke($api_key);
 
         $request->set_param('context', 'edit');
@@ -357,7 +357,7 @@ class ApiKeysController extends WP_REST_Controller
      */
     public function prepare_item_for_response($api_key, $request): WP_REST_Response
     {
-        $data = $api_key->to_array();
+        $data = $api_key->toArray();
         $data = $this->filter_response_by_context($data, $request['context']);
 
         return rest_ensure_response($data);
@@ -429,7 +429,7 @@ class ApiKeysController extends WP_REST_Controller
      * @param mixed $user_id User ID.
      * @return WP_User|WP_Error
      */
-    protected function get_user(mixed $user_id): WP_User|WP_Error
+    protected function getUser(mixed $user_id): WP_User|WP_Error
     {
         $user = get_user_by('id', (int)$user_id);
 

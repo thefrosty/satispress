@@ -32,103 +32,103 @@ class PackageReleasesTest extends TestCase
         $this->builder = new PackageBuilder($package, $manager);
     }
 
-    public function test_package_has_no_releases(): void
+    public function testPackageHasNoReleases(): void
     {
         $package = $this->builder->build();
-        $this->assertFalse($package->has_releases());
+        $this->assertFalse($package->hasReleases());
     }
 
-    public function test_package_has_releases(): void
+    public function testPackageHasReleases(): void
     {
-        $package = $this->builder->add_release('1.0.0')->build();
-        $this->assertTrue($package->has_releases());
+        $package = $this->builder->addRelease('1.0.0')->build();
+        $this->assertTrue($package->hasReleases());
     }
 
-    public function test_get_release_by_version(): void
+    public function testGetReleaseByVersion(): void
     {
         $version = '1.0.0';
-        $package = $this->builder->add_release($version)->build();
+        $package = $this->builder->addRelease($version)->build();
 
-        $this->assertSame(1, count($package->get_releases()));
+        $this->assertSame(1, count($package->getReleases()));
 
-        $release = $package->get_release($version);
+        $release = $package->getRelease($version);
         $this->assertInstanceOf(Release::class, $release);
-        $this->assertSame($version, $release->get_version());
+        $this->assertSame($version, $release->getVersion());
     }
 
-    public function test_get_installed_release(): void
+    public function testGetInstalledRelease(): void
     {
         $installed_version = '0.4.0';
         $latest_version = '1.0.0';
 
         $package = $this->builder
-            ->set_installed(true)
-            ->set_installed_version($installed_version)
-            ->add_release($installed_version)
-            ->add_release($latest_version)
+            ->setInstalled(true)
+            ->setInstalledVersion($installed_version)
+            ->addRelease($installed_version)
+            ->addRelease($latest_version)
             ->build();
 
-        $release = $package->get_installed_release();
+        $release = $package->getInstalledRelease();
         $this->assertInstanceOf(Release::class, $release);
-        $this->assertTrue($package->is_installed_release($release));
+        $this->assertTrue($package->isInstalledRelease($release));
 
-        $release = $package->get_release($latest_version);
-        $this->assertFalse($package->is_installed_release($release));
+        $release = $package->getRelease($latest_version);
+        $this->assertFalse($package->isInstalledRelease($release));
     }
 
-    public function test_get_latest_release(): void
+    public function testGetLatestRelease(): void
     {
         $version = '0.4.0';
         $package = $this->builder
-            ->add_release('0.3.2')
-            ->add_release($version)
-            ->add_release('0.3.0')
+            ->addRelease('0.3.2')
+            ->addRelease($version)
+            ->addRelease('0.3.0')
             ->build();
 
-        $release = $package->get_latest_release();
+        $release = $package->getLatestRelease();
 
         $this->assertInstanceOf(Release::class, $release);
-        $this->assertSame($version, $release->get_version());
+        $this->assertSame($version, $release->getVersion());
     }
 
-    public function test_is_update_available(): void
+    public function testIsUpdateAvailable(): void
     {
         $installed_version = '0.4.0';
         $latest_version = '1.0.0';
 
         $package = $this->builder
-            ->set_installed(true)
-            ->set_installed_version($installed_version)
-            ->add_release($installed_version)
-            ->add_release($latest_version)
+            ->setInstalled(true)
+            ->setInstalledVersion($installed_version)
+            ->addRelease($installed_version)
+            ->addRelease($latest_version)
             ->build();
 
-        $this->assertSame($installed_version, $package->get_installed_version());
-        $this->assertSame($latest_version, $package->get_latest_version());
-        $this->assertTrue($package->is_update_available());
+        $this->assertSame($installed_version, $package->getInstalledVersion());
+        $this->assertSame($latest_version, $package->getLatestVersion());
+        $this->assertTrue($package->isUpdateAvailable());
     }
 
-    public function test_get_latest_release_throws_exception_when_there_are_no_releases(): void
+    public function testGetLatestReleaseThrowsExceptionWhenThereAreNoReleases(): void
     {
         $this->expectException(InvalidReleaseVersion::class);
 
         $package = $this->builder->build();
-        $package->get_latest_release();
+        $package->getLatestRelease();
     }
 
-    public function test_get_unknown_release_throws_exception(): void
+    public function testGetUnknownReleaseThrowsException(): void
     {
         $this->expectException(InvalidReleaseVersion::class);
 
         $package = $this->builder->build();
-        $package->get_release('0.4.0');
+        $package->getRelease('0.4.0');
     }
 
-    public function test_get_not_installed_release_throws_exception(): void
+    public function testGetNotInstalledReleaseThrowsException(): void
     {
         $this->expectException(PackageNotInstalled::class);
 
         $package = $this->builder->build();
-        $package->get_installed_release();
+        $package->getInstalledRelease();
     }
 }

@@ -99,13 +99,13 @@ class PackageArchiver extends AbstractHookProvider
      */
     public function register_hooks(): void
     {
-        add_action('add_option_satispress_plugins', [$this, 'archive_on_option_add'], 10, 2);
-        add_action('add_option_satispress_themes', [$this, 'archive_on_option_add'], 10, 2);
-        add_action('update_option_satispress_plugins', [$this, 'archive_on_option_update'], 10, 3);
-        add_action('update_option_satispress_themes', [$this, 'archive_on_option_update'], 10, 3);
-        add_filter('pre_set_site_transient_update_plugins', [$this, 'archive_updates'], 9999);
-        add_filter('pre_set_site_transient_update_themes', [$this, 'archive_updates'], 9999);
-        add_filter('upgrader_post_install', [$this, 'archive_on_upgrade'], 10, 3);
+        add_action('add_option_satispress_plugins', [$this, 'archiveOnOptionAdd'], 10, 2);
+        add_action('add_option_satispress_themes', [$this, 'archiveOnOptionAdd'], 10, 2);
+        add_action('update_option_satispress_plugins', [$this, 'archiveOnOptionUpdate'], 10, 3);
+        add_action('update_option_satispress_themes', [$this, 'archiveOnOptionUpdate'], 10, 3);
+        add_filter('pre_set_site_transient_update_plugins', [$this, 'archiveUpdates'], 9999);
+        add_filter('pre_set_site_transient_update_themes', [$this, 'archiveUpdates'], 9999);
+        add_filter('upgrader_post_install', [$this, 'archiveOnUpgrade'], 10, 3);
     }
 
     /**
@@ -119,14 +119,14 @@ class PackageArchiver extends AbstractHookProvider
      * @param string $option_name Option name.
      * @param array $value Value.
      */
-    public function archive_on_option_add(string $option_name, $value): void
+    public function archiveOnOptionAdd(string $option_name, $value): void
     {
         if (empty($value) || !is_array($value)) {
             return;
         }
 
         $type = $option_name === 'satispress_plugins' ? 'plugin' : 'theme';
-        $this->archive_packages($value, $type);
+        $this->archivePackages($value, $type);
     }
 
     /**
@@ -141,7 +141,7 @@ class PackageArchiver extends AbstractHookProvider
      * @param array $value New value.
      * @param string $option_name Option name.
      */
-    public function archive_on_option_update($old_value, $value, string $option_name): void
+    public function archiveOnOptionUpdate($old_value, $value, string $option_name): void
     {
         $slugs = array_diff((array)$value, (array)$old_value);
 
@@ -150,7 +150,7 @@ class PackageArchiver extends AbstractHookProvider
         }
 
         $type = $option_name === 'satispress_plugins' ? 'plugin' : 'theme';
-        $this->archive_packages($slugs, $type);
+        $this->archivePackages($slugs, $type);
     }
 
     /**
@@ -161,7 +161,7 @@ class PackageArchiver extends AbstractHookProvider
      * @param object $value Update transient value.
      * @return mixed
      */
-    public function archive_updates($value): mixed
+    public function archiveUpdates($value): mixed
     {
         if ($this->is_upgrading_self || empty($value->response)) {
             return $value;
@@ -197,7 +197,7 @@ class PackageArchiver extends AbstractHookProvider
                 continue;
             }
 
-            $package = $this->packages->first_where($args);
+            $package = $this->packages->firstWhere($args);
             if (!$package instanceof Package) {
                 continue;
             }
@@ -209,7 +209,7 @@ class PackageArchiver extends AbstractHookProvider
                     'Error archiving update for {package}.',
                     [
                         'exception' => $e,
-                        'package' => $package->get_name(),
+                        'package' => $package->getName(),
                         'version' => $version,
                     ]
                 );
@@ -229,14 +229,14 @@ class PackageArchiver extends AbstractHookProvider
      * @param array $data Installation result data.
      * @return mixed
      */
-    public function archive_on_upgrade($result, array $hook_extra, array $data): mixed
+    public function archiveOnUpgrade($result, array $hook_extra, array $data): mixed
     {
         // When SatisPress replaces its own files, this request keeps running
         // the previous version's code while autoloading classes from the new
         // files. Mixing the two can fatal (e.g. a new class calling a function
         // the old src/functions.php doesn't define), so skip archiving for the
         // rest of the request; the next request runs only the new code.
-        if ($this->is_satispress_upgrade($hook_extra, $data)) {
+        if ($this->isSatispressUpgrade($hook_extra, $data)) {
             $this->is_upgrading_self = true;
             return $result;
         }
@@ -254,7 +254,7 @@ class PackageArchiver extends AbstractHookProvider
         $args = compact('slug', 'type');
 
         if ($this->managed_packages->contains($args)) {
-            $this->archive_package($slug, $type);
+            $this->archivePackage($slug, $type);
         }
 
         return $result;
@@ -268,10 +268,10 @@ class PackageArchiver extends AbstractHookProvider
      * @param array $slugs Array of package slugs.
      * @param string $type Type of packages.
      */
-    protected function archive_packages(array $slugs, string $type): void
+    protected function archivePackages(array $slugs, string $type): void
     {
         foreach ($slugs as $slug) {
-            $this->archive_package($slug, $type);
+            $this->archivePackage($slug, $type);
         }
     }
 
@@ -284,7 +284,7 @@ class PackageArchiver extends AbstractHookProvider
      * @param array $data Installation result data.
      * @return bool
      */
-    protected function is_satispress_upgrade(array $hook_extra, array $data): bool
+    protected function isSatispressUpgrade(array $hook_extra, array $data): bool
     {
         $basename = $this->plugin->get_basename();
 
@@ -306,24 +306,24 @@ class PackageArchiver extends AbstractHookProvider
      * @param string $slug Package slug.
      * @param string $type Type of package.
      */
-    protected function archive_package(string $slug, string $type): void
+    protected function archivePackage(string $slug, string $type): void
     {
-        $package = $this->packages->first_where(compact('slug', 'type'));
+        $package = $this->packages->firstWhere(compact('slug', 'type'));
 
         // The package may have been removed since it was added to the option.
-        if (!$package instanceof Package || !$package->is_installed()) {
+        if (!$package instanceof Package || !$package->isInstalled()) {
             return;
         }
 
         try {
-            $this->release_manager->archive($package->get_installed_release());
-            $this->release_manager->archive($package->get_latest_release());
+            $this->release_manager->archive($package->getInstalledRelease());
+            $this->release_manager->archive($package->getLatestRelease());
         } catch (SatispressException $e) {
             $this->logger->error(
                 'Error archiving {package}.',
                 [
                     'exception' => $e,
-                    'package' => $package->get_name(),
+                    'package' => $package->getName(),
                 ]
             );
         }

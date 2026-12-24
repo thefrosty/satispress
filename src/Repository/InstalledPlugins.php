@@ -75,7 +75,7 @@ class InstalledPlugins extends AbstractRepository implements PackageRepository
     protected function build(string $plugin_file, array $plugin_data): Plugin
     {
         return $this->factory->create('plugin')
-            ->from_source($plugin_file, $plugin_data)
+            ->fromSource($plugin_file, $plugin_data)
             ->build();
     }
 }

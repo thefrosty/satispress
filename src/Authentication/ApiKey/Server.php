@@ -53,7 +53,7 @@ class Server implements ServerInterface
      * @param Request $request Request instance.
      * @return bool
      */
-    public function check_scheme(Request $request): bool
+    public function checkScheme(Request $request): bool
     {
         $header = $request->get_header('authorization');
 
@@ -87,21 +87,21 @@ class Server implements ServerInterface
             throw AuthenticationException::forMissingAuthorizationHeader();
         }
 
-        $api_key = $this->repository->find_by_token($api_key_id);
+        $api_key = $this->repository->findByToken($api_key_id);
 
         // Bail if the API Key doesn't exist.
         if ($api_key === null) {
             throw AuthenticationException::forInvalidCredentials();
         }
 
-        $user = $api_key->get_user();
+        $user = $api_key->getUser();
 
         // Bail if the user couldn't be determined.
-        if (!$this->validate_user($user)) {
+        if (!$this->validateUser($user)) {
             throw AuthenticationException::forInvalidCredentials();
         }
 
-        $this->maybe_update_last_used_time($api_key);
+        $this->maybeUpdateLastUsedTime($api_key);
 
         return $user->ID;
     }
@@ -113,7 +113,7 @@ class Server implements ServerInterface
      *
      * @param ApiKey $api_key API Key.
      */
-    protected function maybe_update_last_used_time(ApiKey $api_key): void
+    protected function maybeUpdateLastUsedTime(ApiKey $api_key): void
     {
         $timestamp = time();
         $last_used = $api_key['last_used'] ?? 0;
@@ -134,7 +134,7 @@ class Server implements ServerInterface
      * @param mixed $user WordPress user instance.
      * @return bool
      */
-    protected function validate_user(mixed $user): bool
+    protected function validateUser(mixed $user): bool
     {
         return !empty($user) && !is_wp_error($user) && $user->exists();
     }

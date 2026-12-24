@@ -55,7 +55,7 @@ class UpdateChecker extends AbstractHookProvider
      */
     public function register_hooks(): void
     {
-        if (!$this->is_enabled()) {
+        if (!$this->isEnabled()) {
             return;
         }
 
@@ -83,11 +83,11 @@ class UpdateChecker extends AbstractHookProvider
      *
      * @return bool
      */
-    public function is_enabled(): bool
+    public function isEnabled(): bool
     {
         $is_enabled = file_exists($this->plugin->get_path('vendor/autoload.php'))
             && !file_exists($this->plugin->get_path('.git'))
-            && !$this->is_git_updater_active();
+            && !$this->isGitUpdaterActive();
 
         /**
          * Filter whether SatisPress checks GitHub releases for updates.
@@ -106,7 +106,7 @@ class UpdateChecker extends AbstractHookProvider
      *
      * @return bool
      */
-    protected function is_git_updater_active(): bool
+    protected function isGitUpdaterActive(): bool
     {
         foreach (static::GIT_UPDATER_CLASSES as $class) {
             if (class_exists($class, false)) {

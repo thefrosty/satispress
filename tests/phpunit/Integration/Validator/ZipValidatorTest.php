@@ -30,14 +30,14 @@ class ZipValidatorTest extends TestCase
         $this->validator = new ZipValidator();
     }
 
-    public function test_artifact_is_valid_zip(): void
+    public function testArtifactIsValidZip(): void
     {
         $filename = $this->directory . '/valid-zip.zip';
         $result = $this->validator->validate($filename, $this->release);
         $this->assertTrue($result);
     }
 
-    public function test_validator_throws_exception_for_invalid_artifact(): void
+    public function testValidatorThrowsExceptionForInvalidArtifact(): void
     {
         $this->expectException(InvalidPackageArtifact::class);
         $filename = $this->directory . '/invalid-zip.zip';

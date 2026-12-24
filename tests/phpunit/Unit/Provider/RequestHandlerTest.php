@@ -15,7 +15,7 @@ use Throwable;
 
 class RequestHandlerTest extends TestCase
 {
-    public static function exception_provider(): array
+    public static function exceptionProvider(): array
     {
         return [
             'HTTP exception (e.g. unknown package)' => [ HttpException::class, false ],
@@ -24,28 +24,28 @@ class RequestHandlerTest extends TestCase
         ];
     }
 
-    #[DataProvider('exception_provider')]
-    public function test_should_rethrow_in_debug_mode(string $class, bool $expected): void
+    #[DataProvider('exceptionProvider')]
+    public function testShouldRethrowInDebugMode(string $class, bool $expected): void
     {
         Filters\expectApplied('satispress_debug_mode')->andReturn(true);
 
-        $this->assertSame($expected, $this->should_rethrow($this->createMock($class)));
+        $this->assertSame($expected, $this->shouldRethrow($this->createMock($class)));
     }
 
-    #[DataProvider('exception_provider')]
-    public function test_never_rethrows_outside_debug_mode(string $class): void
+    #[DataProvider('exceptionProvider')]
+    public function testNeverRethrowsOutsideDebugMode(string $class): void
     {
         Filters\expectApplied('satispress_debug_mode')->andReturn(false);
 
-        $this->assertFalse($this->should_rethrow($this->createMock($class)));
+        $this->assertFalse($this->shouldRethrow($this->createMock($class)));
     }
 
-    protected function should_rethrow(Throwable $e): bool
+    protected function shouldRethrow(Throwable $e): bool
     {
         // The constructor needs WordPress' REST classes, which aren't loaded
         // in the Unit suite, and should_rethrow() doesn't use its dependencies.
         $handler = new ReflectionClass(RequestHandler::class)->newInstanceWithoutConstructor();
 
-        return ( fn(Throwable $e) => $this->should_rethrow($e) )->call($handler, $e);
+        return ( fn(Throwable $e) => $this->shouldRethrow($e) )->call($handler, $e);
     }
 }

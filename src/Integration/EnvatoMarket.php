@@ -35,7 +35,7 @@ class EnvatoMarket extends AbstractHookProvider
      */
     public function register_hooks(): void
     {
-        add_filter('satispress_package_download_url', [$this, 'filter_package_download_url']);
+        add_filter('satispress_package_download_url', [$this, 'filterPackageDownloadUrl']);
     }
 
     /**
@@ -53,7 +53,7 @@ class EnvatoMarket extends AbstractHookProvider
      * @param string $download_url Download URL.
      * @return string
      */
-    public function filter_package_download_url(string $download_url): string
+    public function filterPackageDownloadUrl(string $download_url): string
     {
         if (str_contains($download_url, 'envato-market') && strrpos($download_url, 'deferred_download') !== false) {
             parse_str((string)wp_parse_url($download_url, PHP_URL_QUERY), $vars);
@@ -62,7 +62,7 @@ class EnvatoMarket extends AbstractHookProvider
             $download_url = '';
 
             if ($vars['item_id']) {
-                $args = $this->get_bearer_args($vars['item_id']);
+                $args = $this->getBearerArgs($vars['item_id']);
                 $envato_download_url = envato_market()->api()->download($vars['item_id'], $args);
                 // Envato returns false, if the download fails. i.e id is missing, product does not exist anymore.
                 if ($envato_download_url) {
@@ -85,7 +85,7 @@ class EnvatoMarket extends AbstractHookProvider
      * @param string $id Item id.
      * @return array
      */
-    protected function get_bearer_args(string $id): array
+    protected function getBearerArgs(string $id): array
     {
         $token = '';
         $items = envato_market()->get_option('items', []);

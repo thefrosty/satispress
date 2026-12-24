@@ -62,9 +62,9 @@ class Repository implements ApiKeyRepository
      * @param string $token API Key token.
      * @return ApiKey|null
      */
-    public function find_by_token(#[SensitiveParameter] string $token): ?ApiKey
+    public function findByToken(#[SensitiveParameter] string $token): ?ApiKey
     {
-        $meta_key = static::get_meta_key($token);
+        $meta_key = static::getMetaKey($token);
 
         $query = new WP_User_Query(
             [
@@ -98,7 +98,7 @@ class Repository implements ApiKeyRepository
      * @param WP_User $user WordPress user.
      * @return ApiKey[] List of API keys.
      */
-    public function find_for_user(WP_User $user): array
+    public function findForUser(WP_User $user): array
     {
         $meta = get_user_meta($user->ID);
         $keys = [];
@@ -126,8 +126,8 @@ class Repository implements ApiKeyRepository
     public function revoke(ApiKey $api_key): void
     {
         delete_user_meta(
-            $api_key->get_user()->ID,
-            static::get_meta_key($api_key->get_token())
+            $api_key->getUser()->ID,
+            static::getMetaKey($api_key->getToken())
         );
     }
 
@@ -142,9 +142,9 @@ class Repository implements ApiKeyRepository
     public function save(ApiKey $api_key): ApiKey
     {
         update_user_meta(
-            $api_key->get_user()->ID,
-            static::get_meta_key($api_key->get_token()),
-            $api_key->get_data()
+            $api_key->getUser()->ID,
+            static::getMetaKey($api_key->getToken()),
+            $api_key->getData()
         );
 
         return $api_key;
@@ -158,7 +158,7 @@ class Repository implements ApiKeyRepository
      * @param string $token API key token.
      * @return string
      */
-    protected static function get_meta_key(#[SensitiveParameter] string $token): string
+    protected static function getMetaKey(#[SensitiveParameter] string $token): string
     {
         return static::META_PREFIX . $token;
     }

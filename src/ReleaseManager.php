@@ -69,8 +69,8 @@ class ReleaseManager
     {
         $releases = [];
 
-        foreach ($this->storage->list_files($package->get_slug()) as $filename) {
-            $version = str_replace($package->get_slug() . '-', '', basename((string)$filename, '.zip'));
+        foreach ($this->storage->listFiles($package->getSlug()) as $filename) {
+            $version = str_replace($package->getSlug() . '-', '', basename((string)$filename, '.zip'));
             $releases[ $version ] = new Release($package, $version);
         }
 
@@ -94,19 +94,19 @@ class ReleaseManager
             return $release;
         }
 
-        $package = $release->get_package();
-        $source_url = $release->get_source_url();
+        $package = $release->getPackage();
+        $source_url = $release->getSourceUrl();
 
         if (!empty($source_url)) {
-            $filename = $this->archiver->archive_from_url($release);
-        } elseif ($package->is_installed() && $package->is_installed_release($release)) {
-            $filename = $this->archiver->archive_from_source($package, $release->get_version());
+            $filename = $this->archiver->archiveFromUrl($release);
+        } elseif ($package->isInstalled() && $package->isInstalledRelease($release)) {
+            $filename = $this->archiver->archiveFromSource($package, $release->getVersion());
         } else {
             throw InvalidReleaseSource::forRelease($release);
         }
 
-        if (!$this->storage->move($filename, $release->get_file_path())) {
-            throw FileOperationFailed::unableToMoveReleaseArtifactToStorage($filename, $release->get_file_path());
+        if (!$this->storage->move($filename, $release->getFilePath())) {
+            throw FileOperationFailed::unableToMoveReleaseArtifactToStorage($filename, $release->getFilePath());
         }
 
         return $release;
@@ -123,7 +123,7 @@ class ReleaseManager
      */
     public function checksum(string $algorithm, Release $release): string
     {
-        return $this->storage->checksum($algorithm, $release->get_file_path());
+        return $this->storage->checksum($algorithm, $release->getFilePath());
     }
 
     /**
@@ -139,9 +139,9 @@ class ReleaseManager
      * @throws \TheFrosty\SatisPress\Exception\FileNotFound If the release artifact doesn't exist.
      * @return DateTimeImmutable Publication time in UTC.
      */
-    public function published_time(Release $release): DateTimeImmutable
+    public function publishedTime(Release $release): DateTimeImmutable
     {
-        return new DateTimeImmutable('@' . $this->storage->modified_time($release->get_file_path()));
+        return new DateTimeImmutable('@' . $this->storage->modifiedTime($release->getFilePath()));
     }
 
     /**
@@ -156,19 +156,19 @@ class ReleaseManager
      * @param Package $package Package instance.
      * @return DateTimeImmutable|null Time in UTC, or null if nothing is stored.
      */
-    public function last_modified(Package $package): ?DateTimeImmutable
+    public function lastModified(Package $package): ?DateTimeImmutable
     {
-        $paths = [$package->get_slug()];
+        $paths = [$package->getSlug()];
 
-        foreach ($package->get_releases() as $release) {
-            $paths[] = $release->get_file_path();
+        foreach ($package->getReleases() as $release) {
+            $paths[] = $release->getFilePath();
         }
 
         $timestamp = null;
 
         foreach ($paths as $path) {
             try {
-                $timestamp = max($timestamp ?? 0, $this->storage->modified_time($path));
+                $timestamp = max($timestamp ?? 0, $this->storage->modifiedTime($path));
             } catch (FileNotFound) {
                 continue;
             }
@@ -185,7 +185,7 @@ class ReleaseManager
      */
     public function exists(Release $release): bool
     {
-        return $this->storage->exists($release->get_file_path());
+        return $this->storage->exists($release->getFilePath());
     }
 
     /**
@@ -199,6 +199,6 @@ class ReleaseManager
     public function send(Release $release): Response
     {
         do_action('satispress_send_release', $release);
-        return $this->storage->send($release->get_file_path());
+        return $this->storage->send($release->getFilePath());
     }
 }

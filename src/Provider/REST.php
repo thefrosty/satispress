@@ -48,7 +48,7 @@ class REST extends AbstractHookProvider
      */
     public function register_hooks(): void
     {
-        add_action('rest_api_init', [$this, 'register_rest_controllers']);
+        add_action('rest_api_init', [$this, 'registerRestControllers']);
     }
 
     /**
@@ -58,7 +58,7 @@ class REST extends AbstractHookProvider
      *
      * @throws \LogicException If a registered controller doesn't extend WP_REST_Controller.
      */
-    public function register_rest_controllers(): void
+    public function registerRestControllers(): void
     {
         foreach ($this->controllers as $controller) {
             if (!$controller instanceof WP_REST_Controller) {

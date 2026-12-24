@@ -72,8 +72,8 @@ class Response
     public function __construct(ResponseBody $body, int $status_code = HTTP::OK, array $headers = [])
     {
         $this->body = $body;
-        $this->set_headers($headers);
-        $this->set_status($status_code);
+        $this->setHeaders($headers);
+        $this->setStatus($status_code);
     }
 
     /**
@@ -84,7 +84,7 @@ class Response
      * @param string $filename Absolute path to the file to stream.
      * @return Response
      */
-    public static function for_file(string $filename): self
+    public static function forFile(string $filename): self
     {
         $headers = [
             'Robots' => 'none',
@@ -117,7 +117,7 @@ class Response
      * @param Throwable $e Exception.
      * @return Response
      */
-    public static function from_exception(Throwable $e): self
+    public static function fromException(Throwable $e): self
     {
         $status_code = 500;
         $headers = [];
@@ -153,14 +153,14 @@ class Response
      * @param WP_Error|WP_REST_Response $response WP REST response.
      * @return Response
      */
-    public static function from_rest_authentication_error($response): self
+    public static function fromRestAuthenticationError($response): self
     {
         $response = rest_ensure_response($response);
 
         if (is_wp_error($response)) {
-            $response = self::error_to_response($response);
+            $response = self::errorToResponse($response);
         } elseif ($response->is_error()) {
-            $response = self::error_to_response($response->as_error());
+            $response = self::errorToResponse($response->as_error());
         }
 
         return new static(
@@ -177,7 +177,7 @@ class Response
      *
      * @return ResponseBody
      */
-    public function get_body(): ResponseBody
+    public function getBody(): ResponseBody
     {
         return $this->body;
     }
@@ -189,7 +189,7 @@ class Response
      *
      * @return array Map of header name to header value.
      */
-    public function get_headers(): array
+    public function getHeaders(): array
     {
         return $this->headers;
     }
@@ -201,7 +201,7 @@ class Response
      *
      * @param array $headers Map of header name to header value.
      */
-    public function set_headers(array $headers): void
+    public function setHeaders(array $headers): void
     {
         $this->headers = $headers;
     }
@@ -213,7 +213,7 @@ class Response
      *
      * @return int The 3-digit HTTP status code.
      */
-    public function get_status(): int
+    public function getStatus(): int
     {
         return $this->status_code;
     }
@@ -226,7 +226,7 @@ class Response
      * @param int $status_code HTTP status.
      * @throws \InvalidArgumentException If the status code is not between 100 and 599.
      */
-    public function set_status(int $status_code): void
+    public function setStatus(int $status_code): void
     {
         if ($status_code < 100 || $status_code > 599) {
             throw new InvalidArgumentException("Invalid status code '$status_code'.");
@@ -238,14 +238,14 @@ class Response
     /**
      * Convert an error to a response object.
      *
-     * @see WP_REST_Server::error_to_response()
+     * @see WP_REST_Server::errorToResponse()
      *
      * @since 0.3.0
      *
      * @param WP_Error $error Error object.
      * @return WP_REST_Response
      */
-    protected static function error_to_response(WP_Error $error): WP_REST_Response
+    protected static function errorToResponse(WP_Error $error): WP_REST_Response
     {
         $error_data = $error->get_error_data();
 

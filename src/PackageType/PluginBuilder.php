@@ -32,7 +32,7 @@ final class PluginBuilder extends PackageBuilder
      * @param string $basename Relative path from the main plugin directory.
      * @return PluginBuilder
      */
-    public function set_basename(string $basename): self
+    public function setBasename(string $basename): self
     {
         return $this->set('basename', $basename);
     }
@@ -46,9 +46,9 @@ final class PluginBuilder extends PackageBuilder
      * @param array $plugin_data Optional. Array of plugin data.
      * @return PluginBuilder
      */
-    public function from_source(string $plugin_file, array $plugin_data = []): self
+    public function fromSource(string $plugin_file, array $plugin_data = []): self
     {
-        $slug = $this->get_slug_from_plugin_file($plugin_file);
+        $slug = $this->getSlugFromPluginFile($plugin_file);
 
         // Account for single-file plugins.
         $directory = dirname($plugin_file) === '.' ? '' : dirname($plugin_file);
@@ -58,18 +58,18 @@ final class PluginBuilder extends PackageBuilder
         }
 
         return $this
-            ->set_author($plugin_data['AuthorName'])
-            ->set_author_url($plugin_data['AuthorURI'])
-            ->set_basename($plugin_file)
-            ->set_description($plugin_data['Description'])
-            ->set_directory(WP_PLUGIN_DIR . '/' . $directory)
-            ->set_name($plugin_data['Name'])
-            ->set_homepage($plugin_data['PluginURI'])
-            ->set_installed(true)
-            ->set_installed_version($plugin_data['Version'])
-            ->set_slug($slug)
-            ->set_type('plugin')
-            ->add_initial_releases();
+            ->setAuthor($plugin_data['AuthorName'])
+            ->setAuthorUrl($plugin_data['AuthorURI'])
+            ->setBasename($plugin_file)
+            ->setDescription($plugin_data['Description'])
+            ->setDirectory(WP_PLUGIN_DIR . '/' . $directory)
+            ->setName($plugin_data['Name'])
+            ->setHomepage($plugin_data['PluginURI'])
+            ->setInstalled(true)
+            ->setInstalledVersion($plugin_data['Version'])
+            ->setSlug($slug)
+            ->setType('plugin')
+            ->addInitialReleases();
     }
 
     /**
@@ -81,12 +81,12 @@ final class PluginBuilder extends PackageBuilder
      * @return $this
      */
     #[Override]
-    public function with_package(Package $package): PackageBuilder
+    public function withPackage(Package $package): PackageBuilder
     {
-        parent::with_package($package);
+        parent::withPackage($package);
 
         if ($package instanceof Plugin) {
-            $this->set_basename($package->get_basename());
+            $this->setBasename($package->getBasename());
         }
 
         return $this;
@@ -101,7 +101,7 @@ final class PluginBuilder extends PackageBuilder
      *                            file from the plugins directory.
      * @return string
      */
-    protected function get_slug_from_plugin_file($plugin_file): string
+    protected function getSlugFromPluginFile($plugin_file): string
     {
         if (!is_plugin_file($plugin_file)) {
             return $plugin_file;

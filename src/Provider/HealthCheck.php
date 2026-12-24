@@ -68,12 +68,12 @@ class HealthCheck extends AbstractHookProvider
      *
      * @since 0.7.1
      */
-    public static function display_authorization_notice(): void
+    public static function displayAuthorizationNotice(): void
     {
         try {
-            self::check_authorization_header();
+            self::checkAuthorizationHeader();
         } catch (Throwable $e) {
-            self::display_notice($e->getMessage());
+            self::displayNotice($e->getMessage());
         }
     }
 
@@ -82,7 +82,7 @@ class HealthCheck extends AbstractHookProvider
      *
      * @since 0.7.1
      */
-    public static function display_permalink_notice(): void
+    public static function displayPermalinkNotice(): void
     {
         $value = get_option('permalink_structure', '');
         if (!empty($value)) {
@@ -95,7 +95,7 @@ class HealthCheck extends AbstractHookProvider
             esc_url(admin_url('options-permalink.php'))
         );
 
-        self::display_notice($message);
+        self::displayNotice($message);
     }
 
     /**
@@ -107,7 +107,7 @@ class HealthCheck extends AbstractHookProvider
      * @throws \RuntimeException If the authorization check fails.
      * @return bool True if authorization headers are supported.
      */
-    public static function check_authorization_header(): bool
+    public static function checkAuthorizationHeader(): bool
     {
         $url = add_query_arg(
             [
@@ -156,7 +156,7 @@ class HealthCheck extends AbstractHookProvider
      */
     public function register_hooks(): void
     {
-        add_action('admin_post_nopriv_satispress_check_authorization_header', [$this, 'handle_authorization_request']);
+        add_action('admin_post_nopriv_satispress_check_authorization_header', [$this, 'handleAuthorizationRequest']);
     }
 
     /**
@@ -164,11 +164,11 @@ class HealthCheck extends AbstractHookProvider
      *
      * @since 0.7.1
      */
-    public function handle_authorization_request(): void
+    public function handleAuthorizationRequest(): void
     {
         $header = $this->request->get_header('authorization');
         if (empty($header)) {
-            $this->send_json_error(
+            $this->sendJsonError(
                 'missing_header',
                 sprintf(
                     'The authorization header check failed; the header was missing. <a href="%s" target="_blank" rel="noopener noreferrer">Learn more about this issue</a>.',
@@ -179,7 +179,7 @@ class HealthCheck extends AbstractHookProvider
 
         $user = $this->request->get_header('PHP_AUTH_USER');
         if (empty($user)) {
-            $this->send_json_error(
+            $this->sendJsonError(
                 'missing_user',
                 'The authorization header check failed; The PHP_AUTH_USER variable was missing.'
             );
@@ -187,7 +187,7 @@ class HealthCheck extends AbstractHookProvider
 
         $password = $this->request->get_header('PHP_AUTH_PW');
         if (empty($password) || $password !== 'satispress') {
-            $this->send_json_error(
+            $this->sendJsonError(
                 'invalid_password',
                 'The authorization header check failed; the password was invalid.'
             );
@@ -203,7 +203,7 @@ class HealthCheck extends AbstractHookProvider
      *
      * @param string $message Message to display.
      */
-    protected static function display_notice($message): void
+    protected static function displayNotice($message): void
     {
         printf(
             '<div class="notice notice-error"><p><strong>%s:</strong> %s</p></div>',
@@ -230,7 +230,7 @@ class HealthCheck extends AbstractHookProvider
      * @param string $message Error message.
      * @param int $status Optional. HTTP status code. Defaults to 401.
      */
-    protected function send_json_error(string $code, string $message, int $status = HTTP::UNAUTHORIZED): void
+    protected function sendJsonError(string $code, string $message, int $status = HTTP::UNAUTHORIZED): void
     {
         wp_send_json_error(
             [

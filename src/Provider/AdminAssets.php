@@ -33,8 +33,8 @@ class AdminAssets extends AbstractHookProvider
      */
     public function register_hooks(): void
     {
-        add_action('admin_enqueue_scripts', [$this, 'register_assets'], 1);
-        add_filter('script_loader_tag', [$this, 'filter_script_type'], 10, 3);
+        add_action('admin_enqueue_scripts', [$this, 'registerAssets'], 1);
+        add_filter('script_loader_tag', [$this, 'filterScriptType'], 10, 3);
     }
 
     /**
@@ -42,7 +42,7 @@ class AdminAssets extends AbstractHookProvider
      *
      * @since 0.3.0
      */
-    public function register_assets(): void
+    public function registerAssets(): void
     {
         wp_register_script(
             'satispress-admin',
@@ -97,7 +97,7 @@ class AdminAssets extends AbstractHookProvider
      * @param string $handle Script identifier.
      * @return string
      */
-    public function filter_script_type(string $tag, string $handle): string
+    public function filterScriptType(string $tag, string $handle): string
     {
         $modules = [
             'satispress-access',

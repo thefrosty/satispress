@@ -28,50 +28,50 @@ class RewriteRulesTest extends TestCase
         Functions\when('update_option')->justReturn(true);
     }
 
-    public function test_flushes_when_flag_is_set(): void
+    public function testFlushesWhenFlagIsSet(): void
     {
-        $this->mock_options('yes', [RewriteRules::METADATA_RULE => 'index.php']);
+        $this->mockOptions('yes', [RewriteRules::METADATA_RULE => 'index.php']);
         Functions\expect('flush_rewrite_rules')->once();
 
-        new RewriteRules()->maybe_flush_rewrite_rules();
+        new RewriteRules()->maybeFlushRewriteRules();
     }
 
-    public function test_does_not_flush_when_rules_are_present(): void
+    public function testDoesNotFlushWhenRulesArePresent(): void
     {
-        $this->mock_options('no', [RewriteRules::METADATA_RULE => 'index.php']);
+        $this->mockOptions('no', [RewriteRules::METADATA_RULE => 'index.php']);
         Functions\expect('flush_rewrite_rules')->never();
 
-        new RewriteRules()->maybe_flush_rewrite_rules();
+        new RewriteRules()->maybeFlushRewriteRules();
     }
 
-    public function test_flushes_once_when_metadata_rule_is_missing(): void
+    public function testFlushesOnceWhenMetadataRuleIsMissing(): void
     {
-        $this->mock_options('no', [self::OTHER_RULE => 'index.php?rest_route=/']);
+        $this->mockOptions('no', [self::OTHER_RULE => 'index.php?rest_route=/']);
         Functions\when('get_transient')->justReturn(false);
         Functions\expect('set_transient')->once()->with(RewriteRules::MISSING_RULES_TRANSIENT, Mockery::type('int'), HOUR_IN_SECONDS);
         Functions\expect('flush_rewrite_rules')->once();
 
-        new RewriteRules()->maybe_flush_rewrite_rules();
+        new RewriteRules()->maybeFlushRewriteRules();
     }
 
-    public function test_missing_rule_flush_is_throttled(): void
+    public function testMissingRuleFlushIsThrottled(): void
     {
-        $this->mock_options('no', [self::OTHER_RULE => 'index.php?rest_route=/']);
+        $this->mockOptions('no', [self::OTHER_RULE => 'index.php?rest_route=/']);
         Functions\when('get_transient')->justReturn(time());
         Functions\expect('flush_rewrite_rules')->never();
 
-        new RewriteRules()->maybe_flush_rewrite_rules();
+        new RewriteRules()->maybeFlushRewriteRules();
     }
 
-    public function test_does_not_flush_with_plain_permalinks(): void
+    public function testDoesNotFlushWithPlainPermalinks(): void
     {
-        $this->mock_options('no', '');
+        $this->mockOptions('no', '');
         Functions\expect('flush_rewrite_rules')->never();
 
-        new RewriteRules()->maybe_flush_rewrite_rules();
+        new RewriteRules()->maybeFlushRewriteRules();
     }
 
-    protected function mock_options(string $flag, mixed $rules): void
+    protected function mockOptions(string $flag, mixed $rules): void
     {
         Functions\when('get_option')->alias(
             static fn(string $name) => match ($name) {

@@ -90,7 +90,7 @@ class PackageBuilder
     {
         uasort(
             $this->releases,
-            static fn(Release $a, Release $b) => version_compare($b->get_version(), $a->get_version())
+            static fn(Release $a, Release $b) => version_compare($b->getVersion(), $a->getVersion())
         );
 
         $this->set('releases', $this->releases);
@@ -105,7 +105,7 @@ class PackageBuilder
      * @param string $author Author.
      * @return $this
      */
-    public function set_author(string $author): self
+    public function setAuthor(string $author): self
     {
         return $this->set('author', $author);
     }
@@ -118,7 +118,7 @@ class PackageBuilder
      * @param string $author_url Author URL.
      * @return $this
      */
-    public function set_author_url(string $author_url): self
+    public function setAuthorUrl(string $author_url): self
     {
         return $this->set('author_url', $author_url);
     }
@@ -131,7 +131,7 @@ class PackageBuilder
      * @param string $description Description.
      * @return $this
      */
-    public function set_description(string $description): self
+    public function setDescription(string $description): self
     {
         return $this->set('description', $description);
     }
@@ -144,7 +144,7 @@ class PackageBuilder
      * @param string $directory Absolute path to the package directory.
      * @return $this
      */
-    public function set_directory(string $directory): self
+    public function setDirectory(string $directory): self
     {
         return $this->set('directory', rtrim($directory, '/') . '/');
     }
@@ -157,7 +157,7 @@ class PackageBuilder
      * @param string $url URL.
      * @return $this
      */
-    public function set_homepage(string $url): self
+    public function setHomepage(string $url): self
     {
         return $this->set('homepage', $url);
     }
@@ -170,7 +170,7 @@ class PackageBuilder
      * @param bool $is_installed Whether the package is installed.
      * @return $this
      */
-    public function set_installed(bool $is_installed): self
+    public function setInstalled(bool $is_installed): self
     {
         return $this->set('is_installed', $is_installed);
     }
@@ -184,7 +184,7 @@ class PackageBuilder
      * @param string $version Version.
      * @return $this
      */
-    public function set_installed_version(string $version): self
+    public function setInstalledVersion(string $version): self
     {
         return $this->set('installed_version', VersionSanitizer::sanitize($version));
     }
@@ -197,7 +197,7 @@ class PackageBuilder
      * @param string $name Package name.
      * @return $this
      */
-    public function set_name(string $name): self
+    public function setName(string $name): self
     {
         return $this->set('name', $name);
     }
@@ -210,7 +210,7 @@ class PackageBuilder
      * @param string $slug Slug.
      * @return $this
      */
-    public function set_slug(string $slug): self
+    public function setSlug(string $slug): self
     {
         return $this->set('slug', $slug);
     }
@@ -223,7 +223,7 @@ class PackageBuilder
      * @param string $type Package type.
      * @return $this
      */
-    public function set_type(string $type): self
+    public function setType(string $type): self
     {
         return $this->set('type', $type);
     }
@@ -237,7 +237,7 @@ class PackageBuilder
      * @param string $source_url Optional. Release source URL.
      * @return $this
      */
-    public function add_release(string $version, string $source_url = ''): self
+    public function addRelease(string $version, string $source_url = ''): self
     {
         $this->releases[ $version ] = new Release($this->package, $version, $source_url);
         return $this;
@@ -251,7 +251,7 @@ class PackageBuilder
      * @param string $version Version.
      * @return $this
      */
-    public function remove_release(string $version): self
+    public function removeRelease(string $version): self
     {
         unset($this->releases[ $version ]);
         return $this;
@@ -265,26 +265,26 @@ class PackageBuilder
      * @param Package $package Package.
      * @return $this
      */
-    public function with_package(Package $package): self
+    public function withPackage(Package $package): self
     {
         $this
-            ->set_author($package->get_author())
-            ->set_author_url($package->get_author_url())
-            ->set_description($package->get_description())
-            ->set_name($package->get_name())
-            ->set_homepage($package->get_homepage())
-            ->set_slug($package->get_slug())
-            ->set_type($package->get_type());
+            ->setAuthor($package->getAuthor())
+            ->setAuthorUrl($package->getAuthorUrl())
+            ->setDescription($package->getDescription())
+            ->setName($package->getName())
+            ->setHomepage($package->getHomepage())
+            ->setSlug($package->getSlug())
+            ->setType($package->getType());
 
-        if ($package->is_installed()) {
+        if ($package->isInstalled()) {
             $this
-                ->set_directory($package->get_directory())
-                ->set_installed_version($package->get_installed_version())
-                ->set_installed($package->is_installed());
+                ->setDirectory($package->getDirectory())
+                ->setInstalledVersion($package->getInstalledVersion())
+                ->setInstalled($package->isInstalled());
         }
 
-        foreach ($package->get_releases() as $release) {
-            $this->add_release($release->get_version(), $release->get_source_url());
+        foreach ($package->getReleases() as $release) {
+            $this->addRelease($release->getVersion(), $release->getSourceUrl());
         }
 
         return $this;
@@ -297,19 +297,19 @@ class PackageBuilder
      *
      * @return $this
      */
-    public function add_initial_releases()
+    public function addInitialReleases()
     {
-        if ($this->package->is_installed()) {
+        if ($this->package->isInstalled()) {
             // Add the installed version in case it hasn't been cached yet.
-            $installed_version = $this->package->get_installed_version();
+            $installed_version = $this->package->getInstalledVersion();
             $release = new Release($this->package, $installed_version);
 
-            $this->add_release($installed_version, $release->get_source_url());
+            $this->addRelease($installed_version, $release->getSourceUrl());
 
             // Add a pending update if one is available.
-            $update = $this->get_package_update($this->package);
+            $update = $this->getPackageUpdate($this->package);
             if ($update instanceof Release) {
-                $this->add_release($update->get_version(), $update->get_source_url());
+                $this->addRelease($update->getVersion(), $update->getSourceUrl());
             }
         }
 
@@ -328,12 +328,12 @@ class PackageBuilder
      *
      * @return $this
      */
-    public function add_cached_releases(): self
+    public function addCachedReleases(): self
     {
         $releases = $this->release_manager->all($this->package);
 
         foreach ($releases as $release) {
-            $this->add_release($release->get_version(), $release->get_source_url());
+            $this->addRelease($release->getVersion(), $release->getSourceUrl());
         }
 
         return $this;
@@ -351,14 +351,14 @@ class PackageBuilder
      * @param Package $package Package instance.
      * @return Release|null
      */
-    protected function get_package_update(Package $package): ?Release
+    protected function getPackageUpdate(Package $package): ?Release
     {
         if ($package instanceof Plugin) {
             $updates = get_site_transient('update_plugins');
-            $key = $package->get_basename();
+            $key = $package->getBasename();
         } elseif ($package instanceof Theme) {
             $updates = get_site_transient('update_themes');
-            $key = $package->get_slug();
+            $key = $package->getSlug();
         } else {
             return null;
         }

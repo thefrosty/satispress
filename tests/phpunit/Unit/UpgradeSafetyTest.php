@@ -43,10 +43,10 @@ class UpgradeSafetyTest extends TestCase
         'preload_rest_data',
     ];
 
-    public function test_classes_only_call_legacy_global_functions(): void
+    public function testClassesOnlyCallLegacyGlobalFunctions(): void
     {
         $src = dirname(__DIR__, 3) . '/src';
-        $functions = $this->get_defined_functions($src . '/functions.php');
+        $functions = $this->getDefinedFunctions($src . '/functions.php');
         $newer = array_diff($functions, self::LEGACY_FUNCTIONS);
 
         $this->assertNotEmpty($functions, 'Expected to find functions in src/functions.php.');
@@ -59,7 +59,7 @@ class UpgradeSafetyTest extends TestCase
             }
 
             foreach ($newer as $function) {
-                if ($this->calls_function((string)file_get_contents($file->getPathname()), $function)) {
+                if ($this->callsFunction((string)file_get_contents($file->getPathname()), $function)) {
                     $violations[] = str_replace($src . '/', 'src/', $file->getPathname()) . " calls {$function}()";
                 }
             }
@@ -72,14 +72,14 @@ class UpgradeSafetyTest extends TestCase
         );
     }
 
-    protected function get_defined_functions(string $file): array
+    protected function getDefinedFunctions(string $file): array
     {
         preg_match_all('/^function\s+(\w+)\s*\(/m', (string)file_get_contents($file), $matches);
 
         return $matches[1];
     }
 
-    protected function calls_function(string $code, string $function): bool
+    protected function callsFunction(string $code, string $function): bool
     {
         $name = preg_quote($function, '/');
 

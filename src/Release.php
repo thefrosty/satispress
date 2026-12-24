@@ -67,12 +67,12 @@ class Release
      * @param array $args Query parameters to add to the URL.
      * @return string
      */
-    public function get_download_url(array $args = []): string
+    public function getDownloadUrl(array $args = []): string
     {
         $url = sprintf(
             '/satispress/%s/%s',
-            $this->get_package()->get_slug(),
-            $this->get_version()
+            $this->getPackage()->getSlug(),
+            $this->getVersion()
         );
 
         return add_query_arg($args, network_home_url($url));
@@ -85,12 +85,12 @@ class Release
      *
      * @return string
      */
-    public function get_file_path(): string
+    public function getFilePath(): string
     {
         return sprintf(
             '%1$s/%2$s',
-            $this->get_package()->get_slug(),
-            $this->get_file()
+            $this->getPackage()->getSlug(),
+            $this->getFile()
         );
     }
 
@@ -101,12 +101,12 @@ class Release
      *
      * @return string
      */
-    public function get_file(): string
+    public function getFile(): string
     {
         return sprintf(
             '%1$s-%2$s.zip',
-            $this->get_package()->get_slug(),
-            $this->get_version()
+            $this->getPackage()->getSlug(),
+            $this->getVersion()
         );
     }
 
@@ -117,7 +117,7 @@ class Release
      *
      * @return Package
      */
-    public function get_package(): Package
+    public function getPackage(): Package
     {
         return $this->package;
     }
@@ -129,7 +129,7 @@ class Release
      *
      * @return string
      */
-    public function get_source_url(): string
+    public function getSourceUrl(): string
     {
         return $this->source_url;
     }
@@ -141,7 +141,7 @@ class Release
      *
      * @return string
      */
-    public function get_version(): string
+    public function getVersion(): string
     {
         return $this->version;
     }

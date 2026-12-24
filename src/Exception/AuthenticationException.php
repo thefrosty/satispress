@@ -67,7 +67,7 @@ class AuthenticationException extends HttpException
      * @param array $headers Response headers.
      * @param string $code Optional. The Exception code.
      * @param Throwable|null $previous Optional. The previous throwable used for the exception chaining.
-     * @return HTTPException
+     * @return HttpException
      */
     public static function forAuthenticationRequired(
         array $headers = [],
@@ -88,7 +88,7 @@ class AuthenticationException extends HttpException
      * @param array $headers Response headers.
      * @param string $code Optional. The Exception code.
      * @param Throwable|null $previous Optional. The previous throwable used for the exception chaining.
-     * @return HTTPException
+     * @return HttpException
      */
     public static function forInvalidCredentials(
         array $headers = [],
@@ -109,7 +109,7 @@ class AuthenticationException extends HttpException
      * @param array $headers Response headers.
      * @param string $code Optional. The Exception code.
      * @param Throwable|null $previous Optional. The previous throwable used for the exception chaining.
-     * @return HTTPException
+     * @return HttpException
      */
     public static function forMissingAuthorizationHeader(
         array $headers = [],

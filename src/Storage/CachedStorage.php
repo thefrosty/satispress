@@ -77,7 +77,7 @@ class CachedStorage implements Storage
      */
     public function checksum(string $algorithm, string $file): string
     {
-        $transient = $this->get_transient_name($file);
+        $transient = $this->getTransientName($file);
 
         // Clear stale checksums if the file no longer exists and let the
         // decorated adapter handle the missing file.
@@ -112,7 +112,7 @@ class CachedStorage implements Storage
      */
     public function delete(string $file): bool
     {
-        delete_transient($this->get_transient_name($file));
+        delete_transient($this->getTransientName($file));
         return $this->storage->delete($file);
     }
 
@@ -137,9 +137,9 @@ class CachedStorage implements Storage
      * @param string $path Relative path.
      * @return array Array of relative file paths.
      */
-    public function list_files(string $path): array
+    public function listFiles(string $path): array
     {
-        return $this->storage->list_files($path);
+        return $this->storage->listFiles($path);
     }
 
     /**
@@ -151,9 +151,9 @@ class CachedStorage implements Storage
      * @throws \TheFrosty\SatisPress\Exception\FileNotFound If the file doesn't exist.
      * @return int Unix timestamp.
      */
-    public function modified_time(string $file): int
+    public function modifiedTime(string $file): int
     {
-        return $this->storage->modified_time($file);
+        return $this->storage->modifiedTime($file);
     }
 
     /**
@@ -167,7 +167,7 @@ class CachedStorage implements Storage
      */
     public function move(string $source, string $destination): bool
     {
-        delete_transient($this->get_transient_name($destination));
+        delete_transient($this->getTransientName($destination));
         return $this->storage->move($source, $destination);
     }
 
@@ -195,7 +195,7 @@ class CachedStorage implements Storage
      * @param string $file Relative file path.
      * @return string
      */
-    protected function get_transient_name(string $file): string
+    protected function getTransientName(string $file): string
     {
         return self::TRANSIENT_PREFIX . md5($file);
     }

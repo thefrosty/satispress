@@ -203,8 +203,8 @@ class PackagesController extends WP_REST_Controller
     {
         $items = [];
 
-        $repository = $this->repository->with_filter(
-            static fn($package) => in_array($package->get_type(), $request['type'], true)
+        $repository = $this->repository->withFilter(
+            static fn($package) => in_array($package->getType(), $request['type'], true)
         );
 
         foreach ($repository->all() as $package) {
@@ -256,18 +256,18 @@ class PackagesController extends WP_REST_Controller
     public function create_item($request): WP_REST_Response|WP_Error
     {
         $args = wp_array_slice_assoc($request, ['slug', 'type']);
-        $package = $this->installed_packages->first_where($args);
+        $package = $this->installed_packages->firstWhere($args);
 
         if ($package instanceof Plugin) {
             $plugins = (array)get_option('satispress_plugins', []);
-            $plugins[] = $package->get_basename();
+            $plugins[] = $package->getBasename();
             $plugins = array_filter(array_unique($plugins));
             sort($plugins);
 
             update_option('satispress_plugins', $plugins);
         } elseif ($package instanceof Theme) {
             $themes = (array)get_option('satispress_themes', []);
-            $themes[] = $package->get_slug();
+            $themes[] = $package->getSlug();
             $themes = array_filter(array_unique($themes));
             sort($themes);
 
@@ -275,7 +275,7 @@ class PackagesController extends WP_REST_Controller
         }
 
         // Add cached releases to the package before the response.
-        $package = $this->build_package_with_releases($package);
+        $package = $this->buildPackageWithReleases($package);
 
         $request->set_param('context', 'edit');
         $response = $this->prepare_item_for_response($package, $request);
@@ -327,15 +327,15 @@ class PackagesController extends WP_REST_Controller
     {
         $args = wp_array_slice_assoc($request, ['slug', 'type']);
 
-        $package = $this->repository->first_where($args);
+        $package = $this->repository->firstWhere($args);
 
         if ($package instanceof Plugin) {
             $plugins = (array)get_option('satispress_plugins', []);
-            $plugins = array_diff($plugins, [$package->get_basename()]);
+            $plugins = array_diff($plugins, [$package->getBasename()]);
             update_option('satispress_plugins', $plugins);
         } elseif ($package instanceof Theme) {
             $themes = (array)get_option('satispress_themes', []);
-            $themes = array_diff($themes, [$package->get_slug()]);
+            $themes = array_diff($themes, [$package->getSlug()]);
             update_option('satispress_themes', $themes);
         }
 
@@ -393,28 +393,28 @@ class PackagesController extends WP_REST_Controller
         $composer = $this->composer_transformer->transform($package);
 
         if ($package instanceof Plugin) {
-            $id = substr($package->get_basename(), 0, -4);
+            $id = substr($package->getBasename(), 0, -4);
         } elseif ($package instanceof Theme) {
-            $id = $package->get_slug();
+            $id = $package->getSlug();
         }
 
         $data = [
             'id' => $id,
-            'slug' => $package->get_slug(),
-            'name' => $package->get_name(),
-            'description' => $package->get_description(),
-            'homepage' => $package->get_homepage(),
-            'author' => $package->get_author(),
-            'author_url' => esc_url($package->get_author_url()),
-            'type' => $package->get_type(),
+            'slug' => $package->getSlug(),
+            'name' => $package->getName(),
+            'description' => $package->getDescription(),
+            'homepage' => $package->getHomepage(),
+            'author' => $package->getAuthor(),
+            'author_url' => esc_url($package->getAuthorUrl()),
+            'type' => $package->getType(),
         ];
 
         $data['composer'] = [
-            'name' => $composer->get_name(),
-            'type' => $composer->get_type(),
+            'name' => $composer->getName(),
+            'type' => $composer->getType(),
         ];
 
-        $data['releases'] = $this->prepare_releases_for_response($package, $request);
+        $data['releases'] = $this->prepareReleasesForResponse($package, $request);
 
         $data = $this->filter_response_by_context($data, $request['context']);
 
@@ -536,21 +536,21 @@ class PackagesController extends WP_REST_Controller
      * @param WP_REST_Request $request WP request instance.
      * @return array
      */
-    protected function prepare_releases_for_response(Package $package, WP_REST_Request $request): array
+    protected function prepareReleasesForResponse(Package $package, WP_REST_Request $request): array
     {
         $releases = [];
 
-        foreach ($package->get_releases() as $release) {
+        foreach ($package->getReleases() as $release) {
             // Skip if the current user can't view this release.
             if (!current_user_can(Capabilities::VIEW_PACKAGE, $package, $release)) {
                 continue;
             }
 
-            $version = $release->get_version();
+            $version = $release->getVersion();
 
             try {
                 $releases[] = [
-                    'url' => $release->get_download_url(),
+                    'url' => $release->getDownloadUrl(),
                     'version' => $version,
                 ];
             } catch (FileNotFound) {
@@ -569,11 +569,11 @@ class PackagesController extends WP_REST_Controller
      * @param Package $package Package.
      * @return Package
      */
-    protected function build_package_with_releases(Package $package): Package
+    protected function buildPackageWithReleases(Package $package): Package
     {
-        return $this->factory->create($package->get_type())
-            ->with_package($package)
-            ->add_cached_releases()
+        return $this->factory->create($package->getType())
+            ->withPackage($package)
+            ->addCachedReleases()
             ->build();
     }
 }

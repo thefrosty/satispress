@@ -15,7 +15,7 @@ class CachedStorageTest extends TestCase
 {
     const CACHE_TTL = 3600;
 
-    public function test_checksum_is_computed_and_cached_on_cache_miss(): void
+    public function testChecksumIsComputedAndCachedOnCacheMiss(): void
     {
         $inner = $this->createMock(Storage::class);
         $inner
@@ -37,7 +37,7 @@ class CachedStorageTest extends TestCase
         $this->assertSame('abc123', $storage->checksum('sha1', 'basic/basic-1.0.zip'));
     }
 
-    public function test_cached_checksum_skips_inner_storage(): void
+    public function testCachedChecksumSkipsInnerStorage(): void
     {
         $inner = $this->createMock(Storage::class);
         $inner
@@ -54,7 +54,7 @@ class CachedStorageTest extends TestCase
         $this->assertSame('abc123', $storage->checksum('sha1', 'basic/basic-1.0.zip'));
     }
 
-    public function test_checksums_for_multiple_algorithms_are_cached_together(): void
+    public function testChecksumsForMultipleAlgorithmsAreCachedTogether(): void
     {
         $inner = $this->createMock(Storage::class);
         $inner
@@ -83,7 +83,7 @@ class CachedStorageTest extends TestCase
         $this->assertSame('def456', $storage->checksum('md5', 'basic/basic-1.0.zip'));
     }
 
-    public function test_checksum_for_missing_file_invalidates_cache(): void
+    public function testChecksumForMissingFileInvalidatesCache(): void
     {
         $inner = $this->createMock(Storage::class);
         $inner
@@ -104,7 +104,7 @@ class CachedStorageTest extends TestCase
         $storage->checksum('sha1', 'basic/basic-1.0.zip');
     }
 
-    public function test_move_invalidates_cached_checksums_for_destination(): void
+    public function testMoveInvalidatesCachedChecksumsForDestination(): void
     {
         $inner = $this->createMock(Storage::class);
         $inner
@@ -122,7 +122,7 @@ class CachedStorageTest extends TestCase
         $this->assertTrue($storage->move('/tmp/source.zip', 'basic/basic-1.0.zip'));
     }
 
-    public function test_delete_invalidates_cached_checksums(): void
+    public function testDeleteInvalidatesCachedChecksums(): void
     {
         $inner = $this->createMock(Storage::class);
         $inner
@@ -140,17 +140,17 @@ class CachedStorageTest extends TestCase
         $this->assertTrue($storage->delete('basic/basic-1.0.zip'));
     }
 
-    public function test_modified_time_is_delegated_to_inner_storage(): void
+    public function testModifiedTimeIsDelegatedToInnerStorage(): void
     {
         $inner = $this->createMock(Storage::class);
         $inner
             ->expects($this->once())
-            ->method('modified_time')
+            ->method('modifiedTime')
             ->with('basic/basic-1.0.zip')
             ->willReturn(1735689600);
 
         $storage = new CachedStorage($inner, self::CACHE_TTL);
 
-        $this->assertSame(1735689600, $storage->modified_time('basic/basic-1.0.zip'));
+        $this->assertSame(1735689600, $storage->modifiedTime('basic/basic-1.0.zip'));
     }
 }

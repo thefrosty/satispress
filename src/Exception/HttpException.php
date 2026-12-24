@@ -62,7 +62,7 @@ class HttpException extends Exception implements SatispressException
      * @param string $route Route identifier.
      * @param int $code Optional. The Exception code.
      * @param Throwable|null $previous Optional. The previous throwable used for the exception chaining.
-     * @return HTTPException
+     * @return HttpException
      */
     public static function forUnknownRoute(
         string $route,
@@ -81,7 +81,7 @@ class HttpException extends Exception implements SatispressException
      *
      * @param int $code Optional. The Exception code.
      * @param Throwable|null $previous Optional. The previous throwable used for the exception chaining.
-     * @return HTTPException
+     * @return HttpException
      */
     public static function forForbiddenResource(
         int $code = 0,
@@ -102,7 +102,7 @@ class HttpException extends Exception implements SatispressException
      * @param string $slug Package slug.
      * @param int $code Optional. The Exception code.
      * @param Throwable|null $previous Optional. The previous throwable used for the exception chaining.
-     * @return HTTPException
+     * @return HttpException
      */
     public static function forUnknownPackage(
         string $slug,
@@ -122,7 +122,7 @@ class HttpException extends Exception implements SatispressException
      * @param Package $package Package.
      * @param int $code Optional. The Exception code.
      * @param Throwable|null $previous Optional. The previous throwable used for the exception chaining.
-     * @return HTTPException
+     * @return HttpException
      */
     public static function forForbiddenPackage(
         Package $package,
@@ -130,7 +130,7 @@ class HttpException extends Exception implements SatispressException
         ?Throwable $previous = null
     ): self {
         $user_id = get_current_user_id();
-        $slug = $package->get_slug();
+        $slug = $package->getSlug();
         $message = "Forbidden package requested; Package: {$slug}; User: {$user_id}";
 
         return new static($message, HTTP::FORBIDDEN, $code, $previous);
@@ -145,7 +145,7 @@ class HttpException extends Exception implements SatispressException
      * @param string $version Version.
      * @param int $code Optional. The Exception code.
      * @param Throwable|null $previous Optional. The previous throwable used for the exception chaining.
-     * @return HTTPException
+     * @return HttpException
      */
     public static function forInvalidRelease(
         Package $package,
@@ -153,7 +153,7 @@ class HttpException extends Exception implements SatispressException
         int $code = 0,
         ?Throwable $previous = null
     ): self {
-        $name = $package->get_name();
+        $name = $package->getName();
         $message = "An artifact for {$name} {$version} does not exist.";
 
         return new static($message, HTTP::NOT_FOUND, $code, $previous);
@@ -167,16 +167,16 @@ class HttpException extends Exception implements SatispressException
      * @param Release $release Release.
      * @param int $code Optional. The Exception code.
      * @param Throwable|null $previous Optional. The previous throwable used for the exception chaining.
-     * @return HTTPException
+     * @return HttpException
      */
     public static function forMissingRelease(
         Release $release,
         int $code = 0,
         ?Throwable $previous = null
     ): self {
-        $name = $release->get_package()->get_name();
-        $version = $release->get_version();
-        $file = $release->get_file();
+        $name = $release->getPackage()->getName();
+        $version = $release->getVersion();
+        $file = $release->getFile();
         $message = "The artifact for {$name} {$version} is missing at {$file}.";
 
         return new static($message, HTTP::NOT_FOUND, $code, $previous);

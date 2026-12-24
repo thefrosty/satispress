@@ -78,7 +78,7 @@ class Composer implements Route
 
         // Only list the packages this user may view, so integrations can
         // limit a user to some packages with the view_package capability.
-        $repository = $this->repository->with_filter(
+        $repository = $this->repository->withFilter(
             static fn(Package $package): bool => current_user_can(Capabilities::VIEW_PACKAGE, $package)
         );
 

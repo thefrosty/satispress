@@ -39,7 +39,7 @@ class AuthenticationTest extends TestCase
         $api_key = $container->get('api_key.factory')->create($user);
 
         self::$user_id = $user->ID;
-        self::$api_key = $api_key->get_token();
+        self::$api_key = $api_key->getToken();
         self::$redefine_handle = redefine('header', always(null));
 
         $container->get('api_key.repository')->save($api_key);
@@ -58,20 +58,20 @@ class AuthenticationTest extends TestCase
         $GLOBALS['current_user'] = null;
 
         $this->provider = plugin()->get_container()->get('hooks.authentication');
-        add_filter('determine_current_user', [$this->provider, 'determine_current_user']);
+        add_filter('determine_current_user', [$this->provider, 'determineCurrentUser']);
     }
 
     #[Override]
     public function tearDown(): void
     {
-        $this->set_request_headers();
-        $this->reset_auth_status();
-        remove_filter('determine_current_user', [$this->provider, 'determine_current_user']);
+        $this->setRequestHeaders();
+        $this->resetAuthStatus();
+        remove_filter('determine_current_user', [$this->provider, 'determineCurrentUser']);
     }
 
-    public function test_authentication_succeeds_with_valid_credentials(): void
+    public function testAuthenticationSucceedsWithValidCredentials(): void
     {
-        $this->set_request_headers([
+        $this->setRequestHeaders([
             'Authorization' => 'Basic ' . base64_encode(self::$api_key . ':satispress'),
             'PHP_AUTH_USER' => self::$api_key,
             'PHP_AUTH_PW' => 'satispress',
@@ -81,16 +81,16 @@ class AuthenticationTest extends TestCase
         $this->assertSame(self::$user_id, $user->ID);
     }
 
-    public function test_authentication_returns_already_authenticated_user(): void
+    public function testAuthenticationReturnsAlreadyAuthenticatedUser(): void
     {
         wp_set_current_user(self::$user_id);
         $user = wp_get_current_user();
         $this->assertSame(self::$user_id, $user->ID);
     }
 
-    public function test_authentication_fails_with_invalid_scheme(): void
+    public function testAuthenticationFailsWithInvalidScheme(): void
     {
-        $this->set_request_headers([
+        $this->setRequestHeaders([
             'Authorization' => 'Bearer ' . base64_encode(self::$api_key . ':satispress'),
             'PHP_AUTH_USER' => self::$api_key,
             'PHP_AUTH_PW' => 'satispress',
@@ -103,9 +103,9 @@ class AuthenticationTest extends TestCase
         $this->go_to(get_packages_permalink());
     }
 
-    public function test_authentication_fails_with_invalid_realm(): void
+    public function testAuthenticationFailsWithInvalidRealm(): void
     {
-        $this->set_request_headers([
+        $this->setRequestHeaders([
             'Authorization' => 'Basic ' . base64_encode(self::$api_key . ':'),
             'PHP_AUTH_USER' => self::$api_key,
             'PHP_AUTH_PW' => '', // The Basic Auth password field is used for the realm.
@@ -118,9 +118,9 @@ class AuthenticationTest extends TestCase
         $this->go_to(get_packages_permalink());
     }
 
-    public function test_authentication_fails_with_missing_key(): void
+    public function testAuthenticationFailsWithMissingKey(): void
     {
-        $this->set_request_headers([
+        $this->setRequestHeaders([
             'Authorization' => 'Basic ' . base64_encode(':satispress'),
             'PHP_AUTH_PW' => 'satispress',
         ]);
@@ -132,9 +132,9 @@ class AuthenticationTest extends TestCase
         $this->go_to(get_packages_permalink());
     }
 
-    public function test_authentication_fails_with_invalid_key(): void
+    public function testAuthenticationFailsWithInvalidKey(): void
     {
-        $this->set_request_headers([
+        $this->setRequestHeaders([
             'Authorization' => 'Basic ' . base64_encode('abcdef:satispress'),
             'PHP_AUTH_USER' => 'abcdef',
             'PHP_AUTH_PW' => 'satispress',
@@ -147,21 +147,21 @@ class AuthenticationTest extends TestCase
         $this->go_to(get_packages_permalink());
     }
 
-    public function test_get_errors_returns_non_null_value(): void
+    public function testGetErrorsReturnsNonNullValue(): void
     {
         $error = new WP_Error();
-        $result = $this->provider->get_authentication_errors($error);
+        $result = $this->provider->getAuthenticationErrors($error);
         $this->assertSame($error, $result);
     }
 
-    public function test_get_errors_returns_early_if_user_logged_in(): void
+    public function testGetErrorsReturnsEarlyIfUserLoggedIn(): void
     {
         wp_set_current_user(self::$user_id);
-        $result = $this->provider->get_authentication_errors(null);
+        $result = $this->provider->getAuthenticationErrors(null);
         $this->assertNull($result);
     }
 
-    public function test_servers_are_resolved_when_first_needed(): void
+    public function testServersAreResolvedWhenFirstNeeded(): void
     {
         $container = plugin()->get_container();
         $resolved = 0;
@@ -180,25 +180,25 @@ class AuthenticationTest extends TestCase
         // A plugin that loads after SatisPress adds a server.
         add_filter('satispress_authentication_servers', static fn($servers) => $servers + [20 => 'authentication.api_key']);
 
-        $allcaps = $provider->maybe_allow_public_access([]);
-        $provider->maybe_allow_public_access([]);
+        $allcaps = $provider->maybeAllowPublicAccess([]);
+        $provider->maybeAllowPublicAccess([]);
 
         $this->assertSame(1, $resolved);
         $this->assertArrayNotHasKey(Caps::DOWNLOAD_PACKAGES, $allcaps, 'The late server should disable public access.');
     }
 
-    public function test_public_access_when_authentication_is_disabled(): void
+    public function testPublicAccessWhenAuthenticationIsDisabled(): void
     {
         $container = plugin()->get_container();
         $servers = new ServiceIterator($container, []);
         $provider = new Authentication($servers, new Request());
-        add_filter('user_has_cap', [$provider, 'maybe_allow_public_access']);
+        add_filter('user_has_cap', [$provider, 'maybeAllowPublicAccess']);
 
         $this->assertTrue(current_user_can(Caps::DOWNLOAD_PACKAGES));
         $this->assertTrue(current_user_can(Caps::VIEW_PACKAGES));
     }
 
-    protected function set_request_headers($headers = []): void
+    protected function setRequestHeaders($headers = []): void
     {
         $request = new Request();
         $request->set_headers($headers, true);
@@ -208,7 +208,7 @@ class AuthenticationTest extends TestCase
         $property->setValue($this->provider, $request);
     }
 
-    protected function reset_auth_status($auth_status = null): void
+    protected function resetAuthStatus($auth_status = null): void
     {
         $class = new ReflectionClass($this->provider);
 

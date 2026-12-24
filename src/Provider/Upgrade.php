@@ -132,7 +132,7 @@ class Upgrade extends AbstractHookProvider
      */
     public function register_hooks(): void
     {
-        add_action('admin_init', [$this, 'maybe_upgrade']);
+        add_action('admin_init', [$this, 'maybeUpgrade']);
     }
 
     /**
@@ -140,19 +140,19 @@ class Upgrade extends AbstractHookProvider
      *
      * @since 0.3.0
      */
-    public function maybe_upgrade(): void
+    public function maybeUpgrade(): void
     {
         $saved_version = get_option(self::VERSION_OPTION_NAME, '0');
 
         if (version_compare($saved_version, '0.3.0-dev1', '<')) {
             Capabilities::register();
-            $this->setup_storage();
-            $this->cache_packages();
+            $this->setupStorage();
+            $this->cachePackages();
         }
 
         if (version_compare($saved_version, VERSION, '<')) {
             // Refresh storage protection in case the rules changed.
-            $this->protect_storage();
+            $this->protectStorage();
 
             // Pick up rewrite rules added in new versions.
             update_option('satispress_flush_rewrite_rules', 'yes');
@@ -168,22 +168,22 @@ class Upgrade extends AbstractHookProvider
      *
      * @since 0.3.0
      */
-    protected function cache_packages(): void
+    protected function cachePackages(): void
     {
         foreach ($this->repository->all() as $package) {
-            if (!$package->is_installed()) {
+            if (!$package->isInstalled()) {
                 continue;
             }
 
             try {
-                $this->release_manager->archive($package->get_installed_release());
-                $this->release_manager->archive($package->get_latest_release());
+                $this->release_manager->archive($package->getInstalledRelease());
+                $this->release_manager->archive($package->getLatestRelease());
             } catch (SatispressException $e) {
                 $this->logger->error(
                     'Error archiving {package} during upgrade.',
                     [
                         'exception' => $e,
-                        'package' => $package->get_name(),
+                        'package' => $package->getName(),
                     ]
                 );
             }
@@ -198,16 +198,16 @@ class Upgrade extends AbstractHookProvider
      *
      * @since 0.3.0
      */
-    protected function setup_storage(): void
+    protected function setupStorage(): void
     {
         if (!$this->storage instanceof Local) {
             return;
         }
 
-        $base_directory = $this->storage->get_base_directory();
+        $base_directory = $this->storage->getBaseDirectory();
 
-        $this->rename_existing_directory($base_directory);
-        $this->move_packages_into_subdirectory($base_directory);
+        $this->renameExistingDirectory($base_directory);
+        $this->movePackagesIntoSubdirectory($base_directory);
     }
 
     /**
@@ -219,23 +219,23 @@ class Upgrade extends AbstractHookProvider
      *
      * @since 4.0.0
      */
-    protected function protect_storage(): void
+    protected function protectStorage(): void
     {
         if (!$this->storage instanceof Local) {
             return;
         }
 
-        $base_directory = $this->storage->get_base_directory();
+        $base_directory = $this->storage->getBaseDirectory();
 
         if (!wp_mkdir_p($base_directory)) {
             return;
         }
 
-        $this->htaccess->add_rules(self::HTACCESS_RULES);
+        $this->htaccess->addRules(self::HTACCESS_RULES);
         $this->htaccess->save();
 
         $directories = [
-            dirname($this->htaccess->get_file()),
+            dirname($this->htaccess->getFile()),
             $base_directory,
         ];
 
@@ -257,7 +257,7 @@ class Upgrade extends AbstractHookProvider
      *
      * @param string $directory New directory.
      */
-    protected function rename_existing_directory($directory): void
+    protected function renameExistingDirectory($directory): void
     {
         $upload_config = wp_upload_dir();
         $old_path = $upload_config['basedir'] . '/satispress';
@@ -274,14 +274,14 @@ class Upgrade extends AbstractHookProvider
      * Move packages into a subdirectory of the working directory.
      *
      * Prior to 0.3.0-dev1, packages were stored directly in the working
-     * directory. Upgrade::rename_existing_directory() should handle most cases,
+     * directory. Upgrade::renameExistingDirectory() should handle most cases,
      * but this provides support for anyone that was running 0.3.0-dev.
      *
      * @since 0.3.0
      *
      * @param string $directory New directory.
      */
-    protected function move_packages_into_subdirectory($directory): void
+    protected function movePackagesIntoSubdirectory($directory): void
     {
         if (file_exists($directory)) {
             return;

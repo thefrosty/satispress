@@ -35,22 +35,22 @@ class ThemeTest extends TestCase
         $GLOBALS['wp_theme_directories'] = $this->original_theme_directories;
     }
 
-    public function test_get_theme_from_source(): void
+    public function testGetThemeFromSource(): void
     {
         $package = $this->factory->create('theme')
-            ->from_source('ovation')
+            ->fromSource('ovation')
             ->build();
 
         $this->assertInstanceOf(Theme::class, $package);
 
-        $this->assertSame('AudioTheme', $package->get_author());
-        $this->assertSame('https://audiotheme.com/', $package->get_author_url());
-        $this->assertSame(get_theme_root() . '/ovation/', $package->get_directory());
-        $this->assertSame('https://audiotheme.com/view/ovation/', $package->get_homepage());
-        $this->assertSame('Ovation', $package->get_name());
-        $this->assertSame('1.1.1', $package->get_installed_version());
-        $this->assertSame('ovation', $package->get_slug());
-        $this->assertSame('theme', $package->get_type());
-        $this->assertTrue($package->is_installed());
+        $this->assertSame('AudioTheme', $package->getAuthor());
+        $this->assertSame('https://audiotheme.com/', $package->getAuthorUrl());
+        $this->assertSame(get_theme_root() . '/ovation/', $package->getDirectory());
+        $this->assertSame('https://audiotheme.com/view/ovation/', $package->getHomepage());
+        $this->assertSame('Ovation', $package->getName());
+        $this->assertSame('1.1.1', $package->getInstalledVersion());
+        $this->assertSame('ovation', $package->getSlug());
+        $this->assertSame('theme', $package->getType());
+        $this->assertTrue($package->isInstalled());
     }
 }

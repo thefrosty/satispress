@@ -72,7 +72,7 @@ class InstalledThemes extends AbstractRepository implements PackageRepository
     protected function build(string $slug, WP_Theme $theme): Theme
     {
         return $this->factory->create('theme')
-            ->from_source($slug, $theme)
+            ->fromSource($slug, $theme)
             ->build();
     }
 }

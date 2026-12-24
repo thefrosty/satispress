@@ -102,14 +102,14 @@ class Download implements Route
             $version = preg_replace(self::PACKAGE_VERSION_REGEX, '', (string)$request['version']);
         }
 
-        $package = $this->repository->first_where(['slug' => $slug]);
+        $package = $this->repository->firstWhere(['slug' => $slug]);
 
         // Send a 404 response if the package doesn't exist.
         if (!$package instanceof Package) {
             throw HttpException::forUnknownPackage($slug);
         }
 
-        return $this->send_package($package, $version);
+        return $this->sendPackage($package, $version);
     }
 
     /**
@@ -124,14 +124,14 @@ class Download implements Route
      * @throws HttpException For invalid or missing releases.
      * @return Response
      */
-    protected function send_package(Package $package, string $version): Response
+    protected function sendPackage(Package $package, string $version): Response
     {
         try {
             if ($version === self::LATEST_VERSION) {
-                $version = $package->get_latest_release()->get_version();
+                $version = $package->getLatestRelease()->getVersion();
             }
 
-            $release = $package->get_release($version);
+            $release = $package->getRelease($version);
         } catch (InvalidReleaseVersion) {
             throw HttpException::forInvalidRelease($package, $version);
         }

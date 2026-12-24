@@ -55,7 +55,7 @@ abstract class AbstractRepository
      */
     public function where(array $args): array
     {
-        $args = $this->parse_args($args);
+        $args = $this->parseArgs($args);
         $matches = [];
         $args_count = count($args);
 
@@ -84,7 +84,7 @@ abstract class AbstractRepository
      * @param array $args Map of key/value pairs.
      * @return Package|null
      */
-    public function first_where(array $args): ?Package
+    public function firstWhere(array $args): ?Package
     {
         $items = $this->where($args);
         return empty($items) ? null : reset($items);
@@ -98,7 +98,7 @@ abstract class AbstractRepository
      * @param callable $callback Filter callback.
      * @return PackageRepository
      */
-    public function with_filter(callable $callback): PackageRepository
+    public function withFilter(callable $callback): PackageRepository
     {
         return new FilteredRepository($this, $callback);
     }
@@ -111,7 +111,7 @@ abstract class AbstractRepository
      * @param array $args List of key/value pairs.
      * @return array
      */
-    protected function parse_args(array $args): array
+    protected function parseArgs(array $args): array
     {
         // If a plugin file is passed as the slug value, convert it to a
         // basename argument.

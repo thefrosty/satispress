@@ -38,7 +38,7 @@ final class Plugin extends BasePackage
      *
      * @return string
      */
-    public function get_basename(): string
+    public function getBasename(): string
     {
         return $this->basename;
     }
@@ -52,14 +52,14 @@ final class Plugin extends BasePackage
      * @return array
      */
     #[Override]
-    public function get_files(array $excludes = []): array
+    public function getFiles(array $excludes = []): array
     {
         // Single-file plugins should only include the main plugin file.
-        if ($this->is_single_file()) {
-            return [$this->get_path($this->get_basename())];
+        if ($this->isSingleFile()) {
+            return [$this->getPath($this->getBasename())];
         }
 
-        return parent::get_files($excludes);
+        return parent::getFiles($excludes);
     }
 
     /**
@@ -69,8 +69,8 @@ final class Plugin extends BasePackage
      *
      * @return bool
      */
-    public function is_single_file(): bool
+    public function isSingleFile(): bool
     {
-        return !str_contains($this->get_basename(), '/');
+        return !str_contains($this->getBasename(), '/');
     }
 }

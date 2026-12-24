@@ -44,12 +44,12 @@ class ComposerTest extends TestCase
         wp_set_current_user(self::$user_id);
     }
 
-    public function test_forbidden_without_view_capability(): void
+    public function testForbiddenWithoutViewCapability(): void
     {
         wp_set_current_user(0);
 
         try {
-            $this->get_route($this->createMock(PackageRepositoryTransformer::class))->handle(new Request('GET'));
+            $this->getRoute($this->createMock(PackageRepositoryTransformer::class))->handle(new Request('GET'));
         } catch (HttpException $e) {
             $this->assertSame(HTTP::FORBIDDEN, $e->getStatusCode());
             return;
@@ -58,19 +58,19 @@ class ComposerTest extends TestCase
         $this->fail('Expected an HttpException.');
     }
 
-    public function test_lists_every_package_by_default(): void
+    public function testListsEveryPackageByDefault(): void
     {
-        $this->assertSame([self::VISIBLE_SLUG, self::HIDDEN_SLUG], $this->get_listed_slugs());
+        $this->assertSame([self::VISIBLE_SLUG, self::HIDDEN_SLUG], $this->getListedSlugs());
     }
 
-    public function test_lists_only_packages_the_user_can_view(): void
+    public function testListsOnlyPackagesTheUserCanView(): void
     {
         add_filter(
             'map_meta_cap',
             static function ($caps, $cap, $user_id, $args) {
                 $package = $args[0] ?? null;
 
-                if ($cap === Capabilities::VIEW_PACKAGE && $package instanceof Package && $package->get_slug() === self::HIDDEN_SLUG) {
+                if ($cap === Capabilities::VIEW_PACKAGE && $package instanceof Package && $package->getSlug() === self::HIDDEN_SLUG) {
                     return ['do_not_allow'];
                 }
 
@@ -80,7 +80,7 @@ class ComposerTest extends TestCase
             4
         );
 
-        $this->assertSame([self::VISIBLE_SLUG], $this->get_listed_slugs());
+        $this->assertSame([self::VISIBLE_SLUG], $this->getListedSlugs());
     }
 
     /**
@@ -88,7 +88,7 @@ class ComposerTest extends TestCase
      *
      * @return string[]
      */
-    protected function get_listed_slugs(): array
+    protected function getListedSlugs(): array
     {
         $listed = [];
         $transformer = $this->createMock(PackageRepositoryTransformer::class);
@@ -97,25 +97,25 @@ class ComposerTest extends TestCase
             ->method('transform')
             ->willReturnCallback(
                 static function (PackageRepository $repository) use (&$listed): array {
-                    $listed = array_map(static fn(Package $package): string => $package->get_slug(), $repository->all());
+                    $listed = array_map(static fn(Package $package): string => $package->getSlug(), $repository->all());
                     return [];
                 }
             );
 
-        $response = $this->get_route($transformer)->handle(new Request('GET'));
+        $response = $this->getRoute($transformer)->handle(new Request('GET'));
 
-        $this->assertSame(HTTP::OK, $response->get_status());
+        $this->assertSame(HTTP::OK, $response->getStatus());
 
         return $listed;
     }
 
-    protected function get_route(PackageRepositoryTransformer $transformer): Composer
+    protected function getRoute(PackageRepositoryTransformer $transformer): Composer
     {
         $packages = [];
 
         foreach ([self::VISIBLE_SLUG, self::HIDDEN_SLUG] as $slug) {
             $package = $this->createMock(Package::class);
-            $package->method('get_slug')->willReturn($slug);
+            $package->method('getSlug')->willReturn($slug);
             $packages[] = $package;
         }
 

@@ -92,15 +92,15 @@ class Authentication extends AbstractHookProvider
      */
     public function register_hooks(): void
     {
-        if (!$this->is_satispress_request()) {
+        if (!$this->isSatispressRequest()) {
             return;
         }
 
-        add_filter('determine_current_user', [$this, 'determine_current_user']);
-        add_filter('user_has_cap', [$this, 'maybe_allow_public_access']);
+        add_filter('determine_current_user', [$this, 'determineCurrentUser']);
+        add_filter('user_has_cap', [$this, 'maybeAllowPublicAccess']);
 
         // Allow cookie authentication to work for download requests.
-        if (str_starts_with($this->get_request_path(), '/satispress')) {
+        if (str_starts_with($this->getRequestPath(), '/satispress')) {
             remove_filter('rest_authentication_errors', 'rest_cookie_check_errors', 100);
         }
     }
@@ -114,7 +114,7 @@ class Authentication extends AbstractHookProvider
      * @throws \LogicException If a registered server doesn't implement the server interface.
      * @return mixed
      */
-    public function determine_current_user($user_id): mixed
+    public function determineCurrentUser($user_id): mixed
     {
         if (!empty($user_id) || !$this->should_attempt) {
             return $user_id;
@@ -122,12 +122,12 @@ class Authentication extends AbstractHookProvider
 
         $this->should_attempt = false;
 
-        foreach ($this->get_servers() as $server) {
+        foreach ($this->getServers() as $server) {
             if (!$server instanceof Server) {
                 throw new LogicException('Authentication servers must implement \TheFrosty\SatisPress\Authentication\Server.');
             }
 
-            if (!$server->check_scheme($this->request)) {
+            if (!$server->checkScheme($this->request)) {
                 continue;
             }
 
@@ -136,7 +136,7 @@ class Authentication extends AbstractHookProvider
             } catch (AuthenticationException $e) {
                 $this->auth_status = $e;
 
-                add_filter('rest_authentication_errors', [$this, 'get_authentication_errors']);
+                add_filter('rest_authentication_errors', [$this, 'getAuthenticationErrors']);
             }
 
             break;
@@ -155,7 +155,7 @@ class Authentication extends AbstractHookProvider
      * @throws AuthenticationException If this isn't a REST request.
      * @return mixed
      */
-    public function get_authentication_errors($value): mixed
+    public function getAuthenticationErrors($value): mixed
     {
         if ($value !== null || is_user_logged_in()) {
             return $value;
@@ -186,9 +186,9 @@ class Authentication extends AbstractHookProvider
      * @param array $allcaps All capabilities the current user has.
      * @return array
      */
-    public function maybe_allow_public_access(array $allcaps): array
+    public function maybeAllowPublicAccess(array $allcaps): array
     {
-        if (0 >= iterator_count($this->get_servers())) {
+        if (0 >= iterator_count($this->getServers())) {
             $allcaps[ Caps::DOWNLOAD_PACKAGES ] = true;
             $allcaps[ Caps::VIEW_PACKAGES ] = true;
         }
@@ -203,9 +203,9 @@ class Authentication extends AbstractHookProvider
      *
      * @return bool
      */
-    protected function is_satispress_request(): bool
+    protected function isSatispressRequest(): bool
     {
-        $request_path = $this->get_request_path();
+        $request_path = $this->getRequestPath();
 
         return !empty($_GET['satispress_route']) || str_starts_with($request_path, '/satispress');
     }
@@ -217,7 +217,7 @@ class Authentication extends AbstractHookProvider
      *
      * @return string
      */
-    protected function get_request_path(): string
+    protected function getRequestPath(): string
     {
         $request_path = wp_parse_url($_SERVER['REQUEST_URI'] ?? '', PHP_URL_PATH);
 
@@ -240,7 +240,7 @@ class Authentication extends AbstractHookProvider
      *
      * @return ServiceIterator
      */
-    protected function get_servers(): ServiceIterator
+    protected function getServers(): ServiceIterator
     {
         if ($this->servers instanceof Closure) {
             $this->servers = ( $this->servers )();
