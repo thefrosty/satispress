@@ -127,7 +127,6 @@ class Archiver
      * @param Release $release Release.
      * @return string Absolute path of the archive.
      * @throws FileDownloadFailed If the archive can't be downloaded.
-     * @throws Throwable If a validator rejects the archive.
      */
     public function archiveFromUrl(Release $release): string
     {
@@ -162,7 +161,6 @@ class Archiver
      * @return string Absolute path of the archive.
      * @throws FileNotFound If the zip file doesn't exist.
      * @throws FileOperationFailed If the zip file can't be copied.
-     * @throws Throwable If a validator rejects the archive.
      */
     public function archiveFromFile(Release $release, string $source): string
     {

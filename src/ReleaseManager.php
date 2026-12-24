@@ -69,8 +69,6 @@ class ReleaseManager
      * @param Release $release Release.
      * @return Release
      * @throws InvalidReleaseSource If the release has no source URL and isn't the installed one.
-     * @throws InvalidReleaseVersion If the release has no version, because the plugin or theme has no such header.
-     * @throws FileOperationFailed If the archive can't be stored.
      */
     public function archive(Release $release): Release
     {
@@ -91,8 +89,6 @@ class ReleaseManager
      * @param Release $release Release.
      * @param string $filename Absolute path of the zip file. SatisPress doesn't check whether the file may be shared.
      * @return Release
-     * @throws InvalidReleaseVersion If the release has no version.
-     * @throws FileOperationFailed If the archive can't be stored.
      */
     public function archiveFile(Release $release, string $filename): Release
     {
