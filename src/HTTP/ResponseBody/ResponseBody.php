@@ -7,7 +7,7 @@
  * @since 0.3.0
  */
 
-declare ( strict_types = 1 );
+declare(strict_types=1);
 
 namespace SatisPress\HTTP\ResponseBody;
 
@@ -16,9 +16,10 @@ namespace SatisPress\HTTP\ResponseBody;
  *
  * @since 0.3.0
  */
-interface ResponseBody {
-	/**
-	 * Emit the response body.
-	 */
-	public function emit();
+interface ResponseBody
+{
+    /**
+     * Emit the response body.
+     */
+    public function emit(): void;
 }

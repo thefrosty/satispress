@@ -21,7 +21,11 @@
     <config name="testVersion" value="8.4-"/>
 
     <!-- Shared standard from thefrosty/coding-standard (TheFrostyCodingStandard/ruleset.xml). -->
-    <rule ref="TheFrostyCodingStandard"/>
+    <rule ref="TheFrostyCodingStandard">
+        <!-- Removed as the 5.x conversion renames methods and reads the request from the container. -->
+        <exclude name="PSR1.Methods.CamelCapsMethodName.NotCamelCaps"/>
+        <exclude name="SlevomatCodingStandard.Variables.DisallowSuperGlobalVariable.DisallowedSuperGlobalVariable"/>
+    </rule>
 
     <rule ref="WordPress.WP.I18n">
         <properties>

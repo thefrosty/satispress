@@ -1,5 +1,5 @@
 <?php
-declare ( strict_types = 1 );
+declare(strict_types=1);
 
 namespace SatisPress\Test\Unit\Provider;
 
@@ -13,148 +13,162 @@ use SatisPress\Release;
 use SatisPress\ReleaseManager;
 use SatisPress\Repository\PackageRepository;
 use SatisPress\Test\Unit\TestCase;
+use function apply_filters;
 
-class PackageArchiverTest extends TestCase {
-	const HOOK = 'pre_set_site_transient_update_themes';
+class PackageArchiverTest extends TestCase
+{
+    const HOOK = 'pre_set_site_transient_update_themes';
 
-	const PACKAGE_URL = 'https://example.org/basic-2.0.zip';
+    const PACKAGE_URL = 'https://example.org/basic-2.0.zip';
 
-	const SATISPRESS_BASENAME = 'satispress/satispress.php';
+    const SATISPRESS_BASENAME = 'satispress/satispress.php';
 
-	public static function invalid_row_provider(): array {
-		return [
-			'null new_version'    => [ [ 'new_version' => null, 'package' => self::PACKAGE_URL ] ],
-			'missing new_version' => [ [ 'package' => self::PACKAGE_URL ] ],
-			'empty package'       => [ [ 'new_version' => '2.0', 'package' => '' ] ],
-			'non-scalar package'  => [ [ 'new_version' => '2.0', 'package' => [] ] ],
-		];
-	}
+    public static function invalid_row_provider(): array
+    {
+        return [
+            'null new_version' => [ [ 'new_version' => null, 'package' => self::PACKAGE_URL ] ],
+            'missing new_version' => [ [ 'package' => self::PACKAGE_URL ] ],
+            'empty package' => [ [ 'new_version' => '2.0', 'package' => '' ] ],
+            'non-scalar package' => [ [ 'new_version' => '2.0', 'package' => [] ] ],
+        ];
+    }
 
-	#[DataProvider( 'invalid_row_provider' )]
-	public function test_incomplete_update_rows_are_skipped( array $row ): void {
-		$release_manager = $this->get_release_manager();
-		$release_manager->expects( $this->never() )->method( 'archive' );
+    public static function self_upgrade_provider(): array
+    {
+        return [
+            'update from the Plugins screen' => [ [ 'plugin' => self::SATISPRESS_BASENAME, 'type' => 'plugin' ], [ 'destination_name' => 'satispress' ] ],
+            'uploaded zip replacing SatisPress' => [ [ 'type' => 'plugin', 'action' => 'install' ], [ 'destination_name' => 'satispress' ] ],
+        ];
+    }
 
-		$transient = $this->run_archive_updates( $this->get_archiver( $release_manager ), $row );
+    #[DataProvider('invalid_row_provider')]
+    public function test_incomplete_update_rows_are_skipped(array $row): void
+    {
+        $release_manager = $this->get_release_manager();
+        $release_manager->expects($this->never())->method('archive');
 
-		$this->assertSame( $row, $transient->response['basic'] );
-	}
+        $transient = $this->run_archive_updates($this->get_archiver($release_manager), $row);
 
-	public function test_update_version_is_sanitized(): void {
-		$release_manager = $this->get_release_manager();
-		$release_manager
-			->expects( $this->once() )
-			->method( 'archive' )
-			->with(
-				$this->callback(
-					fn( Release $release ) => '2.0' === $release->get_version()
-						&& self::PACKAGE_URL === $release->get_source_url()
-				)
-			)
-			->willReturnArgument( 0 );
+        $this->assertSame($row, $transient->response['basic']);
+    }
 
-		$this->run_archive_updates(
-			$this->get_archiver( $release_manager ),
-			[
-				'new_version' => '2.0 | built on 01.02.2021 10:00',
-				'package'     => self::PACKAGE_URL,
-			]
-		);
-	}
+    public function test_update_version_is_sanitized(): void
+    {
+        $release_manager = $this->get_release_manager();
+        $release_manager
+            ->expects($this->once())
+            ->method('archive')
+            ->with(
+                $this->callback(
+                    static fn(Release $release) => $release->get_version() === '2.0'
+                        && $release->get_source_url() === self::PACKAGE_URL
+                )
+            )
+            ->willReturnArgument(0);
 
-	public function test_unmanaged_updates_are_skipped(): void {
-		$release_manager = $this->get_release_manager();
-		$release_manager->expects( $this->never() )->method( 'archive' );
+        $this->run_archive_updates(
+            $this->get_archiver($release_manager),
+            [
+                'new_version' => '2.0 | built on 01.02.2021 10:00',
+                'package' => self::PACKAGE_URL,
+            ]
+        );
+    }
 
-		$this->run_archive_updates(
-			$this->get_archiver( $release_manager, false ),
-			[
-				'new_version' => '2.0',
-				'package'     => self::PACKAGE_URL,
-			]
-		);
-	}
+    public function test_unmanaged_updates_are_skipped(): void
+    {
+        $release_manager = $this->get_release_manager();
+        $release_manager->expects($this->never())->method('archive');
 
-	public function test_missing_package_is_skipped_when_option_changes(): void {
-		$packages = $this->createMock( PackageRepository::class );
-		$packages->method( 'first_where' )->willReturn( null );
+        $this->run_archive_updates(
+            $this->get_archiver($release_manager, false),
+            [
+                'new_version' => '2.0',
+                'package' => self::PACKAGE_URL,
+            ]
+        );
+    }
 
-		$release_manager = $this->get_release_manager();
-		$release_manager->expects( $this->never() )->method( 'archive' );
+    public function test_missing_package_is_skipped_when_option_changes(): void
+    {
+        $packages = $this->createMock(PackageRepository::class);
+        $packages->method('first_where')->willReturn(null);
 
-		$archiver = new PackageArchiver( $packages, $this->createMock( PackageRepository::class ), $release_manager, new NullLogger() );
-		$archiver->archive_on_option_update( [], [ 'removed-theme' ], 'satispress_themes' );
-	}
+        $release_manager = $this->get_release_manager();
+        $release_manager->expects($this->never())->method('archive');
 
-	public static function self_upgrade_provider(): array {
-		return [
-			'update from the Plugins screen' => [ [ 'plugin' => self::SATISPRESS_BASENAME, 'type' => 'plugin' ], [ 'destination_name' => 'satispress' ] ],
-			'uploaded zip replacing SatisPress' => [ [ 'type' => 'plugin', 'action' => 'install' ], [ 'destination_name' => 'satispress' ] ],
-		];
-	}
+        $archiver = new PackageArchiver($packages, $this->createMock(PackageRepository::class), $release_manager, new NullLogger());
+        $archiver->archive_on_option_update([], ['removed-theme'], 'satispress_themes');
+    }
 
-	#[DataProvider( 'self_upgrade_provider' )]
-	public function test_upgrading_satispress_skips_archiving_for_the_request( array $hook_extra, array $data ): void {
-		$managed = $this->createMock( PackageRepository::class );
-		$managed->expects( $this->never() )->method( 'contains' );
+    #[DataProvider('self_upgrade_provider')]
+    public function test_upgrading_satispress_skips_archiving_for_the_request(array $hook_extra, array $data): void
+    {
+        $managed = $this->createMock(PackageRepository::class);
+        $managed->expects($this->never())->method('contains');
 
-		$release_manager = $this->get_release_manager();
-		$release_manager->expects( $this->never() )->method( 'archive' );
+        $release_manager = $this->get_release_manager();
+        $release_manager->expects($this->never())->method('archive');
 
-		$packages = $this->createMock( PackageRepository::class );
-		$packages->method( 'first_where' )->willReturn( $this->createMock( Package::class ) );
+        $packages = $this->createMock(PackageRepository::class);
+        $packages->method('first_where')->willReturn($this->createMock(Package::class));
 
-		$archiver = new PackageArchiver( $packages, $managed, $release_manager, new NullLogger() );
-		$archiver->set_plugin( $this->get_plugin() );
+        $archiver = new PackageArchiver($packages, $managed, $release_manager, new NullLogger());
+        $archiver->set_plugin($this->get_plugin());
 
-		$this->assertTrue( $archiver->archive_on_upgrade( true, $hook_extra, $data ) );
+        $this->assertTrue($archiver->archive_on_upgrade(true, $hook_extra, $data));
 
-		// Later update checks in the same request are skipped too.
-		$this->run_archive_updates( $archiver, [ 'new_version' => '2.0', 'package' => self::PACKAGE_URL ] );
-	}
+        // Later update checks in the same request are skipped too.
+        $this->run_archive_updates($archiver, ['new_version' => '2.0', 'package' => self::PACKAGE_URL]);
+    }
 
-	public function test_upgrading_another_plugin_still_archives(): void {
-		$managed = $this->createMock( PackageRepository::class );
-		$managed->expects( $this->once() )->method( 'contains' )->willReturn( false );
+    public function test_upgrading_another_plugin_still_archives(): void
+    {
+        $managed = $this->createMock(PackageRepository::class);
+        $managed->expects($this->once())->method('contains')->willReturn(false);
 
-		$archiver = new PackageArchiver( $this->createMock( PackageRepository::class ), $managed, $this->get_release_manager(), new NullLogger() );
-		$archiver->set_plugin( $this->get_plugin() );
+        $archiver = new PackageArchiver($this->createMock(PackageRepository::class), $managed, $this->get_release_manager(), new NullLogger());
+        $archiver->set_plugin($this->get_plugin());
 
-		$archiver->archive_on_upgrade( true, [ 'plugin' => 'basic/basic.php', 'type' => 'plugin' ], [ 'destination_name' => 'basic' ] );
-	}
+        $archiver->archive_on_upgrade(true, ['plugin' => 'basic/basic.php', 'type' => 'plugin'], ['destination_name' => 'basic']);
+    }
 
-	protected function get_plugin(): PluginInterface {
-		$plugin = $this->createMock( PluginInterface::class );
-		$plugin->method( 'get_basename' )->willReturn( self::SATISPRESS_BASENAME );
+    protected function get_plugin(): PluginInterface
+    {
+        $plugin = $this->createMock(PluginInterface::class);
+        $plugin->method('get_basename')->willReturn(self::SATISPRESS_BASENAME);
 
-		return $plugin;
-	}
+        return $plugin;
+    }
 
-	protected function run_archive_updates( PackageArchiver $archiver, array $row ): object {
-		Filters\expectApplied( self::HOOK )
-			->once()
-			->andReturnUsing( fn( $value ) => $archiver->archive_updates( $value ) );
+    protected function run_archive_updates(PackageArchiver $archiver, array $row): object
+    {
+        Filters\expectApplied(self::HOOK)
+            ->once()
+            ->andReturnUsing(static fn($value) => $archiver->archive_updates($value));
 
-		return apply_filters( self::HOOK, (object) [ 'response' => [ 'basic' => $row ] ] );
-	}
+        return apply_filters(self::HOOK, (object)['response' => ['basic' => $row]]);
+    }
 
-	protected function get_archiver( ReleaseManager $release_manager, bool $is_managed = true ): PackageArchiver {
-		$package = $this->createMock( Package::class );
-		$package->method( 'get_name' )->willReturn( 'satispress/basic' );
-		$package->method( 'get_slug' )->willReturn( 'basic' );
+    protected function get_archiver(ReleaseManager $release_manager, bool $is_managed = true): PackageArchiver
+    {
+        $package = $this->createMock(Package::class);
+        $package->method('get_name')->willReturn('satispress/basic');
+        $package->method('get_slug')->willReturn('basic');
 
-		$packages = $this->createMock( PackageRepository::class );
-		$packages->method( 'first_where' )->willReturn( $package );
+        $packages = $this->createMock(PackageRepository::class);
+        $packages->method('first_where')->willReturn($package);
 
-		$managed = $this->createMock( PackageRepository::class );
-		$managed->method( 'contains' )->willReturn( $is_managed );
+        $managed = $this->createMock(PackageRepository::class);
+        $managed->method('contains')->willReturn($is_managed);
 
-		return new PackageArchiver( $packages, $managed, $release_manager, new NullLogger() );
-	}
+        return new PackageArchiver($packages, $managed, $release_manager, new NullLogger());
+    }
 
-	protected function get_release_manager(): ReleaseManager {
-		return $this->getMockBuilder( ReleaseManager::class )
-			->disableOriginalConstructor()
-			->getMock();
-	}
+    protected function get_release_manager(): ReleaseManager
+    {
+        return $this->getMockBuilder(ReleaseManager::class)
+            ->disableOriginalConstructor()
+            ->getMock();
+    }
 }

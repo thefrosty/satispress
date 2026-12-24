@@ -7,7 +7,7 @@
  * @since 0.7.0
  */
 
-declare ( strict_types = 1 );
+declare(strict_types=1);
 
 namespace SatisPress\Validator;
 
@@ -18,15 +18,16 @@ use SatisPress\Release;
  *
  * @since 0.7.0
  */
-interface ArtifactValidator {
-	/**
-	 * Validate an artifact.
-	 *
-	 * @since 0.7.0
-	 *
-	 * @param string  $filename Path to the file to validate.
-	 * @param Release $release Optional. Release instance.
-	 * @return bool
-	 */
-	public function validate( string $filename, Release $release ): bool;
+interface ArtifactValidator
+{
+    /**
+     * Validate an artifact.
+     *
+     * @since 0.7.0
+     *
+     * @param string $filename Path to the file to validate.
+     * @param Release $release Optional. Release instance.
+     * @return bool
+     */
+    public function validate(string $filename, Release $release): bool;
 }
