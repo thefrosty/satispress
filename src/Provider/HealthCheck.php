@@ -6,6 +6,7 @@ namespace TheFrosty\SatisPress\Provider;
 
 use TheFrosty\SatisPress\Authentication\ApiKey\Server;
 use TheFrosty\SatisPress\HTTP\Request;
+use TheFrosty\WpUtilities\Api\WpRemote;
 use TheFrosty\WpUtilities\Plugin\AbstractHookProvider;
 use WP_Http;
 use function __;
@@ -16,14 +17,11 @@ use function base64_encode;
 use function esc_html__;
 use function esc_url;
 use function get_option;
-use function get_transient;
 use function is_wp_error;
 use function json_decode;
 use function printf;
-use function set_transient;
 use function sprintf;
 use function wp_kses;
-use function wp_remote_get;
 use function wp_remote_retrieve_body;
 use function wp_send_json_error;
 use function wp_send_json_success;
@@ -35,6 +33,9 @@ use const DAY_IN_SECONDS;
  */
 class HealthCheck extends AbstractHookProvider
 {
+
+    use WpRemote;
+
     /**
      * Action of the request that checks the authorization header.
      */
@@ -99,11 +100,11 @@ class HealthCheck extends AbstractHookProvider
      */
     public function getAuthorizationHeaderError(): ?string
     {
-        if (get_transient(self::TRANSIENT) !== false) {
+        if ($this->getTransient(self::TRANSIENT) !== false) {
             return null;
         }
 
-        $response = wp_remote_get(add_query_arg('action', self::ACTION, admin_url('admin-post.php')), [
+        $response = $this->wpRemoteGet(add_query_arg('action', self::ACTION, admin_url('admin-post.php')), [
             'headers' => ['Authorization' => 'Basic ' . base64_encode(self::USERNAME . ':' . Server::PASSWORD)],
             // WordPress uses this filter for its requests to the same site.
             'sslverify' => apply_filters('https_local_ssl_verify', false),
@@ -128,7 +129,7 @@ class HealthCheck extends AbstractHookProvider
             return (string)($result->data->message ?? '');
         }
 
-        set_transient(self::TRANSIENT, true, DAY_IN_SECONDS);
+        $this->setTransient(self::TRANSIENT, true, DAY_IN_SECONDS);
 
         return null;
     }
