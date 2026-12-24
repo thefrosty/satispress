@@ -13,13 +13,12 @@ namespace TheFrosty\SatisPress\Screen;
 
 use TheFrosty\SatisPress\Authentication\ApiKey\ApiKeyRepository;
 use TheFrosty\SatisPress\Capabilities;
-use TheFrosty\WpUtilities\Plugin\AbstractHookProvider;
+use TheFrosty\SatisPress\HTTP\Request;
 use WP_User;
 use function esc_attr;
 use function esc_html__;
+use function get_current_user_id;
 use function printf;
-use function TheFrosty\SatisPress\get_edited_user_id;
-use function TheFrosty\SatisPress\preload_rest_data;
 use function user_can;
 use function wp_enqueue_script;
 use function wp_enqueue_style;
@@ -30,23 +29,17 @@ use function wp_localize_script;
  *
  * @since 0.3.0
  */
-class EditUser extends AbstractHookProvider
+class EditUser extends AbstractScreen
 {
     /**
-     * API Key repository.
-     *
-     * @var ApiKeyRepository
+     * EditUser constructor.
+     * @param ApiKeyRepository $api_keys API key repository.
+     * @param Request $request Current request.
      */
-    protected ApiKeyRepository $api_keys;
-
-    /**
-     * Create the setting screen.
-     *
-     * @param ApiKeyRepository $api_keys API Key repository.
-     */
-    public function __construct(ApiKeyRepository $api_keys)
-    {
-        $this->api_keys = $api_keys;
+    public function __construct(
+        protected ApiKeyRepository $api_keys,
+        protected Request $request
+    ) {
     }
 
     /**
@@ -56,7 +49,7 @@ class EditUser extends AbstractHookProvider
      */
     public function addHooks(): void
     {
-        $user_id = get_edited_user_id();
+        $user_id = $this->getEditedUserId();
 
         // Only load the screen for users that can view or download packages.
         if (
@@ -98,13 +91,13 @@ class EditUser extends AbstractHookProvider
             'satispress-access',
             '_satispressAccessData',
             [
-                'editedUserId' => get_edited_user_id(),
+                'editedUserId' => $this->getEditedUserId(),
             ]
         );
 
-        preload_rest_data(
+        $this->preloadRestData(
             [
-                '/satispress/v1/apikeys?user=' . get_edited_user_id(),
+                '/satispress/v1/apikeys?user=' . $this->getEditedUserId(),
             ]
         );
     }
@@ -118,5 +111,14 @@ class EditUser extends AbstractHookProvider
     {
         printf('<h2>%s</h2>', esc_html__('SatisPress API Keys', 'satispress'));
         printf('<div id="satispress-api-key-manager" data-user-id="%s"></div>', esc_attr($user->ID));
+    }
+
+    /**
+     * Get the ID of the user being edited. The profile screen has no `user_id` parameter.
+     * @return int
+     */
+    private function getEditedUserId(): int
+    {
+        return (int)($this->request->get_query_params()['user_id'] ?? 0) ?: get_current_user_id();
     }
 }

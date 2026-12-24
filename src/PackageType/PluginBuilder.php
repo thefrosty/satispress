@@ -16,7 +16,6 @@ use TheFrosty\SatisPress\Package;
 use function basename;
 use function dirname;
 use function get_plugin_data;
-use function TheFrosty\SatisPress\is_plugin_file;
 use const WP_PLUGIN_DIR;
 
 /**
@@ -103,7 +102,7 @@ final class PluginBuilder extends PackageBuilder
      */
     protected function getSlugFromPluginFile($plugin_file): string
     {
-        if (!is_plugin_file($plugin_file)) {
+        if (!Plugin::isPluginFile($plugin_file)) {
             return $plugin_file;
         }
 

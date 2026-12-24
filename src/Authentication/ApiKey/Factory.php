@@ -12,8 +12,8 @@ declare(strict_types=1);
 namespace TheFrosty\SatisPress\Authentication\ApiKey;
 
 use SensitiveParameter;
+use TheFrosty\SatisPress\RandomString;
 use WP_User;
-use function TheFrosty\SatisPress\generate_random_string;
 use function time;
 
 /**
@@ -60,6 +60,6 @@ final class Factory
      */
     private static function generateToken(): string
     {
-        return generate_random_string(ApiKey::TOKEN_LENGTH);
+        return RandomString::generate(ApiKey::TOKEN_LENGTH);
     }
 }

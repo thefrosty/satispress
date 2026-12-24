@@ -17,6 +17,7 @@ use TheFrosty\SatisPress\Release;
 use Throwable;
 use WP_Http as HTTP;
 use function get_current_user_id;
+use function TheFrosty\WpUtilities\getRequest;
 
 /**
  * HTTP exception class.
@@ -88,7 +89,7 @@ class HttpException extends Exception implements SatispressException
         ?Throwable $previous = null
     ): self {
         $user_id = get_current_user_id();
-        $request_uri = $_SERVER['REQUEST_URI'] ?? '';
+        $request_uri = getRequest()->getRequestUri();
         $message = "Forbidden resource requested; User: {$user_id}; URI: {$request_uri}";
 
         return new static($message, HTTP::FORBIDDEN, $code, $previous);

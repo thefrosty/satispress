@@ -121,6 +121,11 @@ class ServiceProvider extends DefaultServiceProvider
     public const string VERSION_PARSER = 'version.parser';
 
     /**
+     * Length of the random part of the working directory's name.
+     */
+    private const int WORKING_DIRECTORY_SUFFIX_LENGTH = 12;
+
+    /**
      * Get the container entries, keyed by ID.
      * @return array<string, mixed>
      */
@@ -236,7 +241,8 @@ class ServiceProvider extends DefaultServiceProvider
                 $container->get(self::LOGGER)
             ),
             Screen\EditUser::class => static fn(ContainerInterface $container): Screen\EditUser => new Screen\EditUser(
-                $container->get(self::API_KEY_REPOSITORY)
+                $container->get(self::API_KEY_REPOSITORY),
+                $container->get(self::HTTP_REQUEST)
             ),
             Screen\Settings::class => static fn(ContainerInterface $container): Screen\Settings => new Screen\Settings(
                 $container->get(self::API_KEY_REPOSITORY)
@@ -461,7 +467,7 @@ class ServiceProvider extends DefaultServiceProvider
 
                 if (empty($directory)) {
                     // A random name makes the directory hard to guess.
-                    $directory = sprintf('satispress-%s', generate_random_string());
+                    $directory = sprintf('satispress-%s', RandomString::generate(self::WORKING_DIRECTORY_SUFFIX_LENGTH));
                 }
 
                 update_option('satispress_working_directory', $directory);

@@ -12,9 +12,9 @@ declare(strict_types=1);
 namespace TheFrosty\SatisPress\Repository;
 
 use TheFrosty\SatisPress\Package;
+use TheFrosty\SatisPress\PackageType\Plugin;
 use function count;
 use function reset;
-use function TheFrosty\SatisPress\is_plugin_file;
 
 /**
  * Abstract repository class.
@@ -115,7 +115,7 @@ abstract class AbstractRepository
     {
         // If a plugin file is passed as the slug value, convert it to a
         // basename argument.
-        if (isset($args['slug']) && is_plugin_file($args['slug'])) {
+        if (isset($args['slug']) && Plugin::isPluginFile($args['slug'])) {
             $args['basename'] = $args['slug'];
             unset($args['slug']);
         }
