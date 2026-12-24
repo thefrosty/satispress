@@ -1,94 +1,62 @@
 <?php
-/**
- * Composer package transformer.
- *
- * @package TheFrosty\SatisPress
- * @license GPL-2.0-or-later
- * @since 0.3.0
- */
 
 declare(strict_types=1);
 
 namespace TheFrosty\SatisPress\Transformer;
 
+use Override;
 use TheFrosty\SatisPress\Package;
 use TheFrosty\SatisPress\PackageFactory;
 use function apply_filters;
 use function preg_replace;
+use function sprintf;
 use function strtolower;
 
 /**
- * Composer package transformer class.
- *
- * @since 0.3.0
+ * Gives packages their Composer name and type.
+ * @package TheFrosty\SatisPress\Transformer
  */
-class ComposerPackageTransformer implements PackageTransformer
+final readonly class ComposerPackageTransformer implements PackageTransformer
 {
     /**
-     * Composer package type map.
+     * Vendor of the packages, unless the setting or filter changes it.
      */
-    final public const array WORDPRESS_TYPES = [
+    public const string DEFAULT_VENDOR = 'satispress';
+
+    /**
+     * Filters the vendor of the packages. Receives the vendor.
+     */
+    public const string FILTER_VENDOR = 'satispress_vendor';
+
+    /**
+     * Composer's package types, which decide where `composer/installers` puts a package.
+     */
+    public const array WORDPRESS_TYPES = [
         'dropin' => 'wordpress-dropin',
         'muplugin' => 'wordpress-muplugin',
-        'plugin' => 'wordpress-plugin',
-        'theme' => 'wordpress-theme',
+        Package::TYPE_PLUGIN => 'wordpress-plugin',
+        Package::TYPE_THEME => 'wordpress-theme',
     ];
 
     /**
-     * Package factory.
-     *
-     * @var PackageFactory
-     */
-    protected PackageFactory $factory;
-
-    /**
-     * Create a Composer package transformer.
-     *
-     * @since 0.3.0
-     *
+     * ComposerPackageTransformer constructor.
      * @param PackageFactory $factory Package factory.
      */
-    public function __construct(PackageFactory $factory)
+    public function __construct(private PackageFactory $factory)
     {
-        $this->factory = $factory;
     }
 
-    /**
-     * Transform a package into a Composer package.
-     *
-     * @since 0.3.0
-     *
-     * @param Package $package Package.
-     * @return Package
-     */
+    #[Override]
     public function transform(Package $package): Package
     {
-        $builder = $this->factory->create('composer')->withPackage($package);
+        $vendor = apply_filters(self::FILTER_VENDOR, self::DEFAULT_VENDOR);
+        $name = preg_replace('/[^a-z0-9_\-.]+/', '', strtolower($package->getSlug()));
 
-        $vendor = apply_filters('satispress_vendor', 'satispress');
-        $name = $this->normalizePackageName($package->getSlug());
-        $builder->setName($vendor . '/' . $name);
-
-        if (isset(self::WORDPRESS_TYPES[ $package->getType() ])) {
-            $builder->setType(self::WORDPRESS_TYPES[ $package->getType() ]);
-        }
-
-        return $builder->build();
-    }
-
-    /**
-     * Normalize a package name for packages.json.
-     *
-     * @since 0.4.0
-     *
-     * @link https://github.com/composer/composer/blob/79af9d45afb6bcaac8b73ae6a8ae24414ddf8b4b/src/Composer/Package/Loader/ValidatingArrayLoader.php#L339-L369
-     *
-     * @param string $name Package name.
-     * @return string
-     */
-    protected function normalizePackageName($name): string
-    {
-        $name = strtolower($name);
-        return preg_replace('/[^a-z0-9_\-\.]+/i', '', $name);
+        return $this->factory
+            ->create('composer')
+            ->withPackage($package)
+            ->setName(sprintf('%s/%s', $vendor, $name))
+            ->setType(self::WORDPRESS_TYPES[$package->getType()] ?? $package->getType())
+            ->build();
     }
 }

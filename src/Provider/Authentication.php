@@ -134,7 +134,7 @@ class Authentication extends AbstractHookProvider
         }
 
         return new WP_Error(
-            $this->auth_status->getCode(),
+            $this->auth_status->getErrorCode(),
             $this->auth_status->getMessage(),
             ['status' => $this->auth_status->getStatusCode()]
         );
@@ -161,7 +161,7 @@ class Authentication extends AbstractHookProvider
      */
     private function isSatispressRequest(): bool
     {
-        return !empty($this->request->get_query_params()['satispress_route']) ||
+        return !empty($this->request->get_query_params()[RewriteRules::QUERY_VAR_ROUTE]) ||
             str_starts_with($this->request->getPath(), self::ROUTE_PREFIX);
     }
 

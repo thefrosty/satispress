@@ -1,150 +1,73 @@
 <?php
-/**
- * File body handler.
- *
- * @package TheFrosty\SatisPress
- * @license GPL-2.0-or-later
- * @since 0.3.0
- */
 
 declare(strict_types=1);
 
 namespace TheFrosty\SatisPress\HTTP\ResponseBody;
 
+use Override;
 use TheFrosty\SatisPress\Exception\InvalidFileName;
 use function apache_setenv;
-use function fclose;
-use function feof;
-use function flush;
-use function fopen;
-use function fread;
 use function function_exists;
-use function ini_get;
 use function ini_set;
 use function ob_end_clean;
 use function ob_get_level;
+use function readfile;
 use function session_write_close;
 use function set_time_limit;
-use function str_contains;
 use function validate_file;
-use const MB_IN_BYTES;
 
 /**
- * File body handler class.
- *
- * @since 0.3.0
+ * The contents of a file.
+ * @package TheFrosty\SatisPress\HTTP\ResponseBody
  */
-class FileBody implements ResponseBody
+final readonly class FileBody implements ResponseBody
 {
     /**
-     * Absolute path to the file to stream.
-     *
-     * @var string
+     * FileBody constructor.
+     * @param string $filename Absolute path.
+     * @throws InvalidFileName If the path isn't safe.
      */
-    protected string $filename;
-
-    /**
-     * Create a file response body.
-     *
-     * @since 0.3.0
-     *
-     * @param string $filename Absolute path to the file to stream.
-     * @throws InvalidFileName If the file name fails validation.
-     */
-    public function __construct(string $filename)
+    public function __construct(private string $filename)
     {
         $result = validate_file($filename);
+
         if ($result !== 0) {
             throw InvalidFileName::withValidationCode($filename, $result);
         }
-
-        $this->filename = $filename;
     }
 
-    /**
-     * Stream the file.
-     *
-     * @since 0.3.0
-     */
+    #[Override]
     public function emit(): void
     {
-        $this->configureEnvironment();
-        $this->cleanBuffers();
-        $this->readfileChunked($this->filename);
+        $this->prepareDownload();
+
+        // Without output buffers, PHP reads and sends the file in small parts.
+        readfile($this->filename);
     }
 
     /**
-     * Configure the environment before sending a file.
+     * Turn off what would change, buffer or stop a large download.
      *
-     * @since 0.3.0
+     * Hosts can disable any of these functions, and PHP reports those as not existing.
      */
-    protected function configureEnvironment(): void
+    private function prepareDownload(): void
     {
         session_write_close();
 
-        if ($this->functionExists('apache_setenv')) {
+        if (function_exists('apache_setenv')) {
             apache_setenv('no-gzip', '1');
         }
 
-        if ($this->functionExists('ini_set')) {
+        if (function_exists('ini_set')) {
             ini_set('zlib.output_compression', 'Off');
         }
 
-        if ($this->functionExists('set_time_limit')) {
+        if (function_exists('set_time_limit')) {
             set_time_limit(0);
         }
-    }
 
-    /**
-     * Clean output buffers.
-     *
-     * @since 0.3.0
-     */
-    protected function cleanBuffers(): void
-    {
-        $levels = ob_get_level();
-        for ($i = 0; $i < $levels; $i++) {
+        for ($level = ob_get_level(); $level > 0; $level--) {
             ob_end_clean();
         }
-    }
-
-    /**
-     * Output a file.
-     *
-     * Reads file in chunks so big downloads are possible without changing `php.ini`.
-     *
-     * @link https://github.com/bcit-ci/CodeIgniter/wiki/Download-helper-for-large-files
-     *
-     * @since 0.3.0
-     *
-     * @param string $filename Absolute path to a file.
-     */
-    protected function readfileChunked(string $filename): void
-    {
-        $handle = fopen($filename, 'rb');
-        if ($handle === false) {
-            return;
-        }
-
-        while (!feof($handle)) {
-            $buffer = fread($handle, MB_IN_BYTES);
-            echo $buffer;
-            flush();
-        }
-
-        fclose($handle);
-    }
-
-    /**
-     * Whether a function exists and is enabled.
-     *
-     * @since 0.3.0
-     *
-     * @param string $name Function name.
-     * @return bool
-     */
-    protected function functionExists(string $name): bool
-    {
-        return function_exists($name) && !str_contains(ini_get('disable_functions'), $name);
     }
 }

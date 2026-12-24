@@ -1,16 +1,10 @@
 <?php
-/**
- * Download request handler.
- *
- * @package TheFrosty\SatisPress
- * @license GPL-2.0-or-later
- * @since 0.3.0
- */
 
 declare(strict_types=1);
 
 namespace TheFrosty\SatisPress\Route;
 
+use Override;
 use TheFrosty\SatisPress\Capabilities;
 use TheFrosty\SatisPress\Exception\HttpException;
 use TheFrosty\SatisPress\Exception\InvalidReleaseVersion;
@@ -18,137 +12,81 @@ use TheFrosty\SatisPress\Exception\SatispressException;
 use TheFrosty\SatisPress\HTTP\Request;
 use TheFrosty\SatisPress\HTTP\Response;
 use TheFrosty\SatisPress\Package;
+use TheFrosty\SatisPress\Release;
 use TheFrosty\SatisPress\ReleaseManager;
 use TheFrosty\SatisPress\Repository\PackageRepository;
 use function current_user_can;
 use function preg_replace;
 
 /**
- * Class to handle download requests.
- *
- * @since 0.3.0
+ * Downloads a release, and archives it first if that's still needed.
+ * @package TheFrosty\SatisPress\Route
  */
-class Download implements Route
+final readonly class Download implements Route
 {
     /**
-     * Latest version.
+     * Matches characters that aren't allowed in a slug.
      */
-    final public const string LATEST_VERSION = 'latest';
+    private const string SLUG_REGEX = '/[^A-Za-z0-9._\-]+/';
 
     /**
-     * Regex for sanitizing package slugs.
+     * Matches characters that aren't allowed in a version.
      */
-    final public const string PACKAGE_SLUG_REGEX = '/[^A-Za-z0-9._\-]+/i';
+    private const string VERSION_REGEX = '/[^A-Za-z0-9.\-]+/';
 
     /**
-     * Regex for sanitizing package versions.
-     */
-    final public const string PACKAGE_VERSION_REGEX = '/[^0-9a-z.-]+/i';
-
-    /**
-     * Release manager.
-     *
-     * @var ReleaseManager
-     */
-    protected ReleaseManager $release_manager;
-
-    /**
-     * Package repository.
-     *
-     * @var PackageRepository
-     */
-    protected PackageRepository $repository;
-
-    /**
-     * Constructor.
-     *
-     * @since 0.3.0
-     *
-     * @param PackageRepository $repository Package repository.
+     * Download constructor.
+     * @param PackageRepository $repository Managed packages.
      * @param ReleaseManager $release_manager Release manager.
      */
-    public function __construct(PackageRepository $repository, ReleaseManager $release_manager)
-    {
-        $this->repository = $repository;
-        $this->release_manager = $release_manager;
+    public function __construct(
+        private PackageRepository $repository,
+        private ReleaseManager $release_manager
+    ) {
     }
 
-    /**
-     * Process a download request.
-     *
-     * Determines if the current request is for packages.json or a managed
-     * package and routes it to the appropriate method.
-     *
-     * @since 0.3.0
-     *
-     * @param Request $request HTTP request instance.
-     * @throws HttpException For invalid parameters or the user doesn't have
-     *                       permission to download the requested file.
-     * @return Response
-     */
+    #[Override]
     public function handle(Request $request): Response
     {
         if (!current_user_can(Capabilities::DOWNLOAD_PACKAGES)) {
             throw HttpException::forForbiddenResource();
         }
 
-        $slug = preg_replace(self::PACKAGE_SLUG_REGEX, '', (string)$request['slug']);
-        if (empty($slug)) {
+        $slug = (string)preg_replace(self::SLUG_REGEX, '', (string)$request['slug']);
+        $version = (string)preg_replace(self::VERSION_REGEX, '', (string)$request['version']);
+        $package = $slug === '' ? null : $this->repository->firstWhere(['slug' => $slug]);
+
+        if ($package === null) {
             throw HttpException::forUnknownPackage($slug);
         }
 
-        $version = '';
-        if (!empty($request['version'])) {
-            $version = preg_replace(self::PACKAGE_VERSION_REGEX, '', (string)$request['version']);
-        }
+        $release = $this->getRelease($package, $version);
 
-        $package = $this->repository->firstWhere(['slug' => $slug]);
-
-        // Send a 404 response if the package doesn't exist.
-        if (!$package instanceof Package) {
-            throw HttpException::forUnknownPackage($slug);
-        }
-
-        return $this->sendPackage($package, $version);
-    }
-
-    /**
-     * Send a package zip.
-     *
-     * Sends a 404 header if the specified version isn't available.
-     *
-     * @since 0.3.0
-     *
-     * @param Package $package Package object.
-     * @param string $version Version of the package to send.
-     * @throws HttpException For invalid or missing releases.
-     * @return Response
-     */
-    protected function sendPackage(Package $package, string $version): Response
-    {
-        try {
-            if ($version === self::LATEST_VERSION) {
-                $version = $package->getLatestRelease()->getVersion();
-            }
-
-            $release = $package->getRelease($version);
-        } catch (InvalidReleaseVersion) {
-            throw HttpException::forInvalidRelease($package, $version);
-        }
-
-        // Ensure the user has access to download the release.
         if (!current_user_can(Capabilities::DOWNLOAD_PACKAGE, $package, $release)) {
             throw HttpException::forForbiddenPackage($package);
         }
 
         try {
-            // Cache the release if an artifact doesn't already exist.
-            $release = $this->release_manager->archive($release);
-        } catch (SatispressException) {
-            // Send a 404 if the release isn't available.
-            throw HttpException::forMissingRelease($release);
+            return $this->release_manager->send($this->release_manager->archive($release));
+        } catch (SatispressException $exception) {
+            throw HttpException::forMissingRelease($release, $exception);
         }
+    }
 
-        return $this->release_manager->send($release);
+    /**
+     * Get the requested release.
+     * @param Package $package Package.
+     * @param string $version Version, or `latest`.
+     * @return Release
+     * @throws HttpException If the package has no such release.
+     */
+    private function getRelease(Package $package, string $version): Release
+    {
+        try {
+            return $version === Release::VERSION_LATEST ?
+                $package->getLatestRelease() : $package->getRelease($version);
+        } catch (InvalidReleaseVersion $exception) {
+            throw HttpException::forInvalidRelease($package, $version, $exception);
+        }
     }
 }

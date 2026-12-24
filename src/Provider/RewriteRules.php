@@ -52,6 +52,16 @@ class RewriteRules extends AbstractHookProvider
     final public const string PACKAGES_RULE = 'satispress/packages.json$';
 
     /**
+     * Query variable with the route's parameters.
+     */
+    public const string QUERY_VAR_PARAMS = 'satispress_params';
+
+    /**
+     * Query variable with the name of the route.
+     */
+    public const string QUERY_VAR_ROUTE = 'satispress_route';
+
+    /**
      * Register hooks.
      *
      * @since 0.3.0
@@ -130,8 +140,8 @@ class RewriteRules extends AbstractHookProvider
      */
     protected function registerQueryVars(array $vars): array
     {
-        $vars[] = 'satispress_params';
-        $vars[] = 'satispress_route';
+        $vars[] = self::QUERY_VAR_PARAMS;
+        $vars[] = self::QUERY_VAR_ROUTE;
         return $vars;
     }
 
