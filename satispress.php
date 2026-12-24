@@ -3,7 +3,7 @@
  * SatisPress
  *
  * @package TheFrosty\SatisPress
- * @author Brady Vercher <brady@blazersix.com>
+ * @copyright 2012 - 2026 Brady Vercher, Gary Jones and Austin Passy
  * @license GPL-2.0-or-later
  *
  * @wordpress-plugin
@@ -11,7 +11,7 @@
  * Plugin URI: https://github.com/thefrosty/satispress
  * Description: Generate a Composer repository from installed WordPress plugins and themes.
  * Version: 5.0.0-dev
- * Author: Austin
+ * Author: Austin Passy
  * Author URI: https://austin.passy.co/
  * License: GPL-2.0-or-later
  * License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -20,6 +20,7 @@
  * Requires at least: 7.0
  * Requires PHP: 8.4
  * Network: true
+ * Update URI: https://github.com/thefrosty/satispress
  * GitHub Plugin URI: thefrosty/satispress
  * Primary Branch: develop
  * Release Asset: true
