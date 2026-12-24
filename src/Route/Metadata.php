@@ -171,7 +171,9 @@ class Metadata implements Route {
 	protected function find_package( string $name ): ?Package {
 		foreach ( $this->repository->all() as $package ) {
 			if ( $package->has_releases() && $this->transformer->get_package_name( $package ) === $name ) {
-				return $package;
+				// A package the user can't view is reported as unknown, so its
+				// existence isn't revealed and a cached copy isn't confirmed.
+				return current_user_can( Capabilities::VIEW_PACKAGE, $package ) ? $package : null;
 			}
 		}
 

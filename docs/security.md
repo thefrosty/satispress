@@ -86,6 +86,27 @@ The primitive capabilities are added to the administrator role by default during
 
 The meta capabilities are the ones that are checked at runtime. There's a mapping between the primitive and meta capabilities in the Capabilities provider.
 
+Both meta capabilities are checked for each package, with the package as an argument (and the release, when downloading):
+
+- `satispress_view_package` decides which packages a user sees in `packages.json` and which `p2/` metadata files they can load. A package they can't view is reported as not found.
+- `satispress_download_package` decides which releases they can download.
+
+So an integration can limit a user to some packages by filtering `map_meta_cap`:
+
+```php
+add_filter( 'map_meta_cap', function( $caps, $cap, $user_id, $args ) {
+	if ( 'satispress_view_package' === $cap || 'satispress_download_package' === $cap ) {
+		$package = $args[0] ?? null;
+
+		if ( $package instanceof \SatisPress\Package && ! my_user_can_access( $user_id, $package->get_slug() ) ) {
+			return [ 'do_not_allow' ];
+		}
+	}
+
+	return $caps;
+}, 10, 4 );
+```
+
 ## Disabling Authentication
 
 If you're using another authentication provider or really don't need authentication, you can disable the built-in server with a single-line filter:
