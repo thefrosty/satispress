@@ -1,11 +1,4 @@
 <?php
-/**
- * Htaccess class
- *
- * @package TheFrosty\SatisPress
- * @license GPL-2.0-or-later
- * @since 0.2.0
- */
 
 declare(strict_types=1);
 
@@ -13,55 +6,41 @@ namespace TheFrosty\SatisPress;
 
 use function apply_filters;
 use function array_merge;
-use function file_exists;
 use function insert_with_markers;
-use function is_writable;
+use const ABSPATH;
 
 /**
- * Interact with the .htaccess file.
- *
- * @since 0.2.0
+ * Manages the `.htaccess` file that keeps Apache from serving the archives.
+ * @package TheFrosty\SatisPress
  */
 class Htaccess
 {
     /**
-     * The directory path where .htaccess is located.
-     *
-     * @since 0.2.0
-     * @var string
+     * Filters the rules. Receives the lines to write.
      */
-    protected string $path = '';
+    public const string FILTER_RULES = 'satispress_htaccess_rules';
+
+    private const string FILE = '.htaccess';
+
+    private const string MARKER = 'SatisPress';
 
     /**
-     * .htaccess rules.
-     *
-     * @since 0.2.0
-     * @var array
+     * Lines to write.
+     * @var string[]
      */
-    protected array $rules = [];
+    private array $rules = [];
 
     /**
-     * Constructor method.
-     *
-     * @since 0.2.0
-     *
-     * @param string $path Optional. Directory path where .htaccess is located. Default is empty string.
+     * Htaccess constructor.
+     * @param string $path Absolute path of the directory, with a trailing slash.
      */
-    public function __construct(?string $path = null)
+    public function __construct(private readonly string $path)
     {
-        if ($path === null) {
-            $path = '';
-        }
-
-        $this->path = $path;
     }
 
     /**
-     * Add rules to .htaccess.
-     *
-     * @since 0.2.0
-     *
-     * @param array $rules List of rules to add.
+     * Add rules.
+     * @param string[] $rules Lines to write.
      */
     public function addRules(array $rules): void
     {
@@ -69,65 +48,32 @@ class Htaccess
     }
 
     /**
-     * Retrieve the full path to the .htaccess file itself.
-     *
-     * @since 0.2.0
-     *
+     * Get the absolute path of the file.
      * @return string
      */
     public function getFile(): string
     {
-        return $this->path . '.htaccess';
+        return $this->path . self::FILE;
     }
 
     /**
-     * Retrieve the rules in the .htaccess file.
-     *
-     * Only contains the rules between the #SatisPress delimiters.
-     *
-     * @since 0.2.0
-     *
-     * @return array
+     * Get the rules.
+     * @return string[]
      */
     public function getRules(): array
     {
-        return (array)apply_filters('satispress_htaccess_rules', $this->rules);
+        return (array)apply_filters(self::FILTER_RULES, $this->rules);
     }
 
     /**
-     * Determine if the .htaccess file exists.
-     *
-     * @since 0.3.0
-     *
-     * @return bool True if the file exists, false otherwise.
+     * Write the rules, and keep the rest of the file.
+     * @return bool Whether the file was written.
      */
-    public function fileExists(): bool
+    public function save(): bool
     {
-        return file_exists($this->getFile());
-    }
+        // WordPress only loads this in the admin, and SatisPress can upgrade itself on any request.
+        require_once ABSPATH . 'wp-admin/includes/misc.php';
 
-    /**
-     * Determine if the .htaccess file is writable.
-     *
-     * @since 0.2.0
-     *
-     * @return bool
-     */
-    public function isWritable(): bool
-    {
-        $file = $this->getFile();
-
-        return ( !$this->fileExists() && is_writable($this->path) ) || is_writable($file);
-    }
-
-    /**
-     * Save rules to the .htaccess file.
-     *
-     * @since 0.2.0
-     */
-    public function save(): void
-    {
-        $rules = $this->getRules();
-        insert_with_markers($this->getFile(), 'SatisPress', $rules);
+        return insert_with_markers($this->getFile(), self::MARKER, $this->getRules());
     }
 }

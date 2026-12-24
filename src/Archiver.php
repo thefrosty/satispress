@@ -1,15 +1,4 @@
 <?php
-/**
- * Archiver.
- *
- * Creates package artifacts in the system's temporary directory. Methods return
- * the absolute path to the artifact. Code making use of this class should move
- * or delete the artifacts as necessary.
- *
- * @package TheFrosty\SatisPress
- * @license GPL-2.0-or-later
- * @since 0.3.0
- */
 
 declare(strict_types=1);
 
@@ -26,79 +15,79 @@ use TheFrosty\SatisPress\PackageType\Plugin;
 use TheFrosty\SatisPress\Validator\ArtifactValidator;
 use Throwable;
 use function apply_filters;
+use function array_filter;
+use function array_map;
+use function array_values;
 use function dirname;
 use function download_url;
-use function explode;
-use function file_exists;
-use function file_get_contents;
-use function get_temp_dir;
+use function file;
+use function is_file;
 use function is_wp_error;
-use function ltrim;
-use function rename;
+use function sprintf;
 use function str_starts_with;
 use function trim;
 use function wp_delete_file;
-use function wp_mkdir_p;
+use function wp_tempnam;
 use const ABSPATH;
 use const PCLZIP_OPT_REMOVE_PATH;
-use const PHP_EOL;
 
 /**
- * Archiver class.
+ * Creates release archives in the system's temporary directory.
  *
- * @since 0.3.0
+ * Its methods return the archive's absolute path. The caller has to move or delete the archive.
+ * @package TheFrosty\SatisPress
  */
 class Archiver
 {
     /**
-     * Logger.
-     *
-     * @var LoggerInterface
+     * Filters the names of the top-level files and directories to leave out of an archive. Receives the names and
+     * the release.
      */
-    protected LoggerInterface $logger;
+    public const string FILTER_EXCLUDES = 'satispress_archive_excludes';
 
     /**
-     * Artifact validators.
-     *
-     * @var iterable
+     * Filters the URL a release is downloaded from. Receives the URL and the release.
      */
-    protected iterable $validators = [];
+    public const string FILTER_DOWNLOAD_URL = 'satispress_package_download_url';
 
     /**
-     * Constructor.
-     *
+     * Files and directories to leave out of packages without a `.distignore` file.
+     */
+    private const array DEFAULT_EXCLUDES = ['.DS_Store', '.git'];
+
+    /**
+     * Checks for downloaded archives.
+     * @var iterable<ArtifactValidator>
+     */
+    private iterable $validators = [];
+
+    /**
+     * Archiver constructor.
      * @param LoggerInterface $logger Logger.
      */
-    public function __construct(LoggerInterface $logger)
+    public function __construct(private readonly LoggerInterface $logger)
     {
-        $this->logger = $logger;
     }
 
     /**
-     * Register artifact validators.
-     *
-     * @since 0.7.0
-     *
-     * @param iterable $validators Artifact validators.
-     * @return $this
+     * Set the checks for downloaded archives.
+     * @param iterable $validators Validators.
+     * @return static
      */
-    public function registerValidators(iterable $validators)
+    public function registerValidators(iterable $validators): static
     {
         $this->validators = $validators;
+
         return $this;
     }
 
     /**
-     * Create a package artifact from the installed source.
-     *
-     * @since 0.3.0
-     *
-     * @param Package $package Installed package instance.
-     * @param string $version Release version.
-     * @throws PackageNotInstalled If the package is not installed.
-     * @throws FileOperationFailed If a temporary working directory can't be created.
-     * @throws FileOperationFailed If zip creation fails.
-     * @return string Absolute path to the artifact.
+     * Archive an installed package.
+     * @param Package $package Package.
+     * @param string $version Version.
+     * @return string Absolute path of the archive.
+     * @throws PackageNotInstalled If the package isn't installed.
+     * @throws FileOperationFailed If the archive can't be created.
      */
     public function archiveFromSource(Package $package, string $version): string
     {
@@ -107,175 +96,144 @@ class Archiver
         }
 
         $release = $package->getRelease($version);
-        $remove_path = dirname($package->getDirectory());
-        $excludes = $this->getExcludedFiles($package, $release);
+        $is_single_file = $package instanceof Plugin && $package->isSingleFile();
+        $filename = $this->createTemporaryFile($release);
 
-        $files = $package->getFiles($excludes);
-
-        if ($package instanceof Plugin && $package->isSingleFile()) {
-            $remove_path = $package->getDirectory();
-        }
-
-        $filename = $this->getAbsolutePath($release->getFile());
-
-        if (!wp_mkdir_p(dirname($filename))) {
-            throw FileOperationFailed::unableToCreateTemporaryDirectory($filename);
-        }
-
-        $zip = new PclZip($filename);
-
-        $contents = $zip->create(
-            $files,
+        // Archives have the package's directory at the top level, except for single-file plugins.
+        $contents = new PclZip($filename)->create(
+            $package->getFiles($this->getExcludedFiles($package, $release)),
             PCLZIP_OPT_REMOVE_PATH,
-            $remove_path
+            $is_single_file ? $package->getDirectory() : dirname($package->getDirectory())
         );
 
         if ($contents === 0) {
+            wp_delete_file($filename);
+
             throw FileOperationFailed::unableToCreateZipFile($filename);
         }
 
-        $this->logger->info(
-            'Archived {package} {version} from source.',
-            [
-                'package' => $package->getName(),
-                'version' => $version,
-            ]
-        );
+        $this->logger->info('Archived {package} {version} from source.', [
+            'package' => $package->getName(),
+            'version' => $version,
+        ]);
 
         return $filename;
     }
 
     /**
-     * Create a package artifact from a URL.
-     *
-     * @since 0.3.0
-     *
-     * @param Release $release Release instance.
-     * @throws FileDownloadFailed If the artifact can't be downloaded.
-     * @throws FileOperationFailed If a temporary working directory can't be created.
-     * @throws LogicException If a registered server doesn't implement the server interface.
-     * @throws InvalidPackageArtifact If downloaded artifact cannot be validated.
-     * @throws FileOperationFailed If a temporary artifact can't be renamed.
-     * @throws \Throwable Rethrows any failure after deleting the downloaded file.
-     * @return string Absolute path to the artifact.
+     * Download a release.
+     * @param Release $release Release.
+     * @return string Absolute path of the archive.
+     * @throws FileDownloadFailed If the archive can't be downloaded.
+     * @throws Throwable If a validator rejects the archive.
      */
     public function archiveFromUrl(Release $release): string
     {
-        include_once ABSPATH . 'wp-admin/includes/file.php';
+        require_once ABSPATH . 'wp-admin/includes/file.php';
 
-        $filename = $this->getAbsolutePath($release->getFile());
-        $download_url = apply_filters('satispress_package_download_url', $release->getSourceUrl(), $release);
-        $tmpfname = download_url($download_url);
+        $filename = download_url(
+            (string)apply_filters(self::FILTER_DOWNLOAD_URL, $release->getSourceUrl(), $release)
+        );
 
-        if (is_wp_error($tmpfname)) {
-            $this->logger->error(
-                'Download failed.',
-                [
-                    'error' => $tmpfname,
-                    'url' => UrlRedactor::redact($release->getSourceUrl()),
-                ]
-            );
+        if (is_wp_error($filename)) {
+            $this->logger->error('Download failed.', [
+                'error' => $filename,
+                'url' => UrlRedactor::redact($release->getSourceUrl()),
+            ]);
 
-            throw FileDownloadFailed::forFileName($filename);
+            throw FileDownloadFailed::forFileName($release->getFile());
         }
 
         try {
-            if (!wp_mkdir_p(dirname($filename))) {
-                throw FileOperationFailed::unableToCreateTemporaryDirectory($filename);
-            }
+            $this->validate($filename, $release);
+        } catch (Throwable $exception) {
+            wp_delete_file($filename);
 
-            foreach ($this->validators as $validator) {
-                if (!$validator instanceof ArtifactValidator) {
-                    throw new LogicException('Artifact validators must implement \TheFrosty\SatisPress\Validator\ArtifactValidator.');
-                }
-
-                if (!$validator->validate($tmpfname, $release)) {
-                    throw new InvalidPackageArtifact("Unable to validate {$tmpfname} as a zip archive.");
-                }
-            }
-
-            if (!rename($tmpfname, $filename)) {
-                throw FileOperationFailed::unableToRenameTemporaryArtifact($filename, $tmpfname);
-            }
-        } catch (Throwable $e) {
-            // Don't leave rejected or partial downloads in the temp directory.
-            wp_delete_file($tmpfname);
-            throw $e;
+            throw $exception;
         }
 
-        $this->logger->info(
-            'Archived {package} {version} from URL.',
-            [
-                'package' => $release->getPackage()->getName(),
-                'version' => $release->getVersion(),
-            ]
-        );
+        $this->logger->info('Archived {package} {version} from URL.', [
+            'package' => $release->getPackage()->getName(),
+            'version' => $release->getVersion(),
+        ]);
 
         return $filename;
     }
 
     /**
-     * Get the list of files to exclude from a package artifact.
-     *
-     * @since 0.5.2
-     *
-     * @param Package $package Installed package instance.
-     * @param Release $release Release instance.
-     * @return string[] Array of files to exclude.
+     * Check a downloaded archive.
+     * @param string $filename Absolute path of the archive.
+     * @param Release $release Release.
+     * @throws InvalidPackageArtifact If a validator rejects the archive.
+     * @throws LogicException If a validator doesn't implement the interface.
      */
-    protected function getExcludedFiles(Package $package, Release $release): array
+    private function validate(string $filename, Release $release): void
     {
-        $dist_ignore_path = $package->getDirectory() . '/.distignore';
-
-        if (( !$package instanceof Plugin || !$package->isSingleFile() ) && file_exists($dist_ignore_path)) {
-            $excludes = $this->getDistIgnoredFiles($dist_ignore_path);
-        } else {
-            $excludes = [
-                '.DS_Store',
-                '.git',
-            ];
-        }
-
-        return apply_filters('satispress_archive_excludes', $excludes, $release);
-    }
-
-    /**
-     * Retrieve the absolute path to a file.
-     *
-     * @since 0.3.0
-     *
-     * @param string $path Optional. Relative path.
-     * @return string
-     */
-    protected function getAbsolutePath(string $path = ''): string
-    {
-        return get_temp_dir() . 'satispress/' . ltrim($path, '/');
-    }
-
-    /**
-     * Get the list of files to exclude based on a .distignore file.
-     *
-     * @since 0.5.0
-     *
-     * @param string $dist_ignore_path Path to the .distignore file. File must already exist.
-     * @return string[]
-     */
-    private function getDistIgnoredFiles(string $dist_ignore_path): array
-    {
-        $ignored_files = [];
-
-        $maybe_ignored_files = explode(PHP_EOL, file_get_contents($dist_ignore_path));
-
-        foreach ($maybe_ignored_files as $file) {
-            $file = trim($file);
-
-            if (!$file || str_starts_with($file, '#')) {
-                continue;
+        foreach ($this->validators as $validator) {
+            if (!$validator instanceof ArtifactValidator) {
+                throw new LogicException(
+                    sprintf('Artifact validators must implement %s.', ArtifactValidator::class)
+                );
             }
 
-            $ignored_files[] = $file;
+            if (!$validator->validate($filename, $release)) {
+                throw InvalidPackageArtifact::rejected($release->getFile());
+            }
         }
+    }
 
-        return $ignored_files;
+    /**
+     * Create an empty file with a unique name, so requests that archive the same release don't share it.
+     * @param Release $release Release.
+     * @return string Absolute path.
+     * @throws FileOperationFailed If the temporary directory isn't writable.
+     */
+    private function createTemporaryFile(Release $release): string
+    {
+        require_once ABSPATH . 'wp-admin/includes/file.php';
+
+        $filename = wp_tempnam($release->getFile());
+
+        return $filename === '' ?
+            throw FileOperationFailed::unableToCreateTemporaryFile($release->getFile()) : $filename;
+    }
+
+    /**
+     * Get the names of the top-level files and directories to leave out of an archive.
+     * @param Package $package Package.
+     * @param Release $release Release.
+     * @return string[]
+     */
+    private function getExcludedFiles(Package $package, Release $release): array
+    {
+        $distignore = $package->getPath('.distignore');
+        // The directory of a single-file plugin is the whole plugins directory.
+        $is_single_file = $package instanceof Plugin && $package->isSingleFile();
+
+        return (array)apply_filters(
+            self::FILTER_EXCLUDES,
+            !$is_single_file && is_file($distignore) ?
+                $this->parseDistignore($distignore) : self::DEFAULT_EXCLUDES,
+            $release
+        );
+    }
+
+    /**
+     * Get the names in a `.distignore` file.
+     * @param string $filename Absolute path.
+     * @return string[]
+     */
+    private function parseDistignore(string $filename): array
+    {
+        return array_values(
+            array_filter(
+                array_map(
+                    // `/tests` and `tests/` are the same top-level directory as `tests`.
+                    static fn(string $line): string => trim($line, "/ \t\r\n"),
+                    (array)file($filename)
+                ),
+                static fn(string $name): bool => $name !== '' && !str_starts_with($name, '#')
+            )
+        );
     }
 }

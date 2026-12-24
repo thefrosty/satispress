@@ -1,11 +1,4 @@
 <?php
-/**
- * Artifact validator interface.
- *
- * @package TheFrosty\SatisPress
- * @license GPL-2.0-or-later
- * @since 0.7.0
- */
 
 declare(strict_types=1);
 
@@ -14,20 +7,17 @@ namespace TheFrosty\SatisPress\Validator;
 use TheFrosty\SatisPress\Release;
 
 /**
- * Artifact validator interface.
- *
- * @since 0.7.0
+ * Checks a downloaded archive before SatisPress stores it.
+ * @package TheFrosty\SatisPress\Validator
  */
 interface ArtifactValidator
 {
     /**
-     * Validate an artifact.
-     *
-     * @since 0.7.0
-     *
-     * @param string $filename Path to the file to validate.
-     * @param Release $release Optional. Release instance.
+     * Whether the archive is valid.
+     * @param string $filename Absolute path of the archive.
+     * @param Release $release Release.
      * @return bool
+     * @throws \TheFrosty\SatisPress\Exception\InvalidPackageArtifact If it isn't, with the reason.
      */
     public function validate(string $filename, Release $release): bool;
 }

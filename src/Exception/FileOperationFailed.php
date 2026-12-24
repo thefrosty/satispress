@@ -1,109 +1,45 @@
 <?php
-/**
- * Failed file operation exception.
- *
- * @package TheFrosty\SatisPress
- * @license GPL-2.0-or-later
- * @since 0.3.0
- */
 
 declare(strict_types=1);
 
 namespace TheFrosty\SatisPress\Exception;
 
 use RuntimeException;
-use Throwable;
-use function dirname;
 
 /**
- * Failed file operation exception class.
- *
- * @since 0.3.0
+ * A file could not be created or moved.
+ * @package TheFrosty\SatisPress\Exception
  */
-class FileOperationFailed extends RuntimeException implements SatispressException
+final class FileOperationFailed extends RuntimeException implements SatispressException
 {
     /**
-     * Create an exception for being unable to move a release artifact to storage.
-     *
-     * @since 0.3.0.
-     *
+     * Create an exception for an archive that could not be stored.
      * @param string $filename File name.
-     * @param string $destination File path.
-     * @param int $code Optional. The Exception code.
-     * @param Throwable|null $previous Optional. The previous throwable used for the exception chaining.
-     * @return FileOperationFailed
+     * @param string $destination Path in storage.
+     * @return self
      */
-    public static function unableToMoveReleaseArtifactToStorage(
-        string $filename,
-        string $destination,
-        int $code = 0,
-        ?Throwable $previous = null
-    ): self {
-        $message = "Unable to move release artifact {$filename} to storage: {$destination}.";
-
-        return new static($message, $code, $previous);
+    public static function unableToMoveReleaseArtifactToStorage(string $filename, string $destination): self
+    {
+        return new self("Unable to move release artifact {$filename} to storage: {$destination}.");
     }
 
     /**
-     * Create an exception for being unable to create a temporary directory.
-     *
-     * @since 0.3.0.
-     *
+     * Create an exception for a temporary directory that is not writable.
      * @param string $filename File name.
-     * @param int $code Optional. The Exception code.
-     * @param Throwable|null $previous Optional. The previous throwable used for the exception chaining.
-     * @return FileOperationFailed
+     * @return self
      */
-    public static function unableToCreateTemporaryDirectory(
-        string $filename,
-        int $code = 0,
-        ?Throwable $previous = null
-    ): self {
-        $directory = dirname($filename);
-        $message = "Unable to create temporary directory: {$directory}.";
-
-        return new static($message, $code, $previous);
+    public static function unableToCreateTemporaryFile(string $filename): self
+    {
+        return new self("Unable to create a temporary file for {$filename}.");
     }
 
     /**
-     * Create an exception for being unable to create a zip file.
-     *
-     * @since 0.3.0.
-     *
+     * Create an exception for a zip file that could not be created.
      * @param string $filename File name.
-     * @param int $code Optional. The Exception code.
-     * @param Throwable|null $previous Optional. The previous throwable used for the exception chaining.
-     * @return FileOperationFailed
+     * @return self
      */
-    public static function unableToCreateZipFile(
-        string $filename,
-        int $code = 0,
-        ?Throwable $previous = null
-    ): self {
-        $message = "Unable to create zip file for {$filename}.";
-
-        return new static($message, $code, $previous);
-    }
-
-    /**
-     * Create an exception for being unable to rename a temporary artifact.
-     *
-     * @since 0.3.0.
-     *
-     * @param string $filename File name.
-     * @param string $tmpfname Temporary file name.
-     * @param int $code Optional. The Exception code.
-     * @param Throwable|null $previous Optional. The previous throwable used for the exception chaining.
-     * @return FileOperationFailed
-     */
-    public static function unableToRenameTemporaryArtifact(
-        string $filename,
-        string $tmpfname,
-        int $code = 0,
-        ?Throwable $previous = null
-    ): self {
-        $message = "Unable to rename temporary artifact {$tmpfname} to {$filename}.";
-
-        return new static($message, $code, $previous);
+    public static function unableToCreateZipFile(string $filename): self
+    {
+        return new self("Unable to create zip file for {$filename}.");
     }
 }
