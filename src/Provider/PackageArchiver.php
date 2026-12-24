@@ -1,329 +1,271 @@
 <?php
-/**
- * Package archiver.
- *
- * @package TheFrosty\SatisPress
- * @license GPL-2.0-or-later
- * @since 0.3.0
- */
 
 declare(strict_types=1);
 
 namespace TheFrosty\SatisPress\Provider;
 
 use Psr\Log\LoggerInterface;
+use TheFrosty\SatisPress\Exception\PackageNotInstalled;
 use TheFrosty\SatisPress\Exception\SatispressException;
 use TheFrosty\SatisPress\Package;
+use TheFrosty\SatisPress\PackageFactory;
+use TheFrosty\SatisPress\PackageType\Plugin;
 use TheFrosty\SatisPress\Release;
 use TheFrosty\SatisPress\ReleaseManager;
+use TheFrosty\SatisPress\Repository\Allowlist;
 use TheFrosty\SatisPress\Repository\PackageRepository;
 use TheFrosty\SatisPress\VersionSanitizer;
 use TheFrosty\WpUtilities\Plugin\AbstractHookProvider;
 use function array_diff;
-use function compact;
-use function current_filter;
 use function dirname;
 use function is_array;
+use function is_object;
+use function is_readable;
 use function is_scalar;
+use function wp_get_theme;
+use const WP_PLUGIN_DIR;
 
 /**
- * Package archiver class.
+ * Archives releases when a package is added, when WordPress finds an update, and when a package is updated.
  *
- * @since 0.3.0
+ * Composer's metadata only has checksums of archived releases, and older releases can only be installed if they were
+ * archived in time.
+ * @package TheFrosty\SatisPress\Provider
  */
 class PackageArchiver extends AbstractHookProvider
 {
     /**
-     * Logger.
-     *
-     * @var LoggerInterface
-     */
-    protected LoggerInterface $logger;
-
-    /**
-     * Installed packages repository.
-     *
-     * @var PackageRepository
-     */
-    protected PackageRepository $packages;
-
-    /**
-     * Release manager.
-     *
-     * @var ReleaseManager
-     */
-    protected ReleaseManager $release_manager;
-
-    /**
-     * Managed packages repository.
-     *
-     * @var PackageRepository
-     */
-    protected PackageRepository $managed_packages;
-
-    /**
-     * Whether SatisPress itself was upgraded in the current request.
-     *
+     * Whether SatisPress' own files were replaced during this request.
      * @var bool
      */
-    protected bool $is_upgrading_self = false;
+    private bool $is_upgrading_self = false;
 
     /**
-     * Constructor.
-     *
-     * @since 0.3.0
-     *
-     * @param PackageRepository $packages Installed packages repository.
-     * @param PackageRepository $managed_packages Managed packages repository.
+     * PackageArchiver constructor.
+     * @param PackageRepository $packages Installed packages.
+     * @param Allowlist $allowlist Managed plugins and themes.
+     * @param PackageFactory $factory Package factory.
      * @param ReleaseManager $release_manager Release manager.
      * @param LoggerInterface $logger Logger.
      */
     public function __construct(
-        PackageRepository $packages,
-        PackageRepository $managed_packages,
-        ReleaseManager $release_manager,
-        LoggerInterface $logger
+        private readonly PackageRepository $packages,
+        private readonly Allowlist $allowlist,
+        private readonly PackageFactory $factory,
+        private readonly ReleaseManager $release_manager,
+        private readonly LoggerInterface $logger
     ) {
-        $this->packages = $packages;
-        $this->managed_packages = $managed_packages;
-        $this->release_manager = $release_manager;
-        $this->logger = $logger;
     }
 
     /**
-     * Register hooks.
-     *
-     * @since 0.3.0
+     * Add class hooks.
      */
     public function addHooks(): void
     {
-        $this->addAction('add_option_satispress_plugins', [$this, 'archiveOnOptionAdd'], 10, 2);
-        $this->addAction('add_option_satispress_themes', [$this, 'archiveOnOptionAdd'], 10, 2);
-        $this->addAction('update_option_satispress_plugins', [$this, 'archiveOnOptionUpdate'], 10, 3);
-        $this->addAction('update_option_satispress_themes', [$this, 'archiveOnOptionUpdate'], 10, 3);
-        $this->addFilter('pre_set_site_transient_update_plugins', [$this, 'archiveUpdates'], 9999);
-        $this->addFilter('pre_set_site_transient_update_themes', [$this, 'archiveUpdates'], 9999);
+        foreach ([Allowlist::PLUGINS_OPTION_NAME, Allowlist::THEMES_OPTION_NAME] as $option_name) {
+            $this->addAction("add_option_{$option_name}", [$this, 'archiveOnOptionAdd'], 10, 2);
+            $this->addAction("update_option_{$option_name}", [$this, 'archiveOnOptionUpdate'], 10, 3);
+        }
+
+        $this->addFilter('pre_set_site_transient_update_plugins', [$this, 'archivePluginUpdates'], 9999);
+        $this->addFilter('pre_set_site_transient_update_themes', [$this, 'archiveThemeUpdates'], 9999);
         $this->addFilter('upgrader_post_install', [$this, 'archiveOnUpgrade'], 10, 3);
     }
 
     /**
-     * Archive packages when they're added to the allowlist.
-     *
-     * Archiving packages when they're added helps ensure a checksum can
-     * be included in packages.json.
-     *
-     * @since 0.3.0
-     *
-     * @param array $old_value Old value.
-     * @param array $value New value.
+     * Archive the first packages that are added to the allowlist.
      * @param string $option_name Option name.
+     * @param mixed $value Value.
      */
-    public function archiveOnOptionUpdate($old_value, $value, string $option_name): void
+    protected function archiveOnOptionAdd(string $option_name, mixed $value): void
     {
-        $slugs = array_diff((array)$value, (array)$old_value);
-
-        if (empty($slugs)) {
-            return;
-        }
-
-        $type = $option_name === 'satispress_plugins' ? 'plugin' : 'theme';
-        $this->archivePackages($slugs, $type);
+        $this->archiveOnOptionUpdate([], $value, $option_name);
     }
 
     /**
-     * Archive updates as they become available.
-     *
-     * @since 0.3.0
-     *
-     * @param object $value Update transient value.
+     * Archive packages that are added to the allowlist.
+     * @param mixed $old_value Old value.
+     * @param mixed $value New value.
+     * @param string $option_name Option name.
+     */
+    protected function archiveOnOptionUpdate(mixed $old_value, mixed $value, string $option_name): void
+    {
+        foreach (array_diff((array)$value, (array)$old_value) as $id) {
+            $package = $this->packages->firstWhere([
+                'slug' => $id,
+                'type' => Allowlist::getType($option_name),
+            ]);
+
+            // Options can still have packages that were deleted.
+            if ($package?->isInstalled()) {
+                $this->archive($package, static fn(): Release => $package->getInstalledRelease());
+                $this->archive($package, static fn(): Release => $package->getLatestRelease());
+            }
+        }
+    }
+
+    /**
+     * Archive the plugin updates WordPress found.
+     * @param mixed $value Value of the update transient.
      * @return mixed
      */
-    public function archiveUpdates($value): mixed
+    protected function archivePluginUpdates(mixed $value): mixed
     {
-        if ($this->is_upgrading_self || empty($value->response)) {
-            return $value;
-        }
-
-        $type = current_filter() === 'pre_set_site_transient_update_plugins' ? 'plugin' : 'theme';
-
-        // The $id will be a theme slug or the plugin file.
-        foreach ($value->response as $slug => $update_data) {
-            // Plugin data is stored as an object. Coerce to an array.
-            $update_data = (array)$update_data;
-            $version = $update_data['new_version'] ?? null;
-            $source_url = $update_data['package'] ?? null;
-
-            // Bail if a version or URL isn't available. Third-party updaters
-            // can add incomplete rows to the update transients.
-            if (!is_scalar($version) || !is_scalar($source_url) || (string)$source_url === '') {
-                continue;
-            }
-
-            $version = VersionSanitizer::sanitize((string)$version);
-            if ($version === '') {
-                continue;
-            }
-
-            $args = [
-                'slug' => (string)$slug,
-                'type' => $type,
-            ];
-
-            // Bail if the package isn't in the allowlist.
-            if (!$this->managed_packages->contains($args)) {
-                continue;
-            }
-
-            $package = $this->packages->firstWhere($args);
-            if (!$package instanceof Package) {
-                continue;
-            }
-
-            try {
-                $this->release_manager->archive(new Release($package, $version, (string)$source_url));
-            } catch (SatispressException $e) {
-                $this->logger->error(
-                    'Error archiving update for {package}.',
-                    [
-                        'exception' => $e,
-                        'package' => $package->getName(),
-                        'version' => $version,
-                    ]
-                );
-            }
-        }
+        $this->archiveUpdates($value, Package::TYPE_PLUGIN);
 
         return $value;
     }
 
     /**
-     * Archive a package when upgrading through the admin panel UI.
-     *
-     * @since 0.6.0
-     *
-     * @param bool|\WP_Error $result Installation result.
-     * @param array $hook_extra Extra arguments passed to hooked filters.
-     * @param array $data Installation result data.
+     * Archive the theme updates WordPress found.
+     * @param mixed $value Value of the update transient.
      * @return mixed
      */
-    public function archiveOnUpgrade($result, array $hook_extra, array $data): mixed
+    protected function archiveThemeUpdates(mixed $value): mixed
     {
-        // When SatisPress replaces its own files, this request keeps running
-        // the previous version's code while autoloading classes from the new
-        // files. Mixing the two can fatal (e.g. a new class calling a function
-        // the old src/functions.php doesn't define), so skip archiving for the
-        // rest of the request; the next request runs only the new code.
-        if ($this->isSatispressUpgrade($hook_extra, $data)) {
-            $this->is_upgrading_self = true;
+        $this->archiveUpdates($value, Package::TYPE_THEME);
+
+        return $value;
+    }
+
+    /**
+     * Archive a package after WordPress installed or updated it, unless that's SatisPress.
+     *
+     * After SatisPress' files are replaced, this request keeps running the old version's code, but classes that weren't
+     * used yet load from the new version. They may not fit together, so there's no archiving until the next request.
+     * @param mixed $result Installation result.
+     * @param array $hook_extra Details of what's installed.
+     * @param array $data Details of where it's installed.
+     * @return mixed
+     */
+    protected function archiveOnUpgrade(mixed $result, array $hook_extra, array $data): mixed
+    {
+        $this->is_upgrading_self = $this->is_upgrading_self || $this->isUpgradingSelf($hook_extra, $data);
+
+        if ($this->is_upgrading_self) {
             return $result;
         }
 
-        $type = $hook_extra['type'] ?? '';
+        $package = $this->getManagedPackage(
+            // Uploaded zip files only have the directory's name.
+            (string)($hook_extra['plugin'] ?? $hook_extra['theme'] ?? $data['destination_name'] ?? ''),
+            match (true) {
+                isset($hook_extra['plugin']) => Package::TYPE_PLUGIN,
+                isset($hook_extra['theme']) => Package::TYPE_THEME,
+                default => (string)($hook_extra['type'] ?? ''),
+            }
+        );
 
-        // Determine the type from the the extra info.
-        if (empty($type) && isset($hook_extra['plugin'])) {
-            $type = 'plugin';
-        } elseif (empty($type) && isset($hook_extra['theme'])) {
-            $type = 'theme';
-        }
+        if ($package !== null) {
+            $this->archive($package, function () use ($package): Release {
+                $updated_package = $this->getUpdatedPackage($package);
 
-        $slug = $data['destination_name'] ?? '';
-        $args = compact('slug', 'type');
-
-        if ($this->managed_packages->contains($args)) {
-            $this->archivePackage($slug, $type);
+                return new Release($updated_package, $updated_package->getInstalledVersion());
+            });
         }
 
         return $result;
     }
 
     /**
-     * Archive packages when they're added to the allowlist.
-     *
-     * Archiving packages when they're added helps ensure a checksum can
-     * be included in packages.json.
-     *
-     * @since 0.3.0
-     *
-     * @param string $option_name Option name.
-     * @param array $value Value.
+     * Archive the managed packages' updates.
+     * @param mixed $updates Value of the update transient.
+     * @param string $type Package type.
      */
-    protected function archiveOnOptionAdd(string $option_name, $value): void
+    private function archiveUpdates(mixed $updates, string $type): void
     {
-        if (empty($value) || !is_array($value)) {
+        $response = is_object($updates) ? ($updates->response ?? null) : null;
+
+        if ($this->is_upgrading_self || !is_array($response)) {
             return;
         }
 
-        $type = $option_name === 'satispress_plugins' ? 'plugin' : 'theme';
-        $this->archivePackages($value, $type);
-    }
+        foreach ($response as $id => $update) {
+            // Other plugins can add incomplete rows.
+            $update = (array)$update;
+            $version = $update['new_version'] ?? null;
+            $source_url = $update['package'] ?? null;
 
-    /**
-     * Archive a list of packages.
-     *
-     * @since 0.3.0
-     *
-     * @param array $slugs Array of package slugs.
-     * @param string $type Type of packages.
-     */
-    protected function archivePackages(array $slugs, string $type): void
-    {
-        foreach ($slugs as $slug) {
-            $this->archivePackage($slug, $type);
+            if (!is_scalar($version) || !is_scalar($source_url) || (string)$source_url === '') {
+                continue;
+            }
+
+            $version = VersionSanitizer::sanitize((string)$version);
+            $package = $version === '' ? null : $this->getManagedPackage((string)$id, $type);
+
+            if ($package !== null) {
+                $this->archive($package, static fn(): Release => new Release($package, $version, (string)$source_url));
+            }
         }
     }
 
     /**
-     * Whether an upgrader is installing SatisPress itself.
-     *
-     * @since 4.0.1
-     *
-     * @param array $hook_extra Extra arguments passed to hooked filters.
-     * @param array $data Installation result data.
+     * Get an installed plugin or theme, if SatisPress manages it.
+     * @param string $id Slug or plugin file.
+     * @param string $type Package type.
+     * @return Package|null
+     */
+    private function getManagedPackage(string $id, string $type): ?Package
+    {
+        $package = $this->packages->firstWhere(['slug' => $id, 'type' => $type]);
+
+        return $package !== null && $this->allowlist->contains($package) ? $package : null;
+    }
+
+    /**
+     * Archive a release, and log it if that's not possible. This runs while WordPress does something else.
+     * @param Package $package Package.
+     * @param callable $get_release Returns the release.
+     */
+    private function archive(Package $package, callable $get_release): void
+    {
+        try {
+            $this->release_manager->archive($get_release());
+        } catch (SatispressException $exception) {
+            $this->logger->error('Error archiving {package}.', [
+                'exception' => $exception,
+                'package' => $package->getName(),
+            ]);
+        }
+    }
+
+    /**
+     * Read an updated package's details again. What WordPress and SatisPress remember is from before the update, so
+     * its files would be archived as the old version.
+     * @param Package $package Package from before the update.
+     * @return Package
+     * @throws PackageNotInstalled If the update doesn't have the plugin's main file.
+     */
+    private function getUpdatedPackage(Package $package): Package
+    {
+        if ($package instanceof Plugin) {
+            if (!is_readable(WP_PLUGIN_DIR . '/' . $package->getBasename())) {
+                throw PackageNotInstalled::unableToArchiveFromSource($package);
+            }
+
+            return $this->factory->create(Package::TYPE_PLUGIN)->fromSource($package->getBasename())->build();
+        }
+
+        wp_get_theme($package->getSlug())->cache_delete();
+
+        return $this->factory->create(Package::TYPE_THEME)->fromSource($package->getSlug())->build();
+    }
+
+    /**
+     * Whether an upgrader is replacing SatisPress.
+     * @param array $hook_extra Details of what's installed.
+     * @param array $data Details of where it's installed.
      * @return bool
      */
-    protected function isSatispressUpgrade(array $hook_extra, array $data): bool
+    private function isUpgradingSelf(array $hook_extra, array $data): bool
     {
         $basename = $this->getPlugin()->getBasename();
 
         if (isset($hook_extra['plugin'])) {
-            return $basename === $hook_extra['plugin'];
+            return $hook_extra['plugin'] === $basename;
         }
 
-        // Uploaded zips ("Replace current with uploaded") only report the
-        // destination directory.
-        return ( $hook_extra['type'] ?? '' ) === 'plugin'
-            && dirname($basename) === ( $data['destination_name'] ?? '' );
-    }
-
-    /**
-     * Archive a package.
-     *
-     * @since 0.3.0
-     *
-     * @param string $slug Package slug.
-     * @param string $type Type of package.
-     */
-    protected function archivePackage(string $slug, string $type): void
-    {
-        $package = $this->packages->firstWhere(compact('slug', 'type'));
-
-        // The package may have been removed since it was added to the option.
-        if (!$package instanceof Package || !$package->isInstalled()) {
-            return;
-        }
-
-        try {
-            $this->release_manager->archive($package->getInstalledRelease());
-            $this->release_manager->archive($package->getLatestRelease());
-        } catch (SatispressException $e) {
-            $this->logger->error(
-                'Error archiving {package}.',
-                [
-                    'exception' => $e,
-                    'package' => $package->getName(),
-                ]
-            );
-        }
+        return ($hook_extra['type'] ?? '') === Package::TYPE_PLUGIN &&
+            ($data['destination_name'] ?? '') === dirname($basename);
     }
 }

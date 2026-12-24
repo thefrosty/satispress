@@ -13,8 +13,6 @@ use TheFrosty\SatisPress\Authentication\ApiKey;
 use TheFrosty\SatisPress\Authentication\UnauthorizedServer;
 use TheFrosty\SatisPress\Container\ServiceLocator;
 use TheFrosty\SatisPress\HTTP\Request;
-use TheFrosty\SatisPress\PackageType\Plugin;
-use TheFrosty\SatisPress\PackageType\Theme;
 use TheFrosty\SatisPress\Repository\PackageRepository;
 use TheFrosty\SatisPress\Transformer\ComposerPackageTransformer;
 use TheFrosty\SatisPress\Transformer\ComposerRepositoryTransformer;
@@ -28,7 +26,6 @@ use function defined;
 use function dirname;
 use function filemtime;
 use function get_option;
-use function in_array;
 use function ksort;
 use function path_join;
 use function sprintf;
@@ -208,6 +205,7 @@ class ServiceProvider extends DefaultServiceProvider
                 ContainerInterface $container
             ): Provider\ArchiveCleanup => new Provider\ArchiveCleanup(
                 $container->get(self::STORAGE_LOCAL),
+                $container->get(Repository\Allowlist::class),
                 $container->get(self::LOGGER)
             ),
             // This provider is created while SatisPress loads, so get the servers when a request is authenticated.
@@ -225,7 +223,8 @@ class ServiceProvider extends DefaultServiceProvider
                 ContainerInterface $container
             ): Provider\PackageArchiver => new Provider\PackageArchiver(
                 $container->get(self::REPOSITORY_INSTALLED),
-                $container->get(self::REPOSITORY_MANAGED),
+                $container->get(Repository\Allowlist::class),
+                $container->get(self::PACKAGE_FACTORY),
                 $container->get(self::RELEASE_MANAGER),
                 $container->get(self::LOGGER)
             ),
@@ -251,6 +250,9 @@ class ServiceProvider extends DefaultServiceProvider
             ),
             Screen\EditUser::class => static fn(ContainerInterface $container): Screen\EditUser => new Screen\EditUser(
                 $container->get(self::HTTP_REQUEST)
+            ),
+            Screen\Settings::class => static fn(ContainerInterface $container): Screen\Settings => new Screen\Settings(
+                $container->get(Provider\HealthCheck::class)
             ),
         ];
     }
@@ -292,20 +294,14 @@ class ServiceProvider extends DefaultServiceProvider
                 $container->get(self::REPOSITORY_PLUGINS),
                 $container->get(self::REPOSITORY_THEMES),
             ]),
-            self::REPOSITORY_MANAGED => static function (ContainerInterface $container): PackageRepository {
-                $plugins = (array)apply_filters('satispress_plugins', (array)get_option('satispress_plugins', []));
-                $themes = (array)apply_filters('satispress_themes', (array)get_option('satispress_themes', []));
-
-                $repository = $container->get(self::REPOSITORY_INSTALLED)->withFilter(
-                    static fn(Package $package): bool => match (true) {
-                        $package instanceof Plugin => in_array($package->getBasename(), $plugins, true),
-                        $package instanceof Theme => in_array($package->getSlug(), $themes, true),
-                        default => true,
-                    }
-                );
-
-                return new Repository\ManagedPackages($repository, $container->get(self::PACKAGE_FACTORY));
-            },
+            self::REPOSITORY_MANAGED => static fn(
+                ContainerInterface $container
+            ): PackageRepository => new Repository\ManagedPackages(
+                $container->get(self::REPOSITORY_INSTALLED)->withFilter(
+                    $container->get(Repository\Allowlist::class)->contains(...)
+                ),
+                $container->get(self::PACKAGE_FACTORY)
+            ),
             self::REPOSITORY_PLUGINS => static fn(
                 ContainerInterface $container
             ): PackageRepository => new Repository\CachedRepository(
@@ -373,6 +369,7 @@ class ServiceProvider extends DefaultServiceProvider
                 'packages',
                 $container->get(self::REPOSITORY_MANAGED),
                 $container->get(self::REPOSITORY_INSTALLED),
+                $container->get(Repository\Allowlist::class),
                 $container->get(self::TRANSFORMER_COMPOSER_PACKAGE),
                 $container->get(self::PACKAGE_FACTORY)
             ),

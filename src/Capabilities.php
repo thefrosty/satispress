@@ -1,14 +1,4 @@
 <?php
-/**
- * Capabilities.
- *
- * Meta capabilities are mapped to primitive capabilities in
- * \TheFrosty\SatisPress\Provider\Capabilities.
- *
- * @package TheFrosty\SatisPress
- * @license GPL-2.0-or-later
- * @since 0.3.0
- */
 
 declare(strict_types=1);
 
@@ -17,41 +7,38 @@ namespace TheFrosty\SatisPress;
 use function get_role;
 
 /**
- * Capabilities.
- *
- * @since 0.3.0
+ * SatisPress' capabilities.
+ * @package TheFrosty\SatisPress
  */
 final class Capabilities
 {
     /**
-     * Primitive capability for downloading packages.
-     */
-    public const string DOWNLOAD_PACKAGES = 'satispress_download_packages';
-
-    /**
-     * Meta capability for downloading a specific package.
+     * Download one package. Checked with the package and the release, and given to users with `DOWNLOAD_PACKAGES`.
      */
     public const string DOWNLOAD_PACKAGE = 'satispress_download_package';
 
     /**
-     * Primitive capability for viewing packages.
+     * Download packages.
      */
-    public const string VIEW_PACKAGES = 'satispress_view_packages';
+    public const string DOWNLOAD_PACKAGES = 'satispress_download_packages';
 
     /**
-     * Meta capability for viewing a specific package.
-     */
-    public const string VIEW_PACKAGE = 'satispress_view_package';
-
-    /**
-     * Primitive capability for managing options.
+     * Change the settings, the managed packages and API keys.
      */
     public const string MANAGE_OPTIONS = 'satispress_manage_options';
 
     /**
-     * Register capabilities.
-     *
-     * @since 0.3.0
+     * See one package. Checked with the package and the release, and given to users with `VIEW_PACKAGES`.
+     */
+    public const string VIEW_PACKAGE = 'satispress_view_package';
+
+    /**
+     * See packages.
+     */
+    public const string VIEW_PACKAGES = 'satispress_view_packages';
+
+    /**
+     * Give the capabilities to administrators.
      */
     public static function register(): void
     {

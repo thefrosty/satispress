@@ -46,6 +46,14 @@ use function wp_enqueue_style;
 class Settings extends AbstractScreen
 {
     /**
+     * Settings constructor.
+     * @param HealthCheck $health_check Checks what Composer needs to connect.
+     */
+    public function __construct(private readonly HealthCheck $health_check)
+    {
+    }
+
+    /**
      * Register hooks.
      *
      * @since 0.3.0
@@ -170,8 +178,7 @@ class Settings extends AbstractScreen
     protected function loadScreen(): void
     {
         $this->addAction('admin_enqueue_scripts', [$this, 'enqueueAssets']);
-        $this->addAction('admin_notices', [HealthCheck::class, 'displayAuthorizationNotice']);
-        $this->addAction('admin_notices', [HealthCheck::class, 'displayPermalinkNotice']);
+        $this->addAction('admin_notices', [$this->health_check, 'displayNotices']);
     }
 
     /**
