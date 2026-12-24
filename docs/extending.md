@@ -44,11 +44,15 @@ add_action('satispress_compose', static function ($plugin, $container): void {
 }, 10, 2);
 ```
 
-SatisPress adds the releases that are in its storage. To add one, archive it with the release manager:
+SatisPress adds the releases that are in its storage. To add one, archive it with the release manager, from a URL or from a zip file on the same server:
 
 ```php
-$container->get(ServiceProvider::RELEASE_MANAGER)->archive(new Release($package, '1.0.0', 'https://example.com/my-product-1.0.0.zip'));
+$release_manager = $container->get(ServiceProvider::RELEASE_MANAGER);
+$release_manager->archive(new Release($package, '1.0.0', 'https://example.com/my-product-1.0.0.zip'));
+$release_manager->archiveFile(new Release($package, '1.1.0'), '/path/to/my-product-1.1.0.zip');
 ```
+
+Nothing happens if the release is already archived. Both methods throw a `SatispressException` if they can't archive it, for example because the file isn't a valid package.
 
 ## Limiting Access
 

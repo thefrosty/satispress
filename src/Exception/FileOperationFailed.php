@@ -24,6 +24,16 @@ final class FileOperationFailed extends RuntimeException implements SatispressEx
     }
 
     /**
+     * Create an exception for a file that could not be copied to the temporary directory.
+     * @param string $filename File name.
+     * @return self
+     */
+    public static function unableToCopyFile(string $filename): self
+    {
+        return new self("Unable to copy {$filename}.");
+    }
+
+    /**
      * Create an exception for a temporary directory that is not writable.
      * @param string $filename File name.
      * @return self
