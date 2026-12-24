@@ -7,7 +7,6 @@ use Psr\Log\NullLogger;
 use TheFrosty\SatisPress\Archiver;
 use TheFrosty\SatisPress\Exception\InvalidReleaseVersion;
 use TheFrosty\SatisPress\Exception\PackageNotInstalled;
-use TheFrosty\SatisPress\PackageType\BasePackage;
 use TheFrosty\SatisPress\PackageType\PackageBuilder;
 use TheFrosty\SatisPress\Release;
 use TheFrosty\SatisPress\ReleaseManager;
@@ -27,9 +26,8 @@ class PackageReleasesTest extends TestCase
         $archiver = new Archiver(new NullLogger());
         $storage = new LocalStorage(SATISPRESS_TESTS_DIR . '/fixtures/wp-content/uploads/satispress/packages');
         $manager = new ReleaseManager($storage, $archiver);
-        $package = new BasePackage();
 
-        $this->builder = new PackageBuilder($package, $manager);
+        $this->builder = new PackageBuilder($manager);
     }
 
     public function testPackageHasNoReleases(): void

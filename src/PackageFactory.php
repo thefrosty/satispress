@@ -1,35 +1,21 @@
 <?php
-/**
- * Package factory.
- *
- * @package TheFrosty\SatisPress
- * @license GPL-2.0-or-later
- * @since 0.3.0
- */
 
 declare(strict_types=1);
 
 namespace TheFrosty\SatisPress;
 
-use TheFrosty\SatisPress\PackageType\BasePackage;
 use TheFrosty\SatisPress\PackageType\PackageBuilder;
-use TheFrosty\SatisPress\PackageType\Plugin;
 use TheFrosty\SatisPress\PackageType\PluginBuilder;
-use TheFrosty\SatisPress\PackageType\Theme;
 use TheFrosty\SatisPress\PackageType\ThemeBuilder;
 
 /**
- * Factory for creating package builders.
- *
- * @since 0.3.0
+ * Creates package builders.
+ * @package TheFrosty\SatisPress
  */
 final readonly class PackageFactory
 {
     /**
-     * Constructor.
-     *
-     * @since 0.3.0
-     *
+     * PackageFactory constructor.
      * @param ReleaseManager $release_manager Release manager.
      */
     public function __construct(private ReleaseManager $release_manager)
@@ -37,19 +23,16 @@ final readonly class PackageFactory
     }
 
     /**
-     * Create a package builder.
-     *
-     * @since 0.3.0
-     *
+     * Create a builder for a type of package.
      * @param string $package_type Package type.
-     * @return PluginBuilder|ThemeBuilder|PackageBuilder Package builder instance.
+     * @return ($package_type is 'plugin' ? PluginBuilder : ($package_type is 'theme' ? ThemeBuilder : PackageBuilder))
      */
     public function create(string $package_type): PackageBuilder
     {
         return match ($package_type) {
-            'plugin' => new PluginBuilder(new Plugin(), $this->release_manager),
-            'theme' => new ThemeBuilder(new Theme(), $this->release_manager),
-            default => new PackageBuilder(new BasePackage(), $this->release_manager),
+            Package::TYPE_PLUGIN => new PluginBuilder($this->release_manager),
+            Package::TYPE_THEME => new ThemeBuilder($this->release_manager),
+            default => new PackageBuilder($this->release_manager),
         };
     }
 }

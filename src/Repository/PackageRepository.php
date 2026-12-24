@@ -1,11 +1,4 @@
 <?php
-/**
- * Package repository interface.
- *
- * @package TheFrosty\SatisPress
- * @license GPL-2.0-or-later
- * @since 0.3.0
- */
 
 declare(strict_types=1);
 
@@ -14,57 +7,44 @@ namespace TheFrosty\SatisPress\Repository;
 use TheFrosty\SatisPress\Package;
 
 /**
- * Package repository interface.
+ * A collection of packages.
  *
- * @since 0.3.0
+ * The `$args` of the methods below can have a `slug`, `type`, `name` and `basename` (plugins only). A package has to
+ * match all of them. A plugin file is also accepted as the `slug`.
+ * @package TheFrosty\SatisPress\Repository
  */
 interface PackageRepository
 {
     /**
-     * Retrieve all packages.
-     *
-     * @since 0.3.0
-     *
+     * Get every package.
      * @return Package[]
      */
     public function all(): array;
 
     /**
-     * Whether a package with the supplied criteria exists.
-     *
-     * @since 0.3.0
-     *
-     * @param array $args Map of key/value pairs.
+     * Whether any package matches.
+     * @param array<string, string> $args Values to match.
      * @return bool
      */
     public function contains(array $args): bool;
 
     /**
-     * Retrieve packages that match a list of key/value pairs.
-     *
-     * @since 0.3.0
-     *
-     * @param array $args Map of key/value pairs.
-     * @return array
+     * Get the packages that match.
+     * @param array<string, string> $args Values to match.
+     * @return Package[]
      */
     public function where(array $args): array;
 
     /**
-     * Retrieve the first item to match a list of key/value pairs.
-     *
-     * @since 0.3.0
-     *
-     * @param array $args Map of key/value pairs.
+     * Get the first package that matches.
+     * @param array<string, string> $args Values to match.
      * @return Package|null
      */
     public function firstWhere(array $args): ?Package;
 
     /**
-     * Apply a callback to a repository to filter items.
-     *
-     * @since 0.3.0
-     *
-     * @param callable $callback Filter callback.
+     * Get a repository with only the packages that a callback accepts.
+     * @param callable $callback Receives a package and returns whether to keep it.
      * @return PackageRepository
      */
     public function withFilter(callable $callback): self;

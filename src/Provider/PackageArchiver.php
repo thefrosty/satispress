@@ -201,7 +201,7 @@ class PackageArchiver extends AbstractHookProvider
      *
      * @since 0.6.0
      *
-     * @param bool|WP_Error $result Installation result.
+     * @param bool|\WP_Error $result Installation result.
      * @param array $hook_extra Extra arguments passed to hooked filters.
      * @param array $data Installation result data.
      * @return mixed

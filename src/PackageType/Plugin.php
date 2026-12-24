@@ -1,11 +1,4 @@
 <?php
-/**
- * Plugin class
- *
- * @package TheFrosty\SatisPress
- * @license GPL-2.0-or-later
- * @since 0.2.0
- */
 
 declare(strict_types=1);
 
@@ -17,20 +10,20 @@ use function str_contains;
 use function str_ends_with;
 
 /**
- * Plugin package class.
- *
- * @since 0.2.0
+ * A plugin.
+ * @package TheFrosty\SatisPress\PackageType
  */
 final class Plugin extends BasePackage
 {
     /**
-     * Plugin basename.
-     *
-     * Ex: plugin-name/plugin-name.php
-     *
-     * @var string
+     * Plugin constructor.
+     * @param string $basename Plugin file, relative to the plugins directory.
+     * @param mixed ...$arguments The base package's arguments, by name.
      */
-    protected string $basename = '';
+    public function __construct(private readonly string $basename = '', mixed ...$arguments)
+    {
+        parent::__construct(...$arguments);
+    }
 
     /**
      * Whether a value is a plugin file, such as `basic/basic.php`, rather than a slug.
@@ -43,11 +36,7 @@ final class Plugin extends BasePackage
     }
 
     /**
-     * Retrieve the relative path to the main plugin file from the plugins
-     * directory.
-     *
-     * @since 0.3.0
-     *
+     * Get the plugin file, relative to the plugins directory.
      * @return string
      */
     public function getBasename(): string
@@ -55,34 +44,19 @@ final class Plugin extends BasePackage
         return $this->basename;
     }
 
-    /**
-     * Retrieve the list of files in the plugin.
-     *
-     * @since 0.3.0
-     *
-     * @param array $excludes Optional. Array of file names to exclude.
-     * @return array
-     */
     #[Override]
     public function getFiles(array $excludes = []): array
     {
-        // Single-file plugins should only include the main plugin file.
-        if ($this->isSingleFile()) {
-            return [$this->getPath($this->getBasename())];
-        }
-
-        return parent::getFiles($excludes);
+        // The directory of a single-file plugin is the whole plugins directory.
+        return $this->isSingleFile() ? [$this->getPath($this->basename)] : parent::getFiles($excludes);
     }
 
     /**
-     * Whether the plugin is a single-file plugin.
-     *
-     * @since 0.3.0
-     *
+     * Whether the plugin is a file that isn't in its own directory.
      * @return bool
      */
     public function isSingleFile(): bool
     {
-        return !str_contains($this->getBasename(), '/');
+        return !str_contains($this->basename, '/');
     }
 }

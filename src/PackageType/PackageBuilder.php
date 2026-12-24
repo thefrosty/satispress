@@ -1,271 +1,174 @@
 <?php
-/**
- * Package builder.
- *
- * @package TheFrosty\SatisPress
- * @license GPL-2.0-or-later
- * @since 0.3.0
- */
 
 declare(strict_types=1);
 
 namespace TheFrosty\SatisPress\PackageType;
 
-use ReflectionClass;
-use ReflectionException;
+use Closure;
 use TheFrosty\SatisPress\Package;
 use TheFrosty\SatisPress\Release;
 use TheFrosty\SatisPress\ReleaseManager;
 use TheFrosty\SatisPress\VersionSanitizer;
+use function array_filter;
+use function array_replace;
 use function get_site_transient;
 use function is_array;
 use function is_object;
 use function is_scalar;
 use function rtrim;
-use function uasort;
-use function version_compare;
 
 /**
- * Package builder class.
- *
- * @since 0.3.0
+ * Builds a package.
+ * @package TheFrosty\SatisPress\PackageType
  */
 class PackageBuilder
 {
     /**
-     * Reflection class instance.
-     *
-     * @var ReflectionClass
+     * Arguments for the package's constructor, by name.
+     * @var array<string, bool|string>
      */
-    protected ReflectionClass $class;
+    protected array $arguments = [];
 
     /**
-     * Package instance.
-     *
-     * @var Package
+     * Where the package's releases come from. Each returns source URLs keyed by version, and later ones win.
+     * @var Closure[]
      */
-    protected Package $package;
+    private array $release_loaders = [];
 
     /**
-     * Package releases.
-     *
-     * @var Release[]
-     */
-    protected array $releases = [];
-
-    /**
-     * Release manager.
-     *
-     * @var ReleaseManager
-     */
-    protected ReleaseManager $release_manager;
-
-    /**
-     * Create a builder for installed packages.
-     *
-     * @since 0.3.0
-     *
-     * @param Package $package Package instance to build.
+     * PackageBuilder constructor.
      * @param ReleaseManager $release_manager Release manager.
      */
-    public function __construct(Package $package, ReleaseManager $release_manager)
+    public function __construct(protected readonly ReleaseManager $release_manager)
     {
-        $this->package = $package;
-        try {
-            $this->class = new ReflectionClass($package);
-        } catch (ReflectionException) {
-            // noop.
-        }
-        $this->release_manager = $release_manager;
     }
 
     /**
-     * Finalize the package build.
-     *
-     * @since 0.3.0
-     *
+     * Create the package.
      * @return Package
      */
     public function build(): Package
     {
-        uasort(
-            $this->releases,
-            static fn(Release $a, Release $b) => version_compare($b->getVersion(), $a->getVersion())
-        );
-
-        $this->set('releases', $this->releases);
-        return $this->package;
+        return new BasePackage(...$this->arguments, load_releases: $this->getReleaseLoader());
     }
 
     /**
-     * Set the author.
-     *
-     * @since 0.3.0
-     *
-     * @param string $author Author.
-     * @return $this
+     * Set the author's name.
+     * @param string $author Name.
+     * @return static
      */
-    public function setAuthor(string $author): self
+    public function setAuthor(string $author): static
     {
         return $this->set('author', $author);
     }
 
     /**
-     * Set the author URL.
-     *
-     * @since 0.3.0
-     *
-     * @param string $author_url Author URL.
-     * @return $this
+     * Set the author's URL.
+     * @param string $author_url URL.
+     * @return static
      */
-    public function setAuthorUrl(string $author_url): self
+    public function setAuthorUrl(string $author_url): static
     {
         return $this->set('author_url', $author_url);
     }
 
     /**
      * Set the description.
-     *
-     * @since 0.3.0
-     *
      * @param string $description Description.
-     * @return $this
+     * @return static
      */
-    public function setDescription(string $description): self
+    public function setDescription(string $description): static
     {
         return $this->set('description', $description);
     }
 
     /**
-     * Set a package's directory.
-     *
-     * @since 0.3.0
-     *
-     * @param string $directory Absolute path to the package directory.
-     * @return $this
+     * Set the directory the package is installed in.
+     * @param string $directory Absolute path.
+     * @return static
      */
-    public function setDirectory(string $directory): self
+    public function setDirectory(string $directory): static
     {
         return $this->set('directory', rtrim($directory, '/') . '/');
     }
 
     /**
-     * Set the homepage URL.
-     *
-     * @since 0.3.0
-     *
+     * Set the package's URL.
      * @param string $url URL.
-     * @return $this
+     * @return static
      */
-    public function setHomepage(string $url): self
+    public function setHomepage(string $url): static
     {
         return $this->set('homepage', $url);
     }
 
     /**
      * Set whether the package is installed.
-     *
-     * @since 0.3.0
-     *
      * @param bool $is_installed Whether the package is installed.
-     * @return $this
+     * @return static
      */
-    public function setInstalled(bool $is_installed): self
+    public function setInstalled(bool $is_installed): static
     {
         return $this->set('is_installed', $is_installed);
     }
 
     /**
      * Set the installed version.
-     *
-     * @since 0.3.0
-     * @since 4.0.0 The version is sanitized for Composer.
-     *
      * @param string $version Version.
-     * @return $this
+     * @return static
      */
-    public function setInstalledVersion(string $version): self
+    public function setInstalledVersion(string $version): static
     {
         return $this->set('installed_version', VersionSanitizer::sanitize($version));
     }
 
     /**
      * Set the name.
-     *
-     * @since 0.3.0
-     *
-     * @param string $name Package name.
-     * @return $this
+     * @param string $name Name.
+     * @return static
      */
-    public function setName(string $name): self
+    public function setName(string $name): static
     {
         return $this->set('name', $name);
     }
 
     /**
      * Set the slug.
-     *
-     * @since 0.3.0
-     *
      * @param string $slug Slug.
-     * @return $this
+     * @return static
      */
-    public function setSlug(string $slug): self
+    public function setSlug(string $slug): static
     {
         return $this->set('slug', $slug);
     }
 
     /**
      * Set the type.
-     *
-     * @since 0.3.0
-     *
-     * @param string $type Package type.
-     * @return $this
+     * @param string $type Type.
+     * @return static
      */
-    public function setType(string $type): self
+    public function setType(string $type): static
     {
         return $this->set('type', $type);
     }
 
     /**
      * Add a release.
-     *
-     * @since 0.3.0
-     *
      * @param string $version Version.
-     * @param string $source_url Optional. Release source URL.
-     * @return $this
+     * @param string $source_url URL to download the release from, when it isn't archived yet.
+     * @return static
      */
-    public function addRelease(string $version, string $source_url = ''): self
+    public function addRelease(string $version, string $source_url = ''): static
     {
-        $this->releases[ $version ] = new Release($this->package, $version, $source_url);
-        return $this;
+        return $this->addReleases(static fn(): array => [$version => $source_url]);
     }
 
     /**
-     * Remove a release.
-     *
-     * @since 0.3.0
-     *
-     * @param string $version Version.
-     * @return $this
-     */
-    public function removeRelease(string $version): self
-    {
-        unset($this->releases[ $version ]);
-        return $this;
-    }
-
-    /**
-     * Set properties from an existing package.
-     *
-     * @since 0.3.0
-     *
+     * Copy another package's details and releases.
      * @param Package $package Package.
-     * @return $this
+     * @return static
      */
-    public function withPackage(Package $package): self
+    public function withPackage(Package $package): static
     {
         $this
             ->setAuthor($package->getAuthor())
@@ -280,90 +183,80 @@ class PackageBuilder
             $this
                 ->setDirectory($package->getDirectory())
                 ->setInstalledVersion($package->getInstalledVersion())
-                ->setInstalled($package->isInstalled());
+                ->setInstalled(true);
         }
 
-        foreach ($package->getReleases() as $release) {
-            $this->addRelease($release->getVersion(), $release->getSourceUrl());
-        }
-
-        return $this;
+        return $this->addReleases(static fn(): array => self::getSourceUrls($package->getReleases()));
     }
 
     /**
-     * Add releases for the currently installed version and pending updates.
-     *
-     * @since 3.0.0
-     *
-     * @return $this
+     * Add the installed release, which may not be archived yet, and the pending update.
+     * @return static
      */
-    public function addInitialReleases()
+    public function addInitialReleases(): static
     {
-        if ($this->package->isInstalled()) {
-            // Add the installed version in case it hasn't been cached yet.
-            $installed_version = $this->package->getInstalledVersion();
-            $release = new Release($this->package, $installed_version);
-
-            $this->addRelease($installed_version, $release->getSourceUrl());
-
-            // Add a pending update if one is available.
-            $update = $this->getPackageUpdate($this->package);
-            if ($update instanceof Release) {
-                $this->addRelease($update->getVersion(), $update->getSourceUrl());
+        return $this->addReleases(function (Package $package): array {
+            if (!$package->isInstalled()) {
+                return [];
             }
-        }
 
-        return $this;
+            $releases = [new Release($package, $package->getInstalledVersion()), $this->getPackageUpdate($package)];
+
+            return self::getSourceUrls(array_filter($releases));
+        });
     }
 
     /**
-     * Add cached releases to a package.
-     *
-     * This must be called after setting the installed state and version for
-     * the package.
-     *
-     * @todo Rename this?
-     *
-     * @since 0.3.0
-     *
-     * @return $this
+     * Add the archived releases. Storage is read when the package's releases are first needed.
+     * @return static
      */
-    public function addCachedReleases(): self
+    public function addCachedReleases(): static
     {
-        $releases = $this->release_manager->all($this->package);
-
-        foreach ($releases as $release) {
-            $this->addRelease($release->getVersion(), $release->getSourceUrl());
-        }
-
-        return $this;
+        return $this->addReleases(
+            fn(Package $package): array => self::getSourceUrls($this->release_manager->all($package))
+        );
     }
 
     /**
-     * Retrieve a release for a pending theme or plugin update.
+     * Get the closure that loads the package's releases.
+     * @return Closure
+     */
+    protected function getReleaseLoader(): Closure
+    {
+        $loaders = $this->release_loaders;
+
+        return static function (Package $package) use ($loaders): array {
+            $source_urls = [];
+
+            foreach ($loaders as $loader) {
+                $source_urls = array_replace($source_urls, $loader($package));
+            }
+
+            return $source_urls;
+        };
+    }
+
+    /**
+     * Get the update WordPress has found for a package.
      *
-     * Update transients can be modified by third-party filters, so rows are
-     * normalized to arrays and only used when both the version and the
-     * package URL are present.
-     *
-     * @since 0.3.0
-     *
-     * @param Package $package Package instance.
+     * Other plugins can add incomplete rows to the update transients, so this checks everything it reads.
+     * @param Package $package Package.
      * @return Release|null
      */
     protected function getPackageUpdate(Package $package): ?Release
     {
-        if ($package instanceof Plugin) {
-            $updates = get_site_transient('update_plugins');
-            $key = $package->getBasename();
-        } elseif ($package instanceof Theme) {
-            $updates = get_site_transient('update_themes');
-            $key = $package->getSlug();
-        } else {
+        [$transient, $key] = match (true) {
+            $package instanceof Plugin => ['update_plugins', $package->getBasename()],
+            $package instanceof Theme => ['update_themes', $package->getSlug()],
+            default => [null, null],
+        };
+
+        if ($transient === null) {
             return null;
         }
 
-        $update = is_object($updates) ? ( $updates->response[ $key ] ?? null ) : null;
+        $updates = get_site_transient($transient);
+        $update = is_object($updates) ? ($updates->response[$key] ?? null) : null;
 
         if (!is_array($update) && !is_object($update)) {
             return null;
@@ -373,38 +266,53 @@ class PackageBuilder
         $version = $update['new_version'] ?? null;
         $source_url = $update['package'] ?? null;
 
-        if (!is_scalar($version) || (string)$version === '') {
-            return null;
-        }
-
-        if (!is_scalar($source_url) || (string)$source_url === '') {
+        if (!is_scalar($version) || !is_scalar($source_url) || (string)$source_url === '') {
             return null;
         }
 
         $version = VersionSanitizer::sanitize((string)$version);
-        if ($version === '') {
-            return null;
-        }
 
-        return new Release($package, $version, (string)$source_url);
+        return $version === '' ? null : new Release($package, $version, (string)$source_url);
     }
 
     /**
-     * Set a property on the package instance.
-     *
-     * Uses the reflection API to assign values to protected properties of the
-     * package instance to make the returned instance immutable.
-     *
-     * @since 0.3.0
-     *
-     * @param string $name Property name.
-     * @param mixed $value Property value.
-     * @return $this
+     * Set a constructor argument.
+     * @param string $name Argument name.
+     * @param bool|string $value Value.
+     * @return static
      */
-    protected function set($name, mixed $value): self
+    protected function set(string $name, bool|string $value): static
     {
-        $property = $this->class->getProperty($name);
-        $property->setValue($this->package, $value);
+        $this->arguments[$name] = $value;
+
+        return $this;
+    }
+
+    /**
+     * Get releases' source URLs, keyed by version.
+     * @param Release[] $releases Releases.
+     * @return array<int|string, string>
+     */
+    private static function getSourceUrls(array $releases): array
+    {
+        $source_urls = [];
+
+        foreach ($releases as $release) {
+            $source_urls[$release->getVersion()] = $release->getSourceUrl();
+        }
+
+        return $source_urls;
+    }
+
+    /**
+     * Add releases that are loaded when they're needed.
+     * @param Closure $loader Receives the package, and returns source URLs keyed by version.
+     * @return static
+     */
+    private function addReleases(Closure $loader): static
+    {
+        $this->release_loaders[] = $loader;
+
         return $this;
     }
 }

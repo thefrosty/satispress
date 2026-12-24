@@ -8,7 +8,6 @@ use TheFrosty\SatisPress\PackageType\Theme;
 use TheFrosty\SatisPress\ServiceProvider;
 use TheFrosty\Tests\SatisPress\TestCase;
 use function delete_site_transient;
-use function get_theme_root;
 use function register_theme_directory;
 use const SATISPRESS_TESTS_DIR;
 
@@ -45,7 +44,7 @@ class ThemeTest extends TestCase
 
         $this->assertSame('AudioTheme', $package->getAuthor());
         $this->assertSame('https://audiotheme.com/', $package->getAuthorUrl());
-        $this->assertSame(get_theme_root() . '/ovation/', $package->getDirectory());
+        $this->assertSame(SATISPRESS_TESTS_DIR . '/fixtures/wp-content/themes/ovation/', $package->getDirectory());
         $this->assertSame('https://audiotheme.com/view/ovation/', $package->getHomepage());
         $this->assertSame('Ovation', $package->getName());
         $this->assertSame('1.1.1', $package->getInstalledVersion());

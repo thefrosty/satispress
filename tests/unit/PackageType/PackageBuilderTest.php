@@ -4,7 +4,6 @@ declare(strict_types=1);
 namespace TheFrosty\Tests\SatisPress\PackageType;
 
 use TheFrosty\SatisPress\Package;
-use TheFrosty\SatisPress\PackageType\BasePackage;
 use TheFrosty\SatisPress\PackageType\PackageBuilder;
 use TheFrosty\SatisPress\ReleaseManager;
 use TheFrosty\Tests\SatisPress\TestCase;
@@ -21,14 +20,7 @@ class PackageBuilderTest extends TestCase
             ->disableOriginalConstructor()
             ->getMock();
 
-        $package = new class extends BasePackage {
-            public function __get($name)
-            {
-                return $this->$name;
-            }
-        };
-
-        $this->builder = new PackageBuilder($package, $manager);
+        $this->builder = new PackageBuilder($manager);
     }
 
     public function testImplementsPackageInterface(): void
@@ -43,7 +35,7 @@ class PackageBuilderTest extends TestCase
         $expected = 'Cedaro';
         $package = $this->builder->setAuthor($expected)->build();
 
-        $this->assertSame($expected, $package->author);
+        $this->assertSame($expected, $package->getAuthor());
     }
 
     public function testAuthorUrl(): void
@@ -51,7 +43,7 @@ class PackageBuilderTest extends TestCase
         $expected = 'https://www.cedaro.com/';
         $package = $this->builder->setAuthorUrl($expected)->build();
 
-        $this->assertSame($expected, $package->author_url);
+        $this->assertSame($expected, $package->getAuthorUrl());
     }
 
     public function testDescription(): void
@@ -59,7 +51,7 @@ class PackageBuilderTest extends TestCase
         $expected = 'A package description.';
         $package = $this->builder->setDescription($expected)->build();
 
-        $this->assertSame($expected, $package->description);
+        $this->assertSame($expected, $package->getDescription());
     }
 
     public function testDirectory(): void
@@ -67,7 +59,7 @@ class PackageBuilderTest extends TestCase
         $expected = 'directory';
         $package = $this->builder->setDirectory($expected)->build();
 
-        $this->assertSame($expected . '/', $package->directory);
+        $this->assertSame($expected . '/', $package->getDirectory());
     }
 
     public function testHomepage(): void
@@ -75,16 +67,16 @@ class PackageBuilderTest extends TestCase
         $expected = 'https://www.cedaro.com/';
         $package = $this->builder->setHomepage($expected)->build();
 
-        $this->assertSame($expected, $package->homepage);
+        $this->assertSame($expected, $package->getHomepage());
     }
 
     public function testIsInstalled(): void
     {
         $package = $this->builder->build();
-        $this->assertFalse($package->is_installed);
+        $this->assertFalse($package->isInstalled());
 
         $package = $this->builder->setInstalled(true)->build();
-        $this->assertTrue($package->is_installed);
+        $this->assertTrue($package->isInstalled());
     }
 
     public function testInstalledVersion(): void
@@ -92,7 +84,7 @@ class PackageBuilderTest extends TestCase
         $expected = '1.0.0';
         $package = $this->builder->setInstalled(true)->setInstalledVersion($expected)->build();
 
-        $this->assertSame($expected, $package->installed_version);
+        $this->assertSame($expected, $package->getInstalledVersion());
     }
 
     public function testName(): void
@@ -100,7 +92,7 @@ class PackageBuilderTest extends TestCase
         $expected = 'SatisPress';
         $package = $this->builder->setName($expected)->build();
 
-        $this->assertSame($expected, $package->name);
+        $this->assertSame($expected, $package->getName());
     }
 
     public function testSlug(): void
@@ -108,7 +100,7 @@ class PackageBuilderTest extends TestCase
         $expected = 'satispress';
         $package = $this->builder->setSlug($expected)->build();
 
-        $this->assertSame($expected, $package->slug);
+        $this->assertSame($expected, $package->getSlug());
     }
 
     public function testType(): void
@@ -116,6 +108,6 @@ class PackageBuilderTest extends TestCase
         $expected = 'plugin';
         $package = $this->builder->setType($expected)->build();
 
-        $this->assertSame($expected, $package->type);
+        $this->assertSame($expected, $package->getType());
     }
 }

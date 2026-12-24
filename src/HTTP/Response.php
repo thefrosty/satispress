@@ -238,7 +238,7 @@ class Response
     /**
      * Convert an error to a response object.
      *
-     * @see WP_REST_Server::errorToResponse()
+     * @see \WP_REST_Server::errorToResponse()
      *
      * @since 0.3.0
      *
