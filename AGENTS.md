@@ -73,4 +73,4 @@ Tests in `tests/unit` mirror `src/` and run on the WordPress test suite (wp-phpu
 ## Releases
 
 1. Set the version in `satispress.php` (the header and `VERSION`) and `package.json`, and add it to `CHANGELOG.md`.
-2. Publish a GitHub release with the version as its tag. `.github/workflows/publish.yml` builds `satispress.zip` with `.github/scripts/build.sh` and adds it to the release. Sites that installed the zip get the update from there, and Composer sites from Packagist.
+2. Publish a GitHub release with the version as its tag. `.github/workflows/publish.yml` builds `satispress.zip` with wp-utilities-dev's `publish-plugin` action and adds it to the release. It fails if the tag isn't the version in the plugin's header. Sites that installed the zip get the update from there, and Composer sites from Packagist.
