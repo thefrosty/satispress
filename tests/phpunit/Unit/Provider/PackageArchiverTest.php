@@ -109,6 +109,9 @@ class PackageArchiverTest extends TestCase {
 
 		$this->assertTrue( $archiver->archive_on_upgrade( true, $hook_extra, $data ) );
 
+		// Bulk updates continue with other plugins in the same request.
+		$archiver->archive_on_upgrade( true, [ 'plugin' => 'basic/basic.php' ], [ 'destination_name' => 'basic' ] );
+
 		// Later update checks in the same request are skipped too.
 		$this->run_archive_updates( $archiver, [ 'new_version' => '2.0', 'package' => self::PACKAGE_URL ] );
 	}
