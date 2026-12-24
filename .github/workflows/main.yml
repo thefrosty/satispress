@@ -3,7 +3,7 @@ name: Main PHP Version(s) CI
 # A change to only Markdown or docs/ skips CI.
 on:
   push:
-    branches: [ develop ]
+    branches: [ develop, 5.x ]
     paths-ignore:
       - '**.md'
       - 'docs/**'
@@ -78,7 +78,7 @@ jobs:
 
       - name: Run PHPUnit
         id: phpunit
-        run: composer test
+        run: composer phpunit:unit
         env:
           CHANGED_FILES: ${{ steps.ci-setup.outputs.files }}
 
@@ -116,6 +116,6 @@ jobs:
       # from roots/wordpress (see tests/phpunit/wp-tests-config.php).
       - name: Run PHPUnit
         id: phpunit
-        run: composer test:integration
+        run: composer phpunit:integration
         env:
           CHANGED_FILES: ${{ steps.ci-setup.outputs.files }}

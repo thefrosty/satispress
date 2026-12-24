@@ -1,0 +1,49 @@
+# AGENTS.md
+
+Guidance for AI agents and contributors working in this repository.
+
+## What this is
+
+A WordPress plugin that serves a site's installed plugins and themes as a private Composer 2 repository. It archives each release as a zip, so older versions stay installable, and authenticates Composer with API keys.
+
+This is an independent continuation of [Cedaro's SatisPress](https://github.com/cedaro/satispress). Keep the GPL-2.0-or-later license and the credit to its authors.
+
+## Branches
+
+- `develop` is the stable 4.x code. Only fixes go there.
+- `5.x` is the next major version: PHP 8.4 first, on [thefrosty/wp-utilities](https://github.com/thefrosty/wp-utilities) and PHP-DI, following [TheFrostyCodingStandard](https://github.com/thefrosty/coding-standard). It merges into `develop` when it's ready to release.
+
+## What has to stay the same
+
+Sites and Composer clients depend on these, so 5.x keeps them:
+
+- The `satispress` plugin slug, text domain and folder.
+- Composer URLs: `/satispress/packages.json`, `/satispress/p2/{vendor}/{package}.json` and `/satispress/{slug}/{version}`.
+- The `satispress_*` hooks, options and capabilities, and the `satispress/v1` REST namespace.
+- API keys. A key that works before an upgrade works after it, with `satispress` as the password.
+- Archived releases in the working directory.
+
+## Conventions
+
+- Rules come from TheFrostyCodingStandard. `phpcs-ruleset.xml` only sets this project's files, PHP and WordPress versions and text domain.
+- PHP 8.4 with strict types, PSR-12 formatting and camelCase methods. Import functions with `use function`.
+- No magic strings or numbers where a constant exists or belongs. Hook priorities and argument counts are written as literals.
+- Prefer wp-utilities' helpers over the raw WordPress calls they wrap.
+- Don't `composer require` a package that a dependency (such as wp-utilities) already brings.
+- WordPress plugins and themes used as dev dependencies come from [WP Packages](https://wp-packages.org/) (`wp-plugin/*`, `wp-theme/*`), never WPackagist.
+- Admin screens meet WCAG 2.2 AA.
+
+## Upgrades run mixed code
+
+While WordPress replaces SatisPress' files, the request keeps running the old version's code but autoloads classes from the new files. Code that runs after the files are replaced must not load a class that the other version doesn't have. `PackageArchiver` stops archiving for the rest of the request once SatisPress has replaced itself.
+
+## Commands
+
+```bash
+composer phpcs                # lint the PHP files changed against the default branch (or $CHANGED_FILES)
+composer phpcs:fix            # fix what PHPCBF can
+composer phpunit:unit         # unit tests
+composer phpunit:integration  # integration tests, with WordPress and MySQL (see tests/phpunit/wp-tests-config.php)
+composer eslint               # lint the changed JavaScript files
+composer refactor             # run Rector ("composer test:refactor" for a dry run)
+```
