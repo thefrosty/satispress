@@ -60,7 +60,11 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       matrix:
+        dependencies: [ "highest" ]
         php-version: [ "8.4", "8.5" ]
+        include:
+          - dependencies: "lowest"
+            php-version: "8.4"
     env:
       WORDPRESS_DB_NAME: wordpress_test
       WORDPRESS_DB_PASS: root
@@ -81,6 +85,13 @@ jobs:
           php-version: ${{ matrix.php-version }}
           token: ${{ secrets.GITHUB_TOKEN }}
           tools: 'composer, phpunit:11'
+
+      # Composer keeps the versions a site already has, as long as composer.json allows them.
+      - name: Install the oldest versions composer.json allows
+        if: matrix.dependencies == 'lowest'
+        run: |
+          jq -r '.require | keys[] | select(contains("/"))' composer.json \
+            | xargs composer update --prefer-lowest --prefer-stable --no-interaction
 
       - name: Create the test database
         run: mysql --host=127.0.0.1 --user=root --password=root --execute='CREATE DATABASE wordpress_test'

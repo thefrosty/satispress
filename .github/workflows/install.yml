@@ -88,6 +88,19 @@ jobs:
         env:
           ZIP: ${{ steps.zip.outputs.file }}
 
+      # Plugins' zips have their own wp-utilities, and PHP uses the first copy of a class that's found. This one has 4.8.2.
+      - name: Add a plugin with an older wp-utilities
+        if: matrix.install == 'zip'
+        run: |
+          gh release download v2.0.1 --repo thefrosty/wp-debug-log-widget --pattern wp-debug-log-widget.zip
+          unzip -q wp-debug-log-widget.zip -d "$WP_DIR/wp-content/plugins/wp-debug-log-widget"
+          cd "$WP_DIR"
+          wp plugin activate wp-debug-log-widget
+          # Load the admin's hook providers too.
+          wp eval 'echo "OK\n";' --exec='define("WP_ADMIN", true);'
+        env:
+          GH_TOKEN: ${{ github.token }}
+
       # Like Packagist: `git archive` leaves out what .gitattributes says, and the package's details come from the
       # repository, with a version.
       - name: Install with Composer
