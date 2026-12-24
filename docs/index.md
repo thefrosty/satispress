@@ -11,6 +11,7 @@ Packages are exposed via a `packages.json` file for inclusion as a Composer repo
 ## Table of Contents
 
 1. [Installation](installation.md)
+1. [Upgrading](upgrading.md)
 1. Managing SatisPress
 	1. [Getting Started](setup.md)
 	1. [Security](security.md)
@@ -19,8 +20,7 @@ Packages are exposed via a `packages.json` file for inclusion as a Composer repo
 1. Workflows
 	1. [Running SatisPress in Production](workflows/production.md)
 	1. [Central Package Server](workflows/central-server.md)
-	1. Continuous Integration
-	1. Commercial Vendors
+	1. [Continuous Integration](workflows/continuous-integration.md)
 1. [MU Plugins](mu-plugins.md)
 1. [Logging](logging.md)
 1. [WP-CLI](cli.md)

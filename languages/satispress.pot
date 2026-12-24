@@ -1,4 +1,4 @@
-# Copyright (C) 2026 Austin
+# Copyright (C) 2026 Austin Passy
 # This file is distributed under the GPL-2.0-or-later.
 msgid ""
 msgstr ""
@@ -8,17 +8,18 @@ msgstr ""
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "MIME-Version: 1.0\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
-"POT-Creation-Date: 2026-12-12T23:07:51+00:00\n"
-"Project-Id-Version: SatisPress 4.0.0\n"
-"Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/satispress\n"
+"POT-Creation-Date: 2026-12-24T05:55:22+00:00\n"
+"Project-Id-Version: SatisPress 5.0.0\n"
+"Report-Msgid-Bugs-To: https://github.com/thefrosty/satispress/issues\n"
 "X-Domain: satispress\n"
 "X-Generator: WP-CLI 3.0.1\n"
 
 #. Plugin Name of the plugin
 #: satispress.php:10
-#: src/Integration/Members.php:44
-#: src/Screen/Settings.php:83
-#: src/Screen/Settings.php:84
+#: src/Integration/Members.php:40
+#: src/Screen/Settings.php:159
+#: src/Screen/Settings.php:160
+#: views/screen-settings.php:27
 msgid "SatisPress"
 msgstr ""
 
@@ -34,7 +35,7 @@ msgstr ""
 
 #. Author of the plugin
 #: satispress.php:14
-msgid "Austin"
+msgid "Austin Passy"
 msgstr ""
 
 #. Author URI of the plugin
@@ -43,351 +44,517 @@ msgid "https://austin.passy.co/"
 msgstr ""
 
 #. translators: %s: documentation URL
-#: src/functions.php:259
+#: satispress.php:63
 #, php-format
-msgid "SatisPress is missing required dependencies. <a href=\"%s\" target=\"_blank\" rel=\"noopener noreferrer\">Learn more.</a>"
+msgid "SatisPress is missing required dependencies. <a href=\"%s\">Learn how to install SatisPress</a>."
 msgstr ""
 
-#: src/Integration/Members.php:63
+#: src/Integration/Members.php:53
 msgid "Download Packages"
 msgstr ""
 
-#: src/Integration/Members.php:71
+#: src/Integration/Members.php:54
 msgid "View Packages"
 msgstr ""
 
-#: src/Integration/Members.php:79
+#: src/Integration/Members.php:55
 msgid "Manage Options"
 msgstr ""
 
-#: src/Provider/HealthCheck.php:64
+#. translators: %s: URL of the permalinks screen
+#: src/Provider/HealthCheck.php:83
+#, php-format
+msgid "SatisPress needs pretty permalinks. <a href=\"%s\">Turn on permalinks</a>."
+msgstr ""
+
+#. translators: %s: error message
+#: src/Provider/HealthCheck.php:116
+#, php-format
+msgid "The authorization header check got an unexpected error. %s"
+msgstr ""
+
+#: src/Provider/HealthCheck.php:124
+msgid "The authorization header check failed, because the response isn’t valid."
+msgstr ""
+
+#. translators: %s: URL of the documentation
+#: src/Provider/HealthCheck.php:146
+#, php-format
+msgid "The authorization header check failed, because the header is missing. <a href=\"%s\">Learn how to fix this</a>."
+msgstr ""
+
+#: src/Provider/HealthCheck.php:158
+msgid "The authorization header check failed, because the username is missing."
+msgstr ""
+
+#: src/Provider/HealthCheck.php:165
+msgid "The authorization header check failed, because the password isn’t what was sent."
+msgstr ""
+
+#: src/Provider/HealthCheck.php:190
 msgid "Health Check"
 msgstr ""
 
-#. translators: %s: permalink screen URL
-#: src/Provider/HealthCheck.php:104
-#, php-format
-msgid "SatisPress requires pretty permalinks to be enabled. <a href=\"%s\">Enable permalinks</a>."
+#: src/Provider/UpdateChecker.php:92
+msgid "Updates are managed with Composer."
 msgstr ""
 
-#: src/REST/ApiKeysController.php:122
-#: src/REST/ApiKeysController.php:412
-msgid "The ID for the user associated with the API Key."
-msgstr ""
-
-#: src/REST/ApiKeysController.php:145
-msgid "Sorry, you are not allowed to view API keys."
-msgstr ""
-
-#: src/REST/ApiKeysController.php:158
-msgid "Sorry, you are not allowed to view API keys for this user."
-msgstr ""
-
-#: src/REST/ApiKeysController.php:198
-msgid "Sorry, you are not allowed to create API keys."
-msgstr ""
-
-#: src/REST/ApiKeysController.php:211
-msgid "Sorry, you are not allowed to create API keys for this user."
-msgstr ""
-
-#: src/REST/ApiKeysController.php:262
-msgid "Sorry, you are not allowed to delete API keys."
-msgstr ""
-
-#: src/REST/ApiKeysController.php:272
-msgid "Invalid API Key token."
-msgstr ""
-
-#: src/REST/ApiKeysController.php:280
-msgid "Sorry, you are not allowed to delete API Keys for this user."
-msgstr ""
-
-#: src/REST/ApiKeysController.php:325
-msgid "The ID for the user associated with the API Keys."
-msgstr ""
-
-#: src/REST/ApiKeysController.php:362
-msgid "Invalid user ID."
-msgstr ""
-
-#: src/REST/ApiKeysController.php:384
-msgid "The date the API key was created."
-msgstr ""
-
-#: src/REST/ApiKeysController.php:390
-msgid "The date the API key was last used."
-msgstr ""
-
-#: src/REST/ApiKeysController.php:396
-msgid "A descriptive name for the API key."
-msgstr ""
-
-#: src/REST/ApiKeysController.php:405
-msgid "The API Key token."
-msgstr ""
-
-#: src/REST/ApiKeysController.php:418
-msgid "The username for the user associated with the API key."
-msgstr ""
-
-#: src/REST/InstalledPackagesController.php:96
-msgid "Sorry, you are not allowed to view installed packages."
-msgstr ""
-
-#: src/REST/InstalledPackagesController.php:175
-#: src/REST/PackagesController.php:461
+#: src/REST/AbstractPackagesController.php:138
 msgid "The name of the package author."
 msgstr ""
 
-#: src/REST/InstalledPackagesController.php:181
-#: src/REST/PackagesController.php:467
+#: src/REST/AbstractPackagesController.php:144
 msgid "The package author URL."
 msgstr ""
 
-#: src/REST/InstalledPackagesController.php:188
-#: src/REST/PackagesController.php:495
+#: src/REST/AbstractPackagesController.php:151
 msgid "The package description."
 msgstr ""
 
-#: src/REST/InstalledPackagesController.php:194
-#: src/REST/PackagesController.php:501
+#: src/REST/AbstractPackagesController.php:157
 msgid "The package URL."
 msgstr ""
 
-#: src/REST/InstalledPackagesController.php:201
-#: src/REST/PackagesController.php:508
+#: src/REST/AbstractPackagesController.php:164
 msgid "The name of the package."
 msgstr ""
 
-#: src/REST/InstalledPackagesController.php:207
-#: src/REST/PackagesController.php:140
-#: src/REST/PackagesController.php:537
+#: src/REST/AbstractPackagesController.php:170
+#: src/REST/PackagesController.php:93
 msgid "The package slug."
 msgstr ""
 
-#: src/REST/InstalledPackagesController.php:213
-#: src/REST/PackagesController.php:145
-#: src/REST/PackagesController.php:544
+#: src/REST/AbstractPackagesController.php:177
+#: src/REST/PackagesController.php:98
 msgid "Type of package."
 msgstr ""
 
-#: src/REST/PackagesController.php:169
+#: src/REST/ApiKeysController.php:90
+#: src/REST/ApiKeysController.php:279
+msgid "The API key ID."
+msgstr ""
+
+#: src/REST/ApiKeysController.php:96
+#: src/REST/ApiKeysController.php:312
+msgid "The ID of the user the API key belongs to."
+msgstr ""
+
+#: src/REST/ApiKeysController.php:116
+msgid "Sorry, you are not allowed to view API keys for this user."
+msgstr ""
+
+#: src/REST/ApiKeysController.php:151
+msgid "Sorry, you are not allowed to create API keys for this user."
+msgstr ""
+
+#: src/REST/ApiKeysController.php:168
+msgid "Give the API key a name."
+msgstr ""
+
+#: src/REST/ApiKeysController.php:198
+msgid "Sorry, you are not allowed to delete API keys for this user."
+msgstr ""
+
+#: src/REST/ApiKeysController.php:215
+msgid "Invalid API key ID."
+msgstr ""
+
+#: src/REST/ApiKeysController.php:253
+msgid "The ID of the user the API keys belong to."
+msgstr ""
+
+#: src/REST/ApiKeysController.php:273
+msgid "The date the API key was created."
+msgstr ""
+
+#: src/REST/ApiKeysController.php:285
+msgid "The last four characters of the API key."
+msgstr ""
+
+#: src/REST/ApiKeysController.php:291
+msgid "The date the API key was last used."
+msgstr ""
+
+#: src/REST/ApiKeysController.php:297
+msgid "A name that describes what uses the API key."
+msgstr ""
+
+#: src/REST/ApiKeysController.php:306
+msgid "The API key. Only the response that creates it has this."
+msgstr ""
+
+#: src/REST/ApiKeysController.php:318
+msgid "The username of the user the API key belongs to."
+msgstr ""
+
+#: src/REST/ApiKeysController.php:348
+msgid "Invalid user ID."
+msgstr ""
+
+#: src/REST/InstalledPackagesController.php:65
+msgid "Sorry, you are not allowed to view installed packages."
+msgstr ""
+
+#: src/REST/PackagesController.php:118
 msgid "Sorry, you are not allowed to view packages."
 msgstr ""
 
-#: src/REST/PackagesController.php:212
+#: src/REST/PackagesController.php:147
 msgid "Sorry, you are not allowed to add packages to the repository."
 msgstr ""
 
-#: src/REST/PackagesController.php:221
-#: src/REST/PackagesController.php:289
-msgid "Invalid package."
-msgstr ""
-
-#: src/REST/PackagesController.php:280
+#: src/REST/PackagesController.php:191
 msgid "Sorry, you are not allowed to delete this package."
 msgstr ""
 
-#: src/REST/PackagesController.php:347
+#: src/REST/PackagesController.php:225
 msgid "Limit results to packages of one or more types."
 msgstr ""
 
-#: src/REST/PackagesController.php:474
+#: src/REST/PackagesController.php:258
 msgid "Package data formatted for Composer."
 msgstr ""
 
-#: src/REST/PackagesController.php:480
+#: src/REST/PackagesController.php:264
 msgid "Composer package name."
 msgstr ""
 
-#: src/REST/PackagesController.php:486
+#: src/REST/PackagesController.php:270
 msgid "Composer package type."
 msgstr ""
 
-#: src/REST/PackagesController.php:514
+#: src/REST/PackagesController.php:278
+msgid "The plugin file without its extension, or the theme slug."
+msgstr ""
+
+#: src/REST/PackagesController.php:284
 msgid "A list of package releases."
 msgstr ""
 
-#: src/REST/PackagesController.php:523
+#: src/REST/PackagesController.php:293
 msgid "A URL to download the release."
 msgstr ""
 
-#: src/REST/PackagesController.php:529
+#: src/REST/PackagesController.php:299
 msgid "The release version."
 msgstr ""
 
-#: src/Screen/EditUser.php:109
+#: src/REST/PackagesController.php:354
+msgid "Invalid package."
+msgstr ""
+
+#: src/Screen/EditUser.php:73
 msgid "SatisPress API Keys"
 msgstr ""
 
-#: src/Screen/Settings.php:154
-msgid "Settings for SatisPress"
-msgstr ""
-
-#: src/Screen/Settings.php:155
-#: src/Screen/Settings.php:242
-msgid "Settings"
-msgstr ""
-
-#: src/Screen/Settings.php:179
-msgid "General"
-msgstr ""
-
-#: src/Screen/Settings.php:193
-msgid "Vendor"
-msgstr ""
-
-#: src/Screen/Settings.php:229
+#: src/Screen/Settings.php:122
 msgid "Repository"
 msgstr ""
 
-#: src/Screen/Settings.php:233
+#: src/Screen/Settings.php:123
 msgid "Access"
 msgstr ""
 
-#: src/Screen/Settings.php:238
+#: src/Screen/Settings.php:124
 msgid "Composer"
 msgstr ""
 
-#: views/tabs/access.php:16
-msgid "API keys are used to access your SatisPress repository and download packages. Your personal API keys appear below or you can create keys for other users by editing their accounts."
+#: src/Screen/Settings.php:125
+#: src/Screen/Settings.php:229
+msgid "Settings"
+msgstr ""
+
+#: src/Screen/Settings.php:228
+msgid "Settings for SatisPress"
+msgstr ""
+
+#: src/Screen/Settings.php:245
+msgid "General"
+msgstr ""
+
+#: src/Screen/Settings.php:249
+msgid "Vendor"
+msgstr ""
+
+#. translators: 1: default vendor, 2: example of a package name
+#: views/fields/vendor.php:31
+#, php-format
+msgid "The first part of the packages’ names, such as %2$s. The default is %1$s."
+msgstr ""
+
+#: views/tabs/access.php:13
+msgid "API keys give Composer access to your SatisPress repository. A key has the same access as the user it belongs to."
 msgstr ""
 
 #. translators: %s: <code>satispress</code>
-#: views/tabs/access.php:22
+#: views/tabs/access.php:24
 #, php-format
-msgid "The password for all API keys is %s."
+msgid "Use the API key as the username, and %s as the password."
 msgstr ""
 
-#: views/tabs/access.php:29
-msgid "Read more about securing your SatisPress repository."
+#: views/tabs/access.php:34
+msgid "Read more about securing your SatisPress repository"
 msgstr ""
 
-#: views/tabs/composer.php:17
+#: views/tabs/composer.php:23
 msgid "Your SatisPress repository is available at:"
 msgstr ""
 
-#. translators: 1: <code>repositories</code>, 2: <code>composer.json</code>
-#: views/tabs/composer.php:26
-#, php-format
-msgid "Add it to the %1$s list in your %2$s:"
+#: views/tabs/composer.php:29
+msgid "Add it to a project with this command:"
 msgstr ""
 
-#. translators: 1: <code>config</code>
-#: views/tabs/composer.php:47
+#: views/tabs/composer.php:45
+#: assets/js/components/release.js:15
+msgid "Copy the command"
+msgstr ""
+
+#: views/tabs/composer.php:48
+#: views/tabs/composer.php:78
+#: assets/js/components/copy-field.js:30
+msgid "Copy"
+msgstr ""
+
+#. translators: 1: <code>repositories</code>, 2: <code>composer.json</code>
+#: views/tabs/composer.php:56
 #, php-format
-msgid "Or run the %1$s command:"
+msgid "Or add it to %1$s in your %2$s:"
+msgstr ""
+
+#: views/tabs/composer.php:75
+msgid "Copy the JSON"
+msgstr ""
+
+#: views/tabs/composer.php:84
+msgid "Read more about using SatisPress with Composer"
+msgstr ""
+
+#. translators: %s: API key name
+#: assets/js/access.js:56
+#, js-format
+msgid "Revoked the API key \"%s\"."
+msgstr ""
+
+#: assets/js/components/access-table.js:15
+msgid "Ends in"
 msgstr ""
 
 #: assets/js/components/access-table.js:19
-msgid "Add an API Key to access the SatisPress repository."
+msgid "Never"
 msgstr ""
 
-#: assets/js/components/access-table.js:37
-#: assets/js/components/api-key-form.js:57
-#: assets/js/components/package-table.js:31
+#. translators: %s: API key name
+#: assets/js/components/access-table.js:27
+#, js-format
+msgid "Revoke \"%s\""
+msgstr ""
+
+#: assets/js/components/access-table.js:31
+#: assets/js/components/access-table.js:70
+msgid "Revoke"
+msgstr ""
+
+#: assets/js/components/access-table.js:42
+msgid "There are no API keys for this user yet."
+msgstr ""
+
+#: assets/js/components/access-table.js:49
+msgid "API keys"
+msgstr ""
+
+#: assets/js/components/access-table.js:52
+#: assets/js/components/api-key-form.js:73
+#: assets/js/components/package.js:66
 msgid "Name"
 msgstr ""
 
-#: assets/js/components/access-table.js:38
-#: assets/js/components/api-key-form.js:68
+#: assets/js/components/access-table.js:53
+#: assets/js/components/api-key-form.js:24
 msgid "User"
 msgstr ""
 
-#: assets/js/components/access-table.js:39
-msgid "API Key"
+#: assets/js/components/access-table.js:54
+msgid "API key"
 msgstr ""
 
-#: assets/js/components/access-table.js:40
-msgid "Last Used"
+#: assets/js/components/access-table.js:55
+msgid "Last used"
 msgstr ""
 
-#: assets/js/components/access-table.js:41
+#: assets/js/components/access-table.js:56
 msgid "Created"
 msgstr ""
 
-#: assets/js/components/access-table.js:91
-msgid "Toggle dropdown"
+#: assets/js/components/access-table.js:57
+msgid "Actions"
 msgstr ""
 
-#: assets/js/components/api-key-form.js:41
-msgid "Loading..."
+#: assets/js/components/access-table.js:69
+msgid "Revoke the API key"
 msgstr ""
 
-#: assets/js/components/api-key-form.js:55
-msgid "API Key Name"
+#. translators: %s: API key name
+#: assets/js/components/access-table.js:79
+#, js-format
+msgid "Revoke \"%s\"? Anything that uses this API key loses access right away."
 msgstr ""
 
-#: assets/js/components/api-key-form.js:85
-msgid "Create API Key"
+#: assets/js/components/api-key-form.js:20
+msgid "Loading…"
 msgstr ""
 
-#: assets/js/components/package-selector.js:39
+#: assets/js/components/api-key-form.js:67
+msgid "Create an API key"
+msgstr ""
+
+#: assets/js/components/api-key-form.js:74
+msgid "Describe what uses it, such as a project or a server."
+msgstr ""
+
+#: assets/js/components/api-key-form.js:91
+msgid "Create API key"
+msgstr ""
+
+#: assets/js/components/copy-field.js:14
+#: assets/js/settings.js:91
+msgid "Copied."
+msgstr ""
+
+#: assets/js/components/new-api-key.js:17
+msgid "New API key"
+msgstr ""
+
+#. translators: %s: API key name
+#: assets/js/components/new-api-key.js:22
+#, js-format
+msgid "API key for \"%s\""
+msgstr ""
+
+#: assets/js/components/new-api-key.js:24
+msgid "Copy it now. For your security, you can’t see it again."
+msgstr ""
+
+#: assets/js/components/new-api-key.js:25
+msgid "Copy the API key"
+msgstr ""
+
+#: assets/js/components/new-api-key.js:28
+msgid "Done"
+msgstr ""
+
+#: assets/js/components/package-manager.js:11
+msgid "Search plugins"
+msgstr ""
+
+#: assets/js/components/package-manager.js:12
 msgid "Plugins"
 msgstr ""
 
-#: assets/js/components/package-selector.js:44
+#: assets/js/components/package-manager.js:15
+msgid "Search themes"
+msgstr ""
+
+#: assets/js/components/package-manager.js:16
 msgid "Themes"
 msgstr ""
 
-#: assets/js/components/package-selector.js:78
-#: assets/js/components/package-selector.js:80
-msgid "Search"
+#. translators: %s: plugin or theme name
+#: assets/js/components/package-manager.js:52
+#, js-format
+msgid "Removed %s."
 msgstr ""
 
-#: assets/js/components/package-selector.js:92
-#: assets/js/repository.js:44
-msgid "Manage Packages"
+#. translators: %s: plugin or theme name
+#: assets/js/components/package-manager.js:54
+#, js-format
+msgid "Added %s."
 msgstr ""
 
-#: assets/js/components/package-selector.js:94
-msgid "Close package inserter"
+#. translators: %d: number of plugins or themes
+#: assets/js/components/package-manager.js:89
+#, js-format
+msgid "%d result."
+msgid_plural "%d results."
+msgstr[0] ""
+msgstr[1] ""
+
+#: assets/js/components/package-manager.js:94
+msgid "No results."
 msgstr ""
 
-#: assets/js/components/package-table.js:35
-msgid "Homepage"
-msgstr ""
-
-#: assets/js/components/package-table.js:39
-msgid "Authors"
-msgstr ""
-
-#: assets/js/components/package-table.js:43
-msgid "Releases"
-msgstr ""
-
-#: assets/js/components/package-table.js:49
-msgid "Package Type"
+#: assets/js/components/package-manager.js:131
+#: assets/js/repository.js:33
+msgid "Manage packages"
 msgstr ""
 
 #. translators: %s: version number
-#: assets/js/components/release-actions.js:21
+#: assets/js/components/package.js:40
+#, js-format
+msgid "Version %s"
+msgstr ""
+
+#: assets/js/components/package.js:68
+msgid "Homepage"
+msgstr ""
+
+#: assets/js/components/package.js:73
+msgid "Author"
+msgstr ""
+
+#: assets/js/components/package.js:77
+msgid "Package type"
+msgstr ""
+
+#: assets/js/components/package.js:78
+msgid "Releases"
+msgstr ""
+
+#: assets/js/components/package.js:81
+msgid "There are no releases yet."
+msgstr ""
+
+#: assets/js/components/release.js:14
+msgid "Command"
+msgstr ""
+
+#. translators: %s: composer.json
+#: assets/js/components/release.js:21
+#, js-format
+msgid "Line in %s"
+msgstr ""
+
+#. translators: %s: composer.json
+#: assets/js/components/release.js:25
+#, js-format
+msgid "Copy the line for %s"
+msgstr ""
+
+#: assets/js/components/release.js:30
+msgid "Download URL"
+msgstr ""
+
+#: assets/js/components/release.js:31
+msgid "Copy the download URL"
+msgstr ""
+
+#. translators: %s: version number
+#: assets/js/components/release.js:37
 #, js-format
 msgid "Download %s"
 msgstr ""
 
-#: assets/js/components/release-actions.js:24
-msgid "Copy and paste into <code>composer.json</code>"
+#: assets/js/repository.js:17
+msgid "No packages yet"
 msgstr ""
 
-#: assets/js/components/release-actions.js:34
-msgid "Download URL"
+#: assets/js/repository.js:18
+msgid "Choose the plugins and themes that you want to install with Composer."
 msgstr ""
 
-#: assets/js/components/release-actions.js:49
-msgid "Require"
+#: assets/js/repository.js:22
+msgid "Add packages"
 msgstr ""
 
-#: assets/js/components/release-actions.js:67
-msgid "CLI Command"
-msgstr ""
-
-#: assets/js/components/repository.js:10
-#: assets/js/components/repository.js:17
-msgid "Add Packages"
-msgstr ""
-
-#: assets/js/components/repository.js:11
-msgid "Get started by adding plugins and themes to your local repository. Packages in your repositority will be available for you to install with Composer."
+#: assets/js/utils/index.js:12
+msgid "Something went wrong. Try again."
 msgstr ""

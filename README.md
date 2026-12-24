@@ -12,7 +12,7 @@
 
 Facilitate modern best practices for managing WordPress websites by automating Composer support for private plugins and themes.
 
-> **About this fork:** `thefrosty/satispress` is a maintained fork of [cedaro/satispress](https://github.com/cedaro/satispress). Version 4.0 serves Composer 2 repository metadata, requires PHP 8.4, and is published as `thefrosty/satispress`. See the [changelog](CHANGELOG.md) for what changed and how to upgrade.
+> SatisPress was created by [Cedaro](https://github.com/cedaro/satispress), and has been developed further here since version 4. Coming from an earlier version? Read the [upgrade guide](docs/upgrading.md).
 
 ## What is Composer?
 
@@ -24,7 +24,7 @@ For WordPress sites, dependencies are usually plugins and themes, and even WordP
 
 Composer connects to repositories &mdash; directories that tell it where to find dependencies (packages) and how they should be handled.
 
-[Packagist](https://packagist.org/) is the main Composer repository for PHP packages and [WordPress Packagist](https://wpackagist.org/) provides access to plugins and themes hosted in the directories on WordPress.org.
+[Packagist](https://packagist.org/) is the main Composer repository for PHP packages and [WP Packages](https://wp-packages.org/) provides access to plugins and themes hosted in the directories on WordPress.org.
 
 ## What's the problem?
 
@@ -69,15 +69,15 @@ Oftentimes vendors only provide access to the latest release, so you're stuck if
 
 ## Installation
 
-Download `satispress.zip` from the [latest release](https://github.com/thefrosty/satispress/releases/latest) and upload it on the _Plugins &rarr; Add New_ screen. Release zip installs receive updates from this repository's GitHub releases on the _Plugins_ screen.
-
-Or install it with Composer:
+Install it with Composer:
 
 ```bash
-composer require thefrosty/satispress:^4.0
+composer require thefrosty/satispress:^5.0
 ```
 
-See the [installation guide](docs/installation.md) for details, including switching from `cedaro/satispress`.
+Or download `satispress.zip` from the [latest release](https://github.com/thefrosty/satispress/releases/latest) and upload it on the _Plugins &rarr; Add New_ screen. Updates from GitHub then show up on the _Plugins_ screen.
+
+See the [installation guide](docs/installation.md) for details.
 
 ## Using the repository
 
@@ -102,6 +102,12 @@ composer require satispress/plugin-slug
 
 Composer reads `packages.json` and fetches each package's metadata from `/satispress/p2/{vendor}/{package}.json` as needed. See [Composer](docs/composer.md) for authentication and more.
 
+## Extending
+
+Other plugins can serve their own packages, limit who can access them, add ways to authenticate, and store archives somewhere else. See [Extending SatisPress](docs/extending.md).
+
+[SatisPress EDD Licensing](https://github.com/thefrosty/satispress-edd-licensing) uses this to sell Easy Digital Downloads products as Composer packages, with license keys for access.
+
 ## Documentation
 
 For installation notes, information about usage, security, and more, see the [documentation](docs/index.md).
@@ -114,10 +120,11 @@ Bug reports and pull requests are welcome on [GitHub](https://github.com/thefros
 composer install
 composer phpunit  # Tests (requires MySQL; see tests/wp-tests-config.php)
 composer phpcs    # Coding standards, on the PHP files changed against the default branch
+composer eslint   # JavaScript standard style, on the changed files
 ```
 
 ## Credits
 
 Created by [Brady Vercher](https://www.cedaro.com/) and supported by [Gary Jones](https://gamajo.com).
 
-This fork is maintained by [Austin Passy](https://austin.passy.co/).
+Maintained by [Austin Passy](https://austin.passy.co/).

@@ -48,16 +48,12 @@ function PackageCheckbox ({ isChecked, item, onError }) {
 
     try {
       await (isChecked ? removePackage(item) : addPackage(item))
-      a11y.speak(
-        sprintf(
-          isChecked
-            /* translators: %s: plugin or theme name */
-            ? __('Removed %s.', 'satispress')
-            /* translators: %s: plugin or theme name */
-            : __('Added %s.', 'satispress'),
-          item.name
-        )
-      )
+      /* translators: %s: plugin or theme name */
+      const removed = __('Removed %s.', 'satispress')
+      /* translators: %s: plugin or theme name */
+      const added = __('Added %s.', 'satispress')
+
+      a11y.speak(sprintf(isChecked ? removed : added, item.name))
     } catch (error) {
       onError(error)
     }

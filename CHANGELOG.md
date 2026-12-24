@@ -2,6 +2,42 @@
 
 ## [Unreleased]
 
+## [5.0.0] - Unreleased
+
+SatisPress is now built on [thefrosty/wp-utilities](https://github.com/thefrosty/wp-utilities) and PHP-DI instead of Cedaro's packages. Composer URLs, API keys, settings and archives stay the same. Read the [upgrade guide](docs/upgrading.md) before you update, especially if you have custom code.
+
+### Added
+
+* Other plugins can serve their own packages with the `satispress_repositories` filter, and store archives somewhere else with the `satispress_storage` filter. `ReleaseManager::archiveFile()` archives a release from a file on the same server. See [Extending SatisPress](docs/extending.md).
+* `wp satispress warm` archives and hashes releases ahead of time, and `wp satispress status` lists the managed packages. See [WP-CLI](docs/cli.md).
+* The Plugins screen says that updates are managed with Composer for Composer installs, and WordPress doesn't update them automatically.
+* API keys have to be confirmed before they're revoked.
+
+### Changed
+
+* **Breaking:** API keys are stored as hashes, and only shown once. Existing keys keep working. See [#50](https://github.com/thefrosty/satispress/issues/50).
+* **Breaking:** The API keys REST endpoint identifies keys by `id` instead of `token`.
+* **Breaking:** The namespace is `TheFrosty\SatisPress`, methods are in camelCase, and `src/functions.php` is gone.
+* **Breaking:** Other plugins get a PHP-DI container in the `satispress_compose` action, instead of Pimple.
+* The settings screen meets WCAG 2.2 AA, and works on phones.
+* Metadata requests need 2 database queries for checksums, regardless of the number of releases. It was one for each release.
+* The settings screen only checks once a day whether the server passes the authorization header on, instead of every time it's opened.
+* The release zip has a `satispress` directory, so WP-CLI installs it in the right place.
+
+### Fixed
+
+* Checksums are updated when an archive changes outside SatisPress, such as by a backup or a deployment. See [#63](https://github.com/thefrosty/satispress/issues/63).
+* A plugin that was updated could be archived under its old version.
+* An API key could come back if a request used it while it was being revoked. Keys are also case-sensitive now.
+* Errors are shown when a package can't be added or removed, and adding several packages quickly no longer loses some of them.
+* Plugins and themes with a dot in their directory name can be added.
+* Unexpected errors are logged, instead of only becoming a 500 response.
+* Author URLs in the metadata aren't HTML-escaped.
+
+## [4.2.1] - 2026-12-24
+
+* Fixed SatisPress archiving other plugins after it replaced its own files in a bulk update. The request was still running the old version, but loading classes from the new one. When the versions differ enough, as with the upcoming 5.0, that's a fatal error in the middle of the update. Install this version before updating to 5.0.
+
 ## [4.2.0] - 2026-12-23
 
 * `packages.json` and the `p2/` metadata now only include packages the user can view (`satispress_view_package`, checked per package). A package the user can't view is reported as not found. Integrations can use this to limit a user to some packages.
@@ -196,7 +232,9 @@ Major changes include:
 * [Capabilities](docs/security.md#capabilities) were added for viewing and downloading packages, as well as managing SatisPress options. Only administrators have access by default.
 * The storage layer was abstracted to make it swappable.
 
-[Unreleased]: https://github.com/thefrosty/satispress/compare/4.2.0...HEAD
+[Unreleased]: https://github.com/thefrosty/satispress/compare/5.0.0...HEAD
+[5.0.0]: https://github.com/thefrosty/satispress/compare/4.2.1...5.0.0
+[4.2.1]: https://github.com/thefrosty/satispress/compare/4.2.0...4.2.1
 [4.2.0]: https://github.com/thefrosty/satispress/compare/4.1.0...4.2.0
 [4.1.0]: https://github.com/thefrosty/satispress/compare/4.0.1...4.1.0
 [4.0.1]: https://github.com/thefrosty/satispress/compare/4.0.0...4.0.1
