@@ -16,6 +16,7 @@ use SatisPress\Exception\HttpException;
 use SatisPress\HTTP\Request;
 use SatisPress\HTTP\Response;
 use SatisPress\HTTP\ResponseBody\JsonBody;
+use SatisPress\Package;
 use SatisPress\Repository\PackageRepository;
 use SatisPress\Transformer\PackageRepositoryTransformer;
 use WP_Http as HTTP;
@@ -70,8 +71,14 @@ class Composer implements Route {
 			throw HttpException::forForbiddenResource();
 		}
 
+		// Only list the packages this user may view, so integrations can
+		// limit a user to some packages with the view_package capability.
+		$repository = $this->repository->with_filter(
+			fn( Package $package ): bool => current_user_can( Capabilities::VIEW_PACKAGE, $package )
+		);
+
 		return new Response(
-			new JsonBody( $this->transformer->transform( $this->repository ) ),
+			new JsonBody( $this->transformer->transform( $repository ) ),
 			HTTP::OK,
 			[ 'Content-Type' => 'application/json; charset=' . get_option( 'blog_charset' ) ]
 		);
