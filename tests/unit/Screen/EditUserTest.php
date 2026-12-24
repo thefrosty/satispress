@@ -25,7 +25,7 @@ class EditUserTest extends TestCase
         Capabilities::register();
     }
 
-    public function testShowsApiKeysToUsersWithAccess(): void
+    public function testShowsApiKeysToUsersWhoCanManageThem(): void
     {
         $this->assertStringContainsString('satispress-api-key-manager', $this->renderProfile('administrator'));
     }
@@ -36,13 +36,30 @@ class EditUserTest extends TestCase
     }
 
     /**
+     * The REST API doesn't let them manage API keys, so the section wouldn't work.
+     */
+    public function testHidesApiKeysFromUsersWhoCannotManageThem(): void
+    {
+        $this->assertStringNotContainsString(
+            'satispress-api-key-manager',
+            $this->renderProfile('subscriber', Capabilities::DOWNLOAD_PACKAGES)
+        );
+    }
+
+    /**
      * Render the profile screen's sections for a user.
      * @param string $role Role of the user.
+     * @param string|null $capability Optional capability to add to the user.
      * @return string
      */
-    private function renderProfile(string $role): string
+    private function renderProfile(string $role, ?string $capability = null): string
     {
         $user = self::factory()->user->create_and_get(['role' => $role]);
+
+        if ($capability !== null) {
+            $user->add_cap($capability);
+        }
+
         wp_set_current_user($user->ID);
 
         $screen = self::getContainer()->get(EditUser::class);

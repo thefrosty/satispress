@@ -1,11 +1,4 @@
 <?php
-/**
- * Plugin deactivation routines.
- *
- * @package TheFrosty\SatisPress
- * @license GPL-2.0-or-later
- * @since 0.3.0
- */
 
 declare(strict_types=1);
 
@@ -17,34 +10,26 @@ use function delete_transient;
 use function register_deactivation_hook;
 
 /**
- * Class to deactivate the plugin.
- *
- * @since 0.3.0
+ * Cleans up when SatisPress is deactivated.
+ * @package TheFrosty\SatisPress\Provider
  */
 class Deactivation extends AbstractHookProvider
 {
     /**
-     * Register hooks.
-     *
-     * @since 0.3.0
+     * Add class hooks.
      */
     public function addHooks(): void
     {
-        register_deactivation_hook($this->getPlugin()->getFile(), [$this, 'deactivate']);
+        register_deactivation_hook($this->getPlugin()->getFile(), $this->deactivate(...));
     }
 
     /**
-     * Deactivation routine.
-     *
-     * Deleting the rewrite rules option should force WordPress to regenerate
-     * them next time they're needed.
-     *
-     * @since 0.3.0
+     * Delete the rewrite rules, so WordPress generates them again without SatisPress' rules.
      */
     public function deactivate(): void
     {
         delete_option('rewrite_rules');
-        delete_option('satispress_flush_rewrite_rules');
+        delete_option(RewriteRules::FLUSH_OPTION_NAME);
         delete_transient(RewriteRules::MISSING_RULES_TRANSIENT);
     }
 }

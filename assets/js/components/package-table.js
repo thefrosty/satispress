@@ -1,5 +1,5 @@
-import { html, i18n } from '../utils/index.js';
-import Releases from './releases.js';
+import { html, i18n } from '@satispress/utils';
+import Releases from '@satispress/components/releases';
 
 const { __ } = i18n;
 

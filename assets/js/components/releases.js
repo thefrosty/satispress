@@ -1,5 +1,5 @@
-import { components, element, html } from '../utils/index.js';
-import ReleaseActions from './release-actions.js';
+import { components, element, html } from '@satispress/utils';
+import ReleaseActions from '@satispress/components/release-actions';
 
 const { Button } = components;
 const { Fragment, useState } = element;

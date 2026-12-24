@@ -59,7 +59,6 @@ final class Bootstrap
      * Hook providers for admin requests.
      */
     private const array ADMIN_PROVIDERS = [
-        Upgrade::class,
         AddPluginIcons::class,
         AdminAssets::class,
         EditUser::class,
@@ -90,6 +89,7 @@ final class Bootstrap
     private const array PROVIDERS = [
         I18n::class,
         CapabilitiesProvider::class,
+        Upgrade::class,
         RewriteRules::class,
         CustomVendor::class,
         HealthCheck::class,

@@ -1,4 +1,4 @@
-import { apiFetch, data } from '../utils/index.js';
+import { apiFetch, data } from '@satispress/utils';
 
 const { createReduxStore, register } = data;
 

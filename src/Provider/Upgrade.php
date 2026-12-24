@@ -1,53 +1,40 @@
 <?php
-/**
- * Upgrade routines.
- *
- * @package TheFrosty\SatisPress
- * @license GPL-2.0-or-later
- * @since 0.3.0
- */
 
 declare(strict_types=1);
 
 namespace TheFrosty\SatisPress\Provider;
 
 use Psr\Log\LoggerInterface;
+use TheFrosty\SatisPress\Authentication\ApiKey\ApiKeyRepository;
+use TheFrosty\SatisPress\Authentication\ApiKey\Repository;
 use TheFrosty\SatisPress\Capabilities;
 use TheFrosty\SatisPress\Exception\SatispressException;
 use TheFrosty\SatisPress\Htaccess;
 use TheFrosty\SatisPress\ReleaseManager;
 use TheFrosty\SatisPress\Repository\PackageRepository;
 use TheFrosty\SatisPress\Storage\Local;
-use TheFrosty\SatisPress\Storage\Storage;
 use TheFrosty\WpUtilities\Plugin\AbstractHookProvider;
-use function basename;
 use function dirname;
 use function file_exists;
 use function file_put_contents;
 use function get_option;
-use function rename;
-use function strtok;
 use function trailingslashit;
 use function update_option;
 use function version_compare;
 use function wp_mkdir_p;
-use function wp_upload_dir;
 use const TheFrosty\SatisPress\VERSION;
 
 /**
- * Class for upgrade routines.
+ * Sets SatisPress up after it's installed or updated.
  *
- * @since 0.3.0
+ * It runs on the first request after that, because updates through WP-CLI, Composer or a deployment don't need anyone
+ * to open the dashboard.
+ * @package TheFrosty\SatisPress\Provider
  */
 class Upgrade extends AbstractHookProvider
 {
     /**
-     * Version option name.
-     */
-    final public const string VERSION_OPTION_NAME = 'satispress_version';
-
-    /**
-     * Rules that deny direct access to the storage directory on Apache 2.2 and 2.4.
+     * Rules that keep Apache 2.2 and 2.4 from serving the archives.
      */
     final public const array HTACCESS_RULES = [
         '<IfModule mod_authz_core.c>',
@@ -60,114 +47,78 @@ class Upgrade extends AbstractHookProvider
     ];
 
     /**
-     * Contents of the index files that prevent directory listings.
+     * Contents of the files that keep servers from listing the archives.
      */
     final public const string INDEX_FILE_CONTENTS = "<?php\n// Silence is golden.\n";
 
     /**
-     * Htaccess handler.
-     *
-     * @var Htaccess
+     * Option with the version SatisPress was last set up for.
      */
-    protected Htaccess $htaccess;
+    final public const string VERSION_OPTION_NAME = 'satispress_version';
 
     /**
-     * Logger.
-     *
-     * @var LoggerInterface
+     * Value of the option before SatisPress is set up.
      */
-    protected LoggerInterface $logger;
+    private const string VERSION_NONE = '0';
 
     /**
-     * Release manager.
-     *
-     * @var ReleaseManager
-     */
-    protected ReleaseManager $release_manager;
-
-    /**
-     * Package repository.
-     *
-     * @var PackageRepository
-     */
-    protected PackageRepository $repository;
-
-    /**
-     * Storage service.
-     *
-     * @var Storage
-     */
-    protected Storage $storage;
-
-    /**
-     * Constructor.
-     *
-     * @since 0.3.0
-     *
-     * @param PackageRepository $repository Package repository.
+     * Upgrade constructor.
+     * @param PackageRepository $repository Managed packages.
      * @param ReleaseManager $release_manager Release manager.
-     * @param Storage $storage Storage service.
-     * @param Htaccess $htaccess Htaccess handler.
+     * @param Local $storage Directory with the archives.
+     * @param Htaccess $htaccess Manages the `.htaccess` file.
+     * @param ApiKeyRepository $api_keys API key repository.
      * @param LoggerInterface $logger Logger.
      */
     public function __construct(
-        PackageRepository $repository,
-        ReleaseManager $release_manager,
-        Storage $storage,
-        Htaccess $htaccess,
-        LoggerInterface $logger
+        private readonly PackageRepository $repository,
+        private readonly ReleaseManager $release_manager,
+        private readonly Local $storage,
+        private readonly Htaccess $htaccess,
+        private readonly ApiKeyRepository $api_keys,
+        private readonly LoggerInterface $logger
     ) {
-        $this->htaccess = $htaccess;
-        $this->repository = $repository;
-        $this->release_manager = $release_manager;
-        $this->storage = $storage;
-        $this->logger = $logger;
     }
 
     /**
-     * Register hooks.
-     *
-     * @since 0.3.0
+     * Add class hooks.
      */
     public function addHooks(): void
     {
-        $this->addAction('admin_init', [$this, 'maybeUpgrade']);
+        // Before RewriteRules flushes the rules on `wp_loaded`.
+        $this->addAction('init', [$this, 'maybeUpgrade'], 1);
     }
 
     /**
-     * Upgrade when the database version is outdated.
-     *
-     * @since 0.3.0
+     * Set SatisPress up, unless that's already done for this version.
      */
     public function maybeUpgrade(): void
     {
-        $saved_version = get_option(self::VERSION_OPTION_NAME, '0');
+        $saved_version = (string)get_option(self::VERSION_OPTION_NAME, self::VERSION_NONE);
 
-        if (version_compare($saved_version, '0.3.0-dev1', '<')) {
+        if (version_compare($saved_version, VERSION, '>=')) {
+            return;
+        }
+
+        if ($saved_version === self::VERSION_NONE) {
             Capabilities::register();
-            $this->setupStorage();
-            $this->cachePackages();
+            $this->archivePackages();
         }
 
-        if (version_compare($saved_version, VERSION, '<')) {
-            // Refresh storage protection in case the rules changed.
-            $this->protectStorage();
-
-            // Pick up rewrite rules added in new versions.
-            update_option('satispress_flush_rewrite_rules', 'yes');
-            update_option(self::VERSION_OPTION_NAME, VERSION);
+        if ($this->api_keys instanceof Repository) {
+            $this->api_keys->hashLegacyKeys();
         }
+
+        $this->protectStorage();
+        update_option(RewriteRules::FLUSH_OPTION_NAME, RewriteRules::FLUSH_YES);
+        update_option(self::VERSION_OPTION_NAME, VERSION);
     }
 
     /**
-     * Cache existing packages.
-     *
-     * If any packages are already managed before upgrading to 0.3.0, cache
-     * them so checksums can be generated for packages.json.
-     *
-     * @since 0.3.0
+     * Archive the managed packages. There are some if another plugin adds them with a filter, or if SatisPress was
+     * deleted and installed again.
      */
-    protected function cachePackages(): void
+    private function archivePackages(): void
     {
         foreach ($this->repository->all() as $package) {
             if (!$package->isInstalled()) {
@@ -177,124 +128,37 @@ class Upgrade extends AbstractHookProvider
             try {
                 $this->release_manager->archive($package->getInstalledRelease());
                 $this->release_manager->archive($package->getLatestRelease());
-            } catch (SatispressException $e) {
-                $this->logger->error(
-                    'Error archiving {package} during upgrade.',
-                    [
-                        'exception' => $e,
-                        'package' => $package->getName(),
-                    ]
-                );
+            } catch (SatispressException $exception) {
+                $this->logger->error('Error archiving {package} during upgrade.', [
+                    'exception' => $exception,
+                    'package' => $package->getName(),
+                ]);
             }
         }
     }
 
     /**
-     * Set up the local storage provider.
-     *
-     * Creates the cache path if it doesn't exist and adds an .htaccess file to
-     * prevent HTTP access on Apache.
-     *
-     * @since 0.3.0
+     * Keep the archives from being downloaded or listed without going through SatisPress.
      */
-    protected function setupStorage(): void
+    private function protectStorage(): void
     {
-        if (!$this->storage instanceof Local) {
-            return;
-        }
+        $packages_directory = $this->storage->getBaseDirectory();
 
-        $base_directory = $this->storage->getBaseDirectory();
+        if (!wp_mkdir_p($packages_directory)) {
+            $this->logger->error('Unable to create {directory}.', ['directory' => $packages_directory]);
 
-        $this->renameExistingDirectory($base_directory);
-        $this->movePackagesIntoSubdirectory($base_directory);
-    }
-
-    /**
-     * Deny direct access to the storage directory.
-     *
-     * Writes .htaccess rules for Apache and index.php files to prevent
-     * directory listings on servers that ignore .htaccess. Other servers, like
-     * nginx, need their own rules; see docs/security.md.
-     *
-     * @since 4.0.0
-     */
-    protected function protectStorage(): void
-    {
-        if (!$this->storage instanceof Local) {
-            return;
-        }
-
-        $base_directory = $this->storage->getBaseDirectory();
-
-        if (!wp_mkdir_p($base_directory)) {
             return;
         }
 
         $this->htaccess->addRules(self::HTACCESS_RULES);
         $this->htaccess->save();
 
-        $directories = [
-            dirname($this->htaccess->getFile()),
-            $base_directory,
-        ];
-
-        foreach ($directories as $directory) {
+        foreach ([dirname($this->htaccess->getFile()), $packages_directory] as $directory) {
             $index_file = trailingslashit($directory) . 'index.php';
 
             if (!file_exists($index_file)) {
                 file_put_contents($index_file, self::INDEX_FILE_CONTENTS);
             }
-        }
-    }
-
-    /**
-     * Rename the old cache directory.
-     *
-     * The new directory contains a random suffix.
-     *
-     * @since 0.3.0
-     *
-     * @param string $directory New directory.
-     */
-    protected function renameExistingDirectory($directory): void
-    {
-        $upload_config = wp_upload_dir();
-        $old_path = $upload_config['basedir'] . '/satispress';
-
-        if (!file_exists($old_path)) {
-            return;
-        }
-
-        wp_mkdir_p(dirname($directory));
-        rename($old_path, $directory);
-    }
-
-    /**
-     * Move packages into a subdirectory of the working directory.
-     *
-     * Prior to 0.3.0-dev1, packages were stored directly in the working
-     * directory. Upgrade::renameExistingDirectory() should handle most cases,
-     * but this provides support for anyone that was running 0.3.0-dev.
-     *
-     * @since 0.3.0
-     *
-     * @param string $directory New directory.
-     */
-    protected function movePackagesIntoSubdirectory($directory): void
-    {
-        if (file_exists($directory)) {
-            return;
-        }
-
-        $old_path = dirname($directory);
-
-        // If a /satispress-XXXX working directory exists, but the /packages
-        // subdirectory doesn't, rename it to /satispress-XXXX/packages.
-        if (file_exists($old_path) && strtok(basename($old_path), '-') === 'satispress') {
-            $tmpfname = dirname($old_path) . '/satispress-packages';
-            rename($old_path, $tmpfname);
-            wp_mkdir_p(dirname($directory));
-            rename($tmpfname, $directory);
         }
     }
 }

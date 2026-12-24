@@ -171,68 +171,76 @@
 }
 
 
-/* API Keys Table
+/* API keys
 ----------------------------------------------------------------------------- */
 
-.satispress-api-key-table {
-	margin: 1em 0;
+.satispress-access {
+  display: grid;
+  gap: 16px;
+  margin: 1em 0;
+}
+
+.satispress-access .components-notice {
+  margin: 0;
+}
+
+.satispress-api-key-form,
+.satispress-new-api-key {
+  align-items: flex-start;
+  background: #fff;
+  border: 1px solid #c3c4c7;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  padding: 16px;
+}
+
+.satispress-new-api-key {
+  border-left: 4px solid #00a32a;
+}
+
+.satispress-api-key-form .components-base-control,
+.satispress-copy-field .components-base-control {
+  flex: 1 1 20em;
+  max-width: 30em;
+}
+
+.satispress-copy-field {
+  align-items: flex-start;
+  display: flex;
+  flex: 1 1 20em;
+  gap: 8px;
+}
+
+.satispress-copy-field .components-text-control__input {
+  font-family: Consolas, Monaco, monospace;
+}
+
+/* Line the buttons up with the fields, below their labels. */
+.satispress-api-key-form > .components-button,
+.satispress-new-api-key > .components-button,
+.satispress-copy-field > .components-button {
+  margin-top: 23px;
+}
+
+.satispress-table-scroll {
+  overflow-x: auto;
 }
 
 .satispress-api-key-table td,
-.satispress-api-key-table th {
-	width: auto;
-}
-
-.satispress-api-key-table tbody td,
 .satispress-api-key-table tbody th {
-	vertical-align: middle;
-}
-
-.satispress-api-key-table tfoot td {
-	background-color: #f9f9f9;
-}
-
-.satispress-api-key-table tfoot td input {
-	margin-left: 0;
-	padding: 0 6px;
-	width: 20em;
-}
-
-.satispress-api-key-table tfoot td label {
-	display: inline-block;
-	line-height: 1;
-}
-
-.satispress-api-key-table tfoot td .spinner {
-	float: none;
+  vertical-align: middle;
 }
 
 .satispress-api-key-table .column-actions {
-	text-align: right;
-}
-
-.satispress-api-key-table .column-token input {
-	font-family: monospace;
-	max-width: 282px;
+  text-align: right;
 }
 
 .screen-profile .satispress-api-key-table .column-user,
 .screen-user-edit .satispress-api-key-table .column-user,
 .network-admin.profile-php .satispress-api-key-table .column-user,
 .network-admin.user-edit-php .satispress-api-key-table .column-user {
-	display: none;
-}
-
-.satispress-api-key-form .components-base-control {
-	width: 25em;
-}
-
-.satispress-api-key-form .components-base-control__field {
-	margin-bottom: 1px;
-}
-
-.satispress-api-key-form .components-text-control__input {
-	height: 36px;
+  display: none;
 }
 
 /* Composer Tab

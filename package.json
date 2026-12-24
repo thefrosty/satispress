@@ -22,9 +22,7 @@
   },
   "standard": {
     "globals": [
-      "wp",
-      "React",
-      "_satispressAccessData"
+      "wp"
     ],
     "ignore": [
       "assets/js/vendor/"

@@ -30,7 +30,7 @@ class RewriteRulesTest extends TestCase
     public function testFlushesWhenFlagIsSet(): void
     {
         $this->assertTrue($this->isFlushed('yes', [RewriteRules::METADATA_RULE => 'index.php']));
-        $this->assertSame('no', get_option('satispress_flush_rewrite_rules'));
+        $this->assertSame('no', get_option(RewriteRules::FLUSH_OPTION_NAME));
     }
 
     public function testDoesNotFlushWhenRulesArePresent(): void
@@ -65,7 +65,7 @@ class RewriteRulesTest extends TestCase
      */
     private function isFlushed(string $flag, array|string $rules): bool
     {
-        update_option('satispress_flush_rewrite_rules', $flag);
+        update_option(RewriteRules::FLUSH_OPTION_NAME, $flag);
         update_option('rewrite_rules', $rules);
 
         new RewriteRules()->maybeFlushRewriteRules();

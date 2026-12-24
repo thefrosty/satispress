@@ -1,11 +1,4 @@
 <?php
-/**
- * API Key repository interface.
- *
- * @package TheFrosty\SatisPress
- * @license GPL-2.0-or-later
- * @since 0.3.0
- */
 
 declare(strict_types=1);
 
@@ -15,48 +8,49 @@ use SensitiveParameter;
 use WP_User;
 
 /**
- * API Key repository interface.
- *
- * @since 0.3.0
+ * Stores API keys.
+ * @package TheFrosty\SatisPress\Authentication\ApiKey
  */
 interface ApiKeyRepository
 {
     /**
-     * Find an API Key by its token value.
-     *
-     * @since 0.3.0
-     *
-     * @param string $token API Key token.
+     * Find an API key by the key a client sent.
+     * @param string $token Key.
      * @return ApiKey|null
      */
     public function findByToken(#[SensitiveParameter] string $token): ?ApiKey;
 
     /**
-     * Retrieve all API keys for a given user.
-     *
-     * @since 0.3.0
-     *
-     * @param WP_User $user WordPress user.
-     * @return ApiKey[] List of API keys.
+     * Find one of a user's API keys by its ID.
+     * @param WP_User $user User.
+     * @param string $id ID.
+     * @return ApiKey|null
+     */
+    public function findForUserById(WP_User $user, string $id): ?ApiKey;
+
+    /**
+     * Find a user's API keys.
+     * @param WP_User $user User.
+     * @return ApiKey[]
      */
     public function findForUser(WP_User $user): array;
 
     /**
-     * Revoke an API Key.
-     *
-     * @since 0.3.0
-     *
-     * @param ApiKey $api_key API Key.
+     * Delete an API key.
+     * @param ApiKey $api_key API key.
      */
     public function revoke(ApiKey $api_key): void;
 
     /**
-     * Save an API Key.
-     *
-     * @since 0.3.0
-     *
-     * @param ApiKey $api_key API Key.
-     * @return ApiKey API Key.
+     * Store a new API key.
+     * @param ApiKey $api_key API key.
+     * @return ApiKey
      */
     public function save(ApiKey $api_key): ApiKey;
+
+    /**
+     * Update the details of an API key, unless it was revoked.
+     * @param ApiKey $api_key API key.
+     */
+    public function update(ApiKey $api_key): void;
 }
