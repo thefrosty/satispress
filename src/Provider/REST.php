@@ -1,11 +1,4 @@
 <?php
-/**
- * REST provider.
- *
- * @package TheFrosty\SatisPress
- * @license GPL-2.0-or-later
- * @since 1.0.0
- */
 
 declare(strict_types=1);
 
@@ -15,53 +8,39 @@ use LogicException;
 use TheFrosty\SatisPress\Container\ServiceLocator;
 use TheFrosty\WpUtilities\Plugin\AbstractHookProvider;
 use WP_REST_Controller;
+use function sprintf;
 
 /**
- * REST provider class.
- *
- * @since 1.0.0
+ * Registers SatisPress' REST API routes.
+ * @package TheFrosty\SatisPress\Provider
  */
 class REST extends AbstractHookProvider
 {
     /**
-     * REST controllers.
-     *
-     * @var ServiceLocator
+     * REST constructor.
+     * @param ServiceLocator $controllers REST API controllers.
      */
-    protected ServiceLocator $controllers;
-
-    /**
-     * Constructor.
-     *
-     * @param ServiceLocator $controllers REST controllers.
-     */
-    public function __construct(ServiceLocator $controllers)
+    public function __construct(private readonly ServiceLocator $controllers)
     {
-        $this->controllers = $controllers;
     }
 
     /**
-     * Register hooks.
-     *
-     * @since 1.0.0
+     * Add class hooks.
      */
     public function addHooks(): void
     {
-        $this->addAction('rest_api_init', [$this, 'registerRestControllers']);
+        $this->addAction('rest_api_init', [$this, 'registerRoutes']);
     }
 
     /**
-     * Register REST controllers.
-     *
-     * @since 1.0.0
-     *
-     * @throws \LogicException If a registered controller doesn't extend WP_REST_Controller.
+     * Register the controllers' routes.
+     * @throws LogicException If something else is registered as a controller.
      */
-    protected function registerRestControllers(): void
+    protected function registerRoutes(): void
     {
         foreach ($this->controllers as $controller) {
             if (!$controller instanceof WP_REST_Controller) {
-                throw new LogicException('REST controllers must implement \WP_REST_Controller.');
+                throw new LogicException(sprintf('REST controllers must extend %s.', WP_REST_Controller::class));
             }
 
             $controller->register_routes();

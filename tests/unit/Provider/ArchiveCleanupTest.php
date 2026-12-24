@@ -6,6 +6,7 @@ namespace TheFrosty\Tests\SatisPress\Provider;
 use Psr\Log\NullLogger;
 use TheFrosty\SatisPress\Provider\ArchiveCleanup;
 use TheFrosty\SatisPress\Provider\Upgrade;
+use TheFrosty\SatisPress\Repository\Allowlist;
 use TheFrosty\SatisPress\Storage\Local;
 use TheFrosty\Tests\SatisPress\TestCase;
 use function add_filter;
@@ -110,33 +111,36 @@ class ArchiveCleanupTest extends TestCase
     public function testDeletedPluginStopsManagingItAndCleansUp(): void
     {
         $this->archive('removed-plugin', ['1.0.0']);
-        update_option(ArchiveCleanup::PLUGINS_OPTION, ['removed-plugin/removed-plugin.php', 'other/other.php']);
+        update_option(Allowlist::PLUGINS_OPTION_NAME, ['removed-plugin/removed-plugin.php', 'other/other.php']);
 
-        $this->getProvider()->handleDeletedPlugin('removed-plugin/removed-plugin.php', true);
+        $this->getProvider()->addHooks();
+        do_action('deleted_plugin', 'removed-plugin/removed-plugin.php', true);
 
-        $this->assertSame(['other/other.php'], get_option(ArchiveCleanup::PLUGINS_OPTION));
+        $this->assertSame(['other/other.php'], get_option(Allowlist::PLUGINS_OPTION_NAME));
         $this->assertDirectoryDoesNotExist($this->root . '/packages/removed-plugin');
     }
 
     public function testFailedPluginDeletionChangesNothing(): void
     {
         $this->archive('removed-plugin', ['1.0.0']);
-        update_option(ArchiveCleanup::PLUGINS_OPTION, ['removed-plugin/removed-plugin.php']);
+        update_option(Allowlist::PLUGINS_OPTION_NAME, ['removed-plugin/removed-plugin.php']);
 
-        $this->getProvider()->handleDeletedPlugin('removed-plugin/removed-plugin.php', false);
+        $this->getProvider()->addHooks();
+        do_action('deleted_plugin', 'removed-plugin/removed-plugin.php', false);
 
-        $this->assertSame(['removed-plugin/removed-plugin.php'], get_option(ArchiveCleanup::PLUGINS_OPTION));
+        $this->assertSame(['removed-plugin/removed-plugin.php'], get_option(Allowlist::PLUGINS_OPTION_NAME));
         $this->assertFileExists($this->root . '/packages/removed-plugin/removed-plugin-1.0.0.zip');
     }
 
     public function testDeletedThemeStopsManagingItAndCleansUp(): void
     {
         $this->archive('removed-theme', ['1.0.0']);
-        update_option(ArchiveCleanup::THEMES_OPTION, ['removed-theme']);
+        update_option(Allowlist::THEMES_OPTION_NAME, ['removed-theme']);
 
-        $this->getProvider()->handleDeletedTheme('removed-theme', true);
+        $this->getProvider()->addHooks();
+        do_action('deleted_theme', 'removed-theme', true);
 
-        $this->assertSame([], get_option(ArchiveCleanup::THEMES_OPTION));
+        $this->assertSame([], get_option(Allowlist::THEMES_OPTION_NAME));
         $this->assertDirectoryDoesNotExist($this->root . '/packages/removed-theme');
     }
 
@@ -147,7 +151,7 @@ class ArchiveCleanupTest extends TestCase
         return new class (new Local($root . '/packages'), new NullLogger(), $root) extends ArchiveCleanup {
             public function __construct(Local $storage, NullLogger $logger, private readonly string $root)
             {
-                parent::__construct($storage, $logger);
+                parent::__construct($storage, new Allowlist(), $logger);
             }
 
             protected function getPluginDirectory(): string

@@ -1,11 +1,4 @@
 <?php
-/**
- * Archive cleanup provider.
- *
- * @package TheFrosty\SatisPress
- * @license GPL-2.0-or-later
- * @since 4.1.0
- */
 
 declare(strict_types=1);
 
@@ -13,71 +6,57 @@ namespace TheFrosty\SatisPress\Provider;
 
 use DirectoryIterator;
 use Psr\Log\LoggerInterface;
+use TheFrosty\SatisPress\Repository\Allowlist;
 use TheFrosty\SatisPress\Storage\Local;
 use TheFrosty\WpUtilities\Plugin\AbstractHookProvider;
 use function apply_filters;
+use function array_any;
 use function array_diff;
+use function array_filter;
 use function array_values;
 use function count;
-use function get_option;
 use function get_theme_root;
-use function in_array;
 use function is_dir;
 use function is_file;
 use function path_join;
 use function rmdir;
 use function scandir;
-use function update_option;
 use const WP_PLUGIN_DIR;
 
 /**
- * Deletes archived releases of plugins and themes that are no longer installed.
+ * Deletes the archives of plugins and themes that aren't installed anymore.
  *
- * Runs when a plugin or theme is deleted, and after SatisPress upgrades so
- * archives left behind by earlier versions are cleaned up too.
- *
- * @since 4.1.0
+ * It runs when one is deleted, and after SatisPress is updated.
+ * @package TheFrosty\SatisPress\Provider
  */
 class ArchiveCleanup extends AbstractHookProvider
 {
     /**
-     * Filter that can turn the cleanup off.
+     * Filter that can turn the cleanup off. Receives whether it's on.
      */
     final public const string FILTER_ENABLED = 'satispress_delete_orphaned_archives';
 
     /**
-     * Filter that decides whether one package's archives are orphaned.
+     * Filter for whether a package's archives can be deleted. Receives whether no installed plugin or theme has the
+     * slug, and the slug. Plugins that serve other packages have to return false for them.
      */
     final public const string FILTER_IS_ORPHANED = 'satispress_is_orphaned_package';
 
     /**
-     * Option holding the managed plugin basenames.
-     */
-    final public const string PLUGINS_OPTION = 'satispress_plugins';
-
-    /**
-     * Option holding the managed theme slugs.
-     */
-    final public const string THEMES_OPTION = 'satispress_themes';
-
-    /**
-     * Constructor method.
-     *
-     * @since 4.1.0
-     *
-     * @param Local $storage Local package storage.
+     * ArchiveCleanup constructor.
+     * @param Local $storage Directory with the archives.
+     * @param Allowlist $allowlist Managed plugins and themes.
      * @param LoggerInterface $logger Logger.
      */
     public function __construct(
-        protected readonly Local $storage,
-        protected readonly LoggerInterface $logger
+        private readonly Local $storage,
+        private readonly Allowlist $allowlist,
+        private readonly LoggerInterface $logger
     ) {
     }
 
     /**
-     * Register hooks.
-     *
-     * @since 4.1.0
+     * Add class hooks.
      */
     public function addHooks(): void
     {
@@ -87,207 +66,52 @@ class ArchiveCleanup extends AbstractHookProvider
     }
 
     /**
-     * Stop managing a deleted plugin and delete orphaned archives.
-     *
-     * @since 4.1.0
-     *
-     * @param string $plugin_file Plugin basename.
-     * @param bool $deleted Whether the plugin was deleted.
-     */
-    public function handleDeletedPlugin($plugin_file, $deleted): void
-    {
-        if (!$deleted) {
-            return;
-        }
-
-        $this->removeFromOption(self::PLUGINS_OPTION, (string)$plugin_file);
-        $this->deleteOrphanedArchives();
-    }
-
-    /**
-     * Stop managing a deleted theme and delete orphaned archives.
-     *
-     * @since 4.1.0
-     *
-     * @param string $stylesheet Theme slug.
-     * @param bool $deleted Whether the theme was deleted.
-     */
-    public function handleDeletedTheme($stylesheet, $deleted): void
-    {
-        if (!$deleted) {
-            return;
-        }
-
-        $this->removeFromOption(self::THEMES_OPTION, (string)$stylesheet);
-        $this->deleteOrphanedArchives();
-    }
-
-    /**
      * Delete the archives of every package whose plugin or theme isn't installed.
-     *
-     * @since 4.1.0
-     *
-     * @return string[] Slugs whose archives were deleted.
+     * @return string[] Slugs of the packages.
      */
     public function deleteOrphanedArchives(): array
     {
-        /**
-         * Whether to delete archives of plugins and themes that are no longer installed.
-         *
-         * @since 4.1.0
-         *
-         * @param bool $enabled Whether to delete orphaned archives. Default true.
-         */
         if (!apply_filters(self::FILTER_ENABLED, true)) {
             return [];
         }
 
-        $deleted = [];
+        $slugs = array_values(array_filter($this->getArchivedSlugs(), $this->isOrphaned(...)));
 
-        foreach ($this->getArchivedSlugs() as $slug) {
-            if (!$this->isOrphaned($slug)) {
-                continue;
-            }
-
+        foreach ($slugs as $slug) {
             $this->deleteArchives($slug);
-            $deleted[] = $slug;
-        }
-
-        return $deleted;
-    }
-
-    /**
-     * Slugs that have an archive directory.
-     *
-     * @since 4.1.0
-     *
-     * @return string[]
-     */
-    protected function getArchivedSlugs(): array
-    {
-        $directory = $this->storage->getAbsolutePath();
-
-        if (!is_dir($directory)) {
-            return [];
-        }
-
-        $slugs = [];
-
-        foreach (new DirectoryIterator($directory) as $fileinfo) {
-            if ($fileinfo->isDir() && !$fileinfo->isDot()) {
-                $slugs[] = $fileinfo->getFilename();
-            }
         }
 
         return $slugs;
     }
 
     /**
-     * Whether a package's archives are orphaned and can be deleted.
-     *
-     * @since 4.2.0
-     *
-     * @param string $slug Package slug.
-     * @return bool
+     * Stop managing a deleted plugin, and delete orphaned archives.
+     * @param mixed $plugin_file Plugin file.
+     * @param mixed $deleted Whether WordPress could delete the plugin.
      */
-    protected function isOrphaned(string $slug): bool
+    protected function handleDeletedPlugin(mixed $plugin_file, mixed $deleted): void
     {
-        /**
-         * Whether a package's archives are orphaned and can be deleted.
-         *
-         * Integrations that serve packages that aren't installed plugins or
-         * themes should return false for their packages, so their archives
-         * are kept.
-         *
-         * @since 4.2.0
-         *
-         * @param bool $is_orphaned Whether no installed plugin or theme has the slug.
-         * @param string $slug Package slug.
-         */
-        return (bool)apply_filters(self::FILTER_IS_ORPHANED, !$this->isInstalled($slug), $slug);
-    }
-
-    /**
-     * Whether a plugin or theme with the slug is installed.
-     *
-     * Checks the filesystem instead of the plugin and theme caches, which can
-     * still list a package in the request that deletes it.
-     *
-     * @since 4.1.0
-     *
-     * @param string $slug Package slug.
-     * @return bool
-     */
-    protected function isInstalled(string $slug): bool
-    {
-        $plugin_directory = $this->getPluginDirectory();
-
-        if (is_dir(path_join($plugin_directory, $slug)) || is_file(path_join($plugin_directory, $slug . '.php'))) {
-            return true;
-        }
-
-        foreach ($this->getThemeDirectories() as $theme_directory) {
-            if (is_dir(path_join($theme_directory, $slug))) {
-                return true;
-            }
-        }
-
-        return false;
-    }
-
-    /**
-     * Delete a package's archives, and its directory once it's empty.
-     *
-     * @since 4.1.0
-     *
-     * @param string $slug Package slug.
-     */
-    protected function deleteArchives(string $slug): void
-    {
-        $files = $this->storage->listFiles($slug);
-
-        foreach ($files as $filename) {
-            $this->storage->delete(path_join($slug, $filename));
-        }
-
-        $directory = $this->storage->getAbsolutePath($slug);
-        $remaining = array_diff((array)scandir($directory), ['.', '..']);
-
-        if (empty($remaining)) {
-            rmdir($directory);
-        }
-
-        $this->logger->info(
-            'Deleted {count} archives for {package}, which is no longer installed.',
-            [
-                'count' => count($files),
-                'package' => $slug,
-            ]
-        );
-    }
-
-    /**
-     * Remove a value from a list option.
-     *
-     * @since 4.1.0
-     *
-     * @param string $option Option name.
-     * @param string $value Value to remove.
-     */
-    protected function removeFromOption(string $option, string $value): void
-    {
-        $values = (array)get_option($option, []);
-
-        if (in_array($value, $values, true)) {
-            update_option($option, array_values(array_diff($values, [$value])));
+        if ($deleted) {
+            $this->allowlist->removeId(Allowlist::PLUGINS_OPTION_NAME, (string)$plugin_file);
+            $this->deleteOrphanedArchives();
         }
     }
 
     /**
-     * The plugins directory.
-     *
-     * @since 4.1.0
-     *
+     * Stop managing a deleted theme, and delete orphaned archives.
+     * @param mixed $slug Theme slug.
+     * @param mixed $deleted Whether WordPress could delete the theme.
+     */
+    protected function handleDeletedTheme(mixed $slug, mixed $deleted): void
+    {
+        if ($deleted) {
+            $this->allowlist->removeId(Allowlist::THEMES_OPTION_NAME, (string)$slug);
+            $this->deleteOrphanedArchives();
+        }
+    }
+
+    /**
+     * Get the plugins directory.
      * @return string
      */
     protected function getPluginDirectory(): string
@@ -296,10 +120,7 @@ class ArchiveCleanup extends AbstractHookProvider
     }
 
     /**
-     * Registered theme directories.
-     *
-     * @since 4.1.0
-     *
+     * Get the directories themes can be installed in.
      * @return string[]
      */
     protected function getThemeDirectories(): array
@@ -307,5 +128,76 @@ class ArchiveCleanup extends AbstractHookProvider
         global $wp_theme_directories;
 
         return empty($wp_theme_directories) ? [get_theme_root()] : (array)$wp_theme_directories;
+    }
+
+    /**
+     * Get the slugs of the packages that have an archive directory.
+     * @return string[]
+     */
+    private function getArchivedSlugs(): array
+    {
+        $directory = $this->storage->getAbsolutePath();
+        $slugs = [];
+
+        if (!is_dir($directory)) {
+            return $slugs;
+        }
+
+        foreach (new DirectoryIterator($directory) as $file) {
+            if ($file->isDir() && !$file->isDot()) {
+                $slugs[] = $file->getFilename();
+            }
+        }
+
+        return $slugs;
+    }
+
+    /**
+     * Whether a package's archives can be deleted.
+     * @param string $slug Package slug.
+     * @return bool
+     */
+    private function isOrphaned(string $slug): bool
+    {
+        return (bool)apply_filters(self::FILTER_IS_ORPHANED, !$this->isInstalled($slug), $slug);
+    }
+
+    /**
+     * Whether a plugin or theme is installed.
+     *
+     * It looks at the files, because WordPress' list can still have a plugin that was just deleted.
+     * @param string $slug Slug.
+     * @return bool
+     */
+    private function isInstalled(string $slug): bool
+    {
+        $directories = [$this->getPluginDirectory(), ...$this->getThemeDirectories()];
+
+        return is_file(path_join($this->getPluginDirectory(), "{$slug}.php")) ||
+            array_any($directories, static fn(string $directory): bool => is_dir(path_join($directory, $slug)));
+    }
+
+    /**
+     * Delete a package's archives, and their directory if nothing else is in it.
+     * @param string $slug Package slug.
+     */
+    private function deleteArchives(string $slug): void
+    {
+        $files = $this->storage->listFiles($slug);
+
+        foreach ($files as $filename) {
+            $this->storage->delete(path_join($slug, $filename));
+        }
+
+        $directory = $this->storage->getAbsolutePath($slug);
+
+        if (array_diff((array)scandir($directory), ['.', '..']) === []) {
+            rmdir($directory);
+        }
+
+        $this->logger->info('Deleted {count} archives for {package}, which is no longer installed.', [
+            'count' => count($files),
+            'package' => $slug,
+        ]);
     }
 }

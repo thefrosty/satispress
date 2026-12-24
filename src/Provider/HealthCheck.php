@@ -1,22 +1,13 @@
 <?php
-/**
- * Health check provider.
- *
- * @package TheFrosty\SatisPress
- * @license GPL-2.0-or-later
- * @since 0.7.1
- */
 
 declare(strict_types=1);
 
 namespace TheFrosty\SatisPress\Provider;
 
-use RuntimeException;
+use TheFrosty\SatisPress\Authentication\ApiKey\Server;
 use TheFrosty\SatisPress\HTTP\Request;
 use TheFrosty\WpUtilities\Plugin\AbstractHookProvider;
-use Throwable;
-use UnexpectedValueException;
-use WP_Http as HTTP;
+use WP_Http;
 use function __;
 use function add_query_arg;
 use function admin_url;
@@ -25,195 +16,153 @@ use function base64_encode;
 use function esc_html__;
 use function esc_url;
 use function get_option;
+use function get_transient;
 use function is_wp_error;
 use function json_decode;
 use function printf;
+use function set_transient;
 use function sprintf;
 use function wp_kses;
 use function wp_remote_get;
 use function wp_remote_retrieve_body;
 use function wp_send_json_error;
 use function wp_send_json_success;
-use const JSON_THROW_ON_ERROR;
+use const DAY_IN_SECONDS;
 
 /**
- * Class to check the health of the system.
- *
- * @since 0.7.1
+ * Checks what Composer needs to connect: permalinks, and a server that passes Basic authentication on to PHP.
+ * @package TheFrosty\SatisPress\Provider
  */
 class HealthCheck extends AbstractHookProvider
 {
     /**
-     * Server request.
-     *
-     * @var Request
+     * Action of the request that checks the authorization header.
      */
-    protected Request $request;
+    final public const string ACTION = 'satispress_check_authorization_header';
 
     /**
-     * Constructor.
-     *
-     * @since 0.7.1
-     *
-     * @param Request $request Request instance.
+     * Transient that remembers a check that passed, so the settings screen doesn't send a request every time.
      */
-    public function __construct(Request $request)
+    final public const string TRANSIENT = 'satispress_authorization_header_works';
+
+    /**
+     * Username of the request. The check doesn't use a real API key.
+     */
+    private const string USERNAME = '%api_key%';
+
+    /**
+     * Seconds to wait for a response.
+     */
+    private const int TIMEOUT = 10;
+
+    /**
+     * HealthCheck constructor.
+     * @param Request $request Current request.
+     */
+    public function __construct(private readonly Request $request)
     {
-        $this->request = $request;
     }
 
     /**
-     * Display a health check admin notice if a check fails.
-     *
-     * @since 0.7.1
+     * Add class hooks.
      */
-    public static function displayAuthorizationNotice(): void
+    public function addHooks(): void
     {
-        try {
-            self::checkAuthorizationHeader();
-        } catch (Throwable $e) {
-            self::displayNotice($e->getMessage());
-        }
+        $this->addAction('admin_post_nopriv_' . self::ACTION, [$this, 'handleRequest']);
     }
 
     /**
-     * Display a notice if pretty permalinks aren't enabled.
-     *
-     * @since 0.7.1
+     * Show a notice for each check that fails.
      */
-    public static function displayPermalinkNotice(): void
+    public function displayNotices(): void
     {
-        $value = get_option('permalink_structure', '');
-        if (!empty($value)) {
-            return;
-        }
-
-        $message = sprintf(
-            /* translators: %s: permalink screen URL */
-            __('SatisPress requires pretty permalinks to be enabled. <a href="%s">Enable permalinks</a>.', 'satispress'),
-            esc_url(admin_url('options-permalink.php'))
-        );
-
-        self::displayNotice($message);
-    }
-
-    /**
-     * Check whether authorization headers are supported.
-     *
-     * @since 0.7.1
-     *
-     * @throws \UnexpectedValueException If the response could not be handled or parsed.
-     * @throws \RuntimeException If the authorization check fails.
-     * @return bool True if authorization headers are supported.
-     */
-    public static function checkAuthorizationHeader(): bool
-    {
-        $url = add_query_arg(
-            [
-                'action' => 'satispress_check_authorization_header',
-            ],
-            admin_url('admin-post.php')
-        );
-
-        $response = wp_remote_get(
-            $url,
-            [
-                'headers' => [
-                    'Authorization' => 'Basic ' . base64_encode('%api_key%:satispress'),
-                ],
-                'timeout' => 10,
-                'sslverify' => apply_filters('https_local_ssl_verify', false),
-            ]
-        );
-
-        if (is_wp_error($response)) {
-            throw new UnexpectedValueException(
+        if (empty(get_option('permalink_structure'))) {
+            $this->displayNotice(
                 sprintf(
-                    'The authorization header check encountered an unexpected error. %s',
-                    $response->get_error_message()
+                    /* translators: %s: URL of the permalinks screen */
+                    __('SatisPress needs pretty permalinks. <a href="%s">Turn on permalinks</a>.', 'satispress'),
+                    esc_url(admin_url('options-permalink.php'))
                 )
             );
         }
 
-        $json = json_decode((string)wp_remote_retrieve_body($response), null, 512, JSON_THROW_ON_ERROR);
+        $error = $this->getAuthorizationHeaderError();
 
-        if (!isset($json->success)) {
-            throw new UnexpectedValueException('The authorization header check failed; the response could not be parsed as JSON.');
+        if ($error !== null) {
+            $this->displayNotice($error);
+        }
+    }
+
+    /**
+     * Check whether the server passes the authorization header on to PHP, by sending a request to this site.
+     * @return string|null Error message, or null if it does.
+     */
+    public function getAuthorizationHeaderError(): ?string
+    {
+        if (get_transient(self::TRANSIENT) !== false) {
+            return null;
         }
 
-        if (!$json->success) {
-            throw new RuntimeException($json->data->message);
+        $response = wp_remote_get(add_query_arg('action', self::ACTION, admin_url('admin-post.php')), [
+            'headers' => ['Authorization' => 'Basic ' . base64_encode(self::USERNAME . ':' . Server::PASSWORD)],
+            // WordPress uses this filter for its requests to the same site.
+            'sslverify' => apply_filters('https_local_ssl_verify', false),
+            'timeout' => self::TIMEOUT,
+        ]);
+
+        if (is_wp_error($response)) {
+            return sprintf(
+                /* translators: %s: error message */
+                __('The authorization header check got an unexpected error. %s', 'satispress'),
+                $response->get_error_message()
+            );
         }
 
-        return true;
+        $result = json_decode((string)wp_remote_retrieve_body($response));
+
+        if (!isset($result->success)) {
+            return __('The authorization header check failed, because the response isn’t valid.', 'satispress');
+        }
+
+        if ($result->success !== true) {
+            return (string)($result->data->message ?? '');
+        }
+
+        set_transient(self::TRANSIENT, true, DAY_IN_SECONDS);
+
+        return null;
     }
 
     /**
-     * Register hooks.
-     *
-     * @since 0.7.1
+     * Respond to the check with what the server passed on to PHP.
      */
-    public function addHooks(): void
+    protected function handleRequest(): void
     {
-        $this->addAction('admin_post_nopriv_satispress_check_authorization_header', [$this, 'handleAuthorizationRequest']);
-    }
-
-    /**
-     * Display a notice.
-     *
-     * @since 0.7.1
-     *
-     * @param string $message Message to display.
-     */
-    protected static function displayNotice($message): void
-    {
-        printf(
-            '<div class="notice notice-error"><p><strong>%s:</strong> %s</p></div>',
-            esc_html__('Health Check', 'satispress'),
-            wp_kses(
-                $message,
-                [
-                    'a' => [
-                        'href' => true,
-                        'rel' => true,
-                        'target' => true,
-                    ],
-                ]
-            )
-        );
-    }
-
-    /**
-     * Handle authorization check requests.
-     *
-     * @since 0.7.1
-     */
-    protected function handleAuthorizationRequest(): void
-    {
-        $header = $this->request->get_header('authorization');
-        if (empty($header)) {
-            $this->sendJsonError(
+        if (empty($this->request->get_header('authorization'))) {
+            $this->sendError(
                 'missing_header',
                 sprintf(
-                    'The authorization header check failed; the header was missing. <a href="%s" target="_blank" rel="noopener noreferrer">Learn more about this issue</a>.',
+                    /* translators: %s: URL of the documentation */
+                    __(
+                        'The authorization header check failed, because the header is missing. <a href="%s">Learn how to fix this</a>.',
+                        'satispress'
+                    ),
                     'https://github.com/thefrosty/satispress/blob/develop/docs/troubleshooting.md#basic-auth-not-working'
                 )
             );
         }
 
-        $user = $this->request->get_header('PHP_AUTH_USER');
-        if (empty($user)) {
-            $this->sendJsonError(
+        if (empty($this->request->get_header('PHP_AUTH_USER'))) {
+            $this->sendError(
                 'missing_user',
-                'The authorization header check failed; The PHP_AUTH_USER variable was missing.'
+                __('The authorization header check failed, because the username is missing.', 'satispress')
             );
         }
 
-        $password = $this->request->get_header('PHP_AUTH_PW');
-        if (empty($password) || $password !== 'satispress') {
-            $this->sendJsonError(
+        if ($this->request->get_header('PHP_AUTH_PW') !== Server::PASSWORD) {
+            $this->sendError(
                 'invalid_password',
-                'The authorization header check failed; the password was invalid.'
+                __('The authorization header check failed, because the password isn’t what was sent.', 'satispress')
             );
         }
 
@@ -221,22 +170,25 @@ class HealthCheck extends AbstractHookProvider
     }
 
     /**
-     * Send a JSON error response.
-     *
-     * @since 0.7.1
-     *
+     * Send an error and end the request.
      * @param string $code Error code.
      * @param string $message Error message.
-     * @param int $status Optional. HTTP status code. Defaults to 401.
      */
-    protected function sendJsonError(string $code, string $message, int $status = HTTP::UNAUTHORIZED): void
+    private function sendError(string $code, string $message): void
     {
-        wp_send_json_error(
-            [
-                'code' => $code,
-                'message' => $message,
-            ],
-            $status
+        wp_send_json_error(['code' => $code, 'message' => $message], WP_Http::UNAUTHORIZED);
+    }
+
+    /**
+     * Display an error notice.
+     * @param string $message Message, which can have links.
+     */
+    private function displayNotice(string $message): void
+    {
+        printf(
+            '<div class="notice notice-error"><p><strong>%s:</strong> %s</p></div>',
+            esc_html__('Health Check', 'satispress'),
+            wp_kses($message, ['a' => ['href' => true]])
         );
     }
 }

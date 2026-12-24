@@ -50,7 +50,7 @@ final class PluginBuilder extends PackageBuilder
         $is_single_file = $directory === '.';
 
         if ($plugin_data === []) {
-            $plugin_data = get_plugin_data(WP_PLUGIN_DIR . '/' . $plugin_file);
+            $plugin_data = get_plugin_data(WP_PLUGIN_DIR . '/' . $plugin_file, false, false);
         }
 
         return $this

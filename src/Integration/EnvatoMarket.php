@@ -1,109 +1,74 @@
 <?php
-/**
- * Envato Market plugin integration.
- *
- * @package TheFrosty\SatisPress
- * @license GPL-2.0-or-later
- * @since 0.7.0
- */
 
 declare(strict_types=1);
 
 namespace TheFrosty\SatisPress\Integration;
 
+use TheFrosty\SatisPress\Archiver;
 use TheFrosty\WpUtilities\Plugin\AbstractHookProvider;
+use function array_find;
 use function envato_market;
 use function is_string;
 use function parse_str;
 use function str_contains;
-use function strrpos;
 use function wp_parse_url;
 use const PHP_URL_QUERY;
 
 /**
- * Envato Market plugin integration provider class.
+ * Gets download URLs from the Envato Market plugin.
  *
- * @since 0.7.0
+ * Update transients only have a placeholder for them. Envato Market swaps it for a URL from Envato's API right before
+ * WordPress downloads an update.
+ * @package TheFrosty\SatisPress\Integration
+ * @link https://github.com/envato/wp-envato-market
  */
 class EnvatoMarket extends AbstractHookProvider
 {
     /**
-     * Register hooks.
-     *
-     * @since 0.7.0
+     * Add class hooks.
      */
     public function addHooks(): void
     {
-        $this->addFilter('satispress_package_download_url', [$this, 'filterPackageDownloadUrl']);
+        $this->addFilter(Archiver::FILTER_DOWNLOAD_URL, [$this, 'filterDownloadUrl']);
     }
 
     /**
-     * Filter the download URL for package updates from Envato.
-     *
-     * The Envato Market plugin inserts a placeholder URL in the plugin and
-     * theme update transients until just before a package is downloaded. It
-     * then requests the download URL from a remote API and swaps it out.
-     *
-     * @since 0.7.0
-     *
-     * @link https://github.com/envato/wp-envato-market
-     * @see Envato_Market_Admin::maybe_deferred_download()
-     *
-     * @param string $download_url Download URL.
-     * @return string
+     * Replace Envato Market's placeholder with a download URL.
+     * @param mixed $download_url Download URL.
+     * @return mixed Empty if Envato has no download, because the item is gone for example.
      */
-    protected function filterPackageDownloadUrl(string $download_url): string
+    protected function filterDownloadUrl(mixed $download_url): mixed
     {
-        if (str_contains($download_url, 'envato-market') && strrpos($download_url, 'deferred_download') !== false) {
-            parse_str((string)wp_parse_url($download_url, PHP_URL_QUERY), $vars);
-
-            // Don't send a URL if the actual download URL can't be determined.
-            $download_url = '';
-
-            if ($vars['item_id']) {
-                $args = $this->getBearerArgs($vars['item_id']);
-                $envato_download_url = envato_market()->api()->download($vars['item_id'], $args);
-                // Envato returns false, if the download fails. i.e id is missing, product does not exist anymore.
-                if ($envato_download_url) {
-                    $download_url = $envato_download_url;
-                }
-            }
+        if (
+            !is_string($download_url) ||
+            !str_contains($download_url, 'envato-market') ||
+            !str_contains($download_url, 'deferred_download')
+        ) {
+            return $download_url;
         }
 
-        return is_string($download_url) ? $download_url : '';
+        parse_str((string)wp_parse_url($download_url, PHP_URL_QUERY), $parameters);
+        $item_id = $parameters['item_id'] ?? '';
+
+        if (!is_string($item_id) || $item_id === '') {
+            return '';
+        }
+
+        return envato_market()->api()->download($item_id, $this->getBearerArguments($item_id)) ?: '';
     }
 
     /**
-     * Retrieves the bearer arguments for a request with a single use API Token.
-     *
-     * @since 0.7.0
-     *
-     * @link https://build.envato.com/api/#market_0_getBuyerDownload
-     * @see Envato_Market_Admin::set_bearer_args()
-     *
-     * @param string $id Item id.
+     * Get the request arguments for an item that has its own token.
+     * @param string $item_id Item ID.
      * @return array
      */
-    protected function getBearerArgs(string $id): array
+    private function getBearerArguments(string $item_id): array
     {
-        $token = '';
-        $items = envato_market()->get_option('items', []);
+        $item = array_find(
+            (array)envato_market()->get_option('items', []),
+            static fn(array $item): bool => (string)($item['id'] ?? '') === $item_id
+        );
 
-        foreach ($items as $item) {
-            if ((int)$item['id'] === (int)$id) {
-                $token = $item['token'];
-                break;
-            }
-        }
-
-        if (empty($token)) {
-            return [];
-        }
-
-        return [
-            'headers' => [
-                'Authorization' => 'Bearer ' . $token,
-            ],
-        ];
+        return empty($item['token']) ? [] : ['headers' => ['Authorization' => "Bearer {$item['token']}"]];
     }
 }

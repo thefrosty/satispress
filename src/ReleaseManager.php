@@ -8,6 +8,7 @@ use DateTimeImmutable;
 use TheFrosty\SatisPress\Exception\FileNotFound;
 use TheFrosty\SatisPress\Exception\FileOperationFailed;
 use TheFrosty\SatisPress\Exception\InvalidReleaseSource;
+use TheFrosty\SatisPress\Exception\InvalidReleaseVersion;
 use TheFrosty\SatisPress\HTTP\Response;
 use TheFrosty\SatisPress\Storage\Storage;
 use function basename;
@@ -66,15 +67,20 @@ class ReleaseManager
      * @param Release $release Release.
      * @return Release
      * @throws InvalidReleaseSource If the release has no source URL and isn't the installed one.
+     * @throws InvalidReleaseVersion If the release has no version, because the plugin or theme has no such header.
      * @throws FileOperationFailed If the archive can't be stored.
      */
     public function archive(Release $release): Release
     {
+        $package = $release->getPackage();
+
+        if ($release->getVersion() === '') {
+            throw InvalidReleaseVersion::fromVersion($release->getVersion(), $package->getName());
+        }
+
         if ($this->exists($release)) {
             return $release;
         }
-
-        $package = $release->getPackage();
 
         $filename = match (true) {
             $release->getSourceUrl() !== '' => $this->archiver->archiveFromUrl($release),
