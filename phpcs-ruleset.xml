@@ -1,0 +1,33 @@
+<?xml version="1.0"?>
+<ruleset name="SatisPress" namespace="TheFrosty\SatisPress">
+
+    <description>Coding Standards for the SatisPress codebase.</description>
+
+    <file>src</file>
+    <file>views</file>
+    <file>satispress.php</file>
+
+    <exclude-pattern>*/tests/*</exclude-pattern>
+
+    <!-- Show sniff codes and progress, relative paths and colors. -->
+    <arg value="sp"/>
+    <arg name="basepath" value="."/>
+    <arg name="colors"/>
+    <arg name="extensions" value="php"/>
+    <arg name="tab-width" value="4"/>
+
+    <config name="ignore_warnings_on_exit" value="1"/>
+    <config name="minimum_supported_wp_version" value="7.0"/>
+    <config name="testVersion" value="8.4-"/>
+
+    <!-- Shared standard from thefrosty/coding-standard (TheFrostyCodingStandard/ruleset.xml). -->
+    <rule ref="TheFrostyCodingStandard"/>
+
+    <rule ref="WordPress.WP.I18n">
+        <properties>
+            <property name="text_domain" type="array">
+                <element value="satispress"/>
+            </property>
+        </properties>
+    </rule>
+</ruleset>

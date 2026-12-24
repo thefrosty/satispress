@@ -2,29 +2,65 @@
 
 declare(strict_types=1);
 
-use Rector\CodeQuality\Rector\Class_\InlineConstructorDefaultToPropertyRector;
-use Rector\CodingStyle\Rector\ArrowFunction\ArrowFunctionDelegatingCallToFirstClassCallableRector;
+use Rector\CodingStyle\Rector\ClassLike\NewlineBetweenClassLikeStmtsRector;
 use Rector\CodingStyle\Rector\FuncCall\FunctionFirstClassCallableRector;
 use Rector\Config\RectorConfig;
+use Rector\DeadCode\Rector\ClassMethod\RemoveVoidDocblockFromMagicMethodRector;
+use Rector\Exception\Configuration\InvalidConfigurationException;
 use Rector\Php81\Rector\Array_\ArrayToFirstClassCallableRector;
+use Rector\PHPUnit\CodeQuality\Rector\Class_\AddSeeTestAnnotationRector;
+use Rector\TypeDeclaration\Rector\Class_\ReturnTypeFromStrictTernaryRector;
+use Rector\TypeDeclaration\Rector\ClassLike\AddVoidReturnTypeWhereNoReturnRector;
+use Rector\TypeDeclaration\Rector\ClassMethod\AddReturnTypeDeclarationRector;
+use Rector\TypeDeclaration\Rector\ClassMethod\NumericReturnTypeFromStrictScalarReturnsRector;
+use Rector\TypeDeclaration\Rector\ClassMethod\ReturnTypeFromStrictNativeCallRector;
+use Rector\TypeDeclaration\Rector\ClassMethod\ReturnTypeFromStrictTypedCallRector;
+use Rector\TypeDeclaration\Rector\ClassMethod\ReturnUnionTypeRector;
+use Rector\TypeDeclaration\Rector\ClassMethod\StringReturnTypeFromStrictScalarReturnsRector;
+use Rector\TypeDeclaration\Rector\Property\TypedPropertyFromStrictConstructorRector;
+use Rector\TypeDeclaration\Rector\StmtsAwareInterface\SafeDeclareStrictTypesRector;
 
-return RectorConfig::configure()
-	->withAutoloadPaths([
-		__DIR__ . 'vendor/php-stubs/wordpress-stubs/wordpress-stubs.php',
-	])
-	->withRootFiles()
-	->withPaths([
-		__DIR__ . '/src',
-		__DIR__ . '/tests',
-		__DIR__ . '/views',
-	])
-	->withSkip([
-		// This should stop Rector changing callable arrays to $this->function in WP's add_*.
-        ArrayToFirstClassCallableRector::class,
-        ArrowFunctionDelegatingCallToFirstClassCallableRector::class,
-        FunctionFirstClassCallableRector::class,
-	])
-	->withRules([
-		InlineConstructorDefaultToPropertyRector::class,
-	])
-	->withPhpSets(php84: true);
+try {
+    return RectorConfig::configure()
+        ->withPaths([
+            __DIR__ . '/src',
+            __DIR__ . '/tests',
+            __DIR__ . '/views',
+            __DIR__ . '/satispress.php',
+        ])
+        ->withPhpSets(php84: true)
+        ->withPreparedSets(
+            codingStyle: true,
+            typeDeclarationDocblocks: true,
+            privatization: true,
+            namedArgs: true,
+            earlyReturn: true,
+            rectorPreset: true,
+            phpunitCodeQuality: true,
+        )
+        ->withRules([
+            AddReturnTypeDeclarationRector::class,
+            AddVoidReturnTypeWhereNoReturnRector::class,
+            NumericReturnTypeFromStrictScalarReturnsRector::class,
+            RemoveVoidDocblockFromMagicMethodRector::class,
+            ReturnTypeFromStrictNativeCallRector::class,
+            ReturnTypeFromStrictTernaryRector::class,
+            ReturnTypeFromStrictTypedCallRector::class,
+            ReturnUnionTypeRector::class,
+            SafeDeclareStrictTypesRector::class,
+            StringReturnTypeFromStrictScalarReturnsRector::class,
+            TypedPropertyFromStrictConstructorRector::class,
+        ])
+        ->withSkip([
+            AddSeeTestAnnotationRector::class,
+            ArrayToFirstClassCallableRector::class,
+            FunctionFirstClassCallableRector::class,
+            NewlineBetweenClassLikeStmtsRector::class,
+        ])
+        ->withCodeQualityLevel(10)
+        ->withDeadCodeLevel(8)
+        ->withImportNames(importDocBlockNames: false)
+        ->withTypeCoverageLevel(10);
+} catch (InvalidConfigurationException) {
+    // Don't do anything.
+}

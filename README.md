@@ -112,9 +112,9 @@ Bug reports and pull requests are welcome on [GitHub](https://github.com/thefros
 
 ```bash
 composer install
-composer test              # Unit tests
-composer test:integration  # Integration tests (requires MySQL; see tests/phpunit/wp-tests-config.php)
-composer phpcs
+composer phpunit:unit         # Unit tests
+composer phpunit:integration  # Integration tests (requires MySQL; see tests/phpunit/wp-tests-config.php)
+composer phpcs                # Coding standards, on the PHP files changed against the default branch
 ```
 
 ## Credits

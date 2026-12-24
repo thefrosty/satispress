@@ -6,8 +6,7 @@
 /wordpress
 /composer.lock
 /package-lock.json
-/phpcs.xml
-/.phpcs.xml
+phpcs-report.xml
 /.phpunit.result.cache
 /tests/.phpunit.cache
 /phpunit.xml
