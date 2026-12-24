@@ -7,7 +7,7 @@
  * @since 0.3.0
  */
 
-declare ( strict_types = 1 );
+declare(strict_types=1);
 
 namespace SatisPress\Exception;
 
@@ -16,6 +16,7 @@ namespace SatisPress\Exception;
  *
  * @since 0.3.0
  */
-interface SatispressException {
+interface SatispressException
+{
 
 }

@@ -1,5 +1,5 @@
 <?php
-declare ( strict_types = 1 );
+declare(strict_types=1);
 
 namespace SatisPress\Test\Integration\Validator;
 
@@ -7,41 +7,47 @@ use SatisPress\Exception\InvalidPackageArtifact;
 use SatisPress\Release;
 use SatisPress\Test\Unit\TestCase;
 use SatisPress\Validator\HiddenDirectoryValidator;
+use const SATISPRESS_TESTS_DIR;
 
-class HiddenDirectoryValidatorTest extends TestCase {
-	protected string $directory;
+class HiddenDirectoryValidatorTest extends TestCase
+{
+    protected string $directory;
 
-	protected Release $release;
+    protected Release $release;
 
-	protected HiddenDirectoryValidator $validator;
+    protected HiddenDirectoryValidator $validator;
 
-	public function setUp(): void {
-		parent::setUp();
+    public function setUp(): void
+    {
+        parent::setUp();
 
-		$this->directory = SATISPRESS_TESTS_DIR . '/Fixture/wp-content/uploads/satispress/packages/validate';
+        $this->directory = SATISPRESS_TESTS_DIR . '/Fixture/wp-content/uploads/satispress/packages/validate';
 
-		$this->release = $this->getMockBuilder( Release::class )
-			->disableOriginalConstructor()
-			->getMock();
+        $this->release = $this->getMockBuilder(Release::class)
+            ->disableOriginalConstructor()
+            ->getMock();
 
-		$this->validator = new HiddenDirectoryValidator();
-	}
+        $this->validator = new HiddenDirectoryValidator();
+    }
 
-	public function test_artifact_is_valid_zip() {
-		$filename = $this->directory . '/valid-zip.zip';
-		$result = $this->validator->validate( $filename, $this->release );
-		$this->assertTrue( $result );
-	}
+    public function test_artifact_is_valid_zip(): void
+    {
+        $filename = $this->directory . '/valid-zip.zip';
+        $result = $this->validator->validate($filename, $this->release);
+        $this->assertTrue($result);
+    }
 
-	public function test_validator_throws_exception_for_invalid_artifact() {
-		$this->expectException( InvalidPackageArtifact::class );
-		$filename = $this->directory . '/invalid-osx-zip.zip';
-		$this->validator->validate( $filename, $this->release );
-	}
+    public function test_validator_throws_exception_for_invalid_artifact(): void
+    {
+        $this->expectException(InvalidPackageArtifact::class);
+        $filename = $this->directory . '/invalid-osx-zip.zip';
+        $this->validator->validate($filename, $this->release);
+    }
 
-	public function test_validator_throws_exception_for_unreadable_artifact() {
-		$this->expectException( InvalidPackageArtifact::class );
-		$filename = $this->directory . '/invalid-zip.zip';
-		$this->validator->validate( $filename, $this->release );
-	}
+    public function test_validator_throws_exception_for_unreadable_artifact(): void
+    {
+        $this->expectException(InvalidPackageArtifact::class);
+        $filename = $this->directory . '/invalid-zip.zip';
+        $this->validator->validate($filename, $this->release);
+    }
 }

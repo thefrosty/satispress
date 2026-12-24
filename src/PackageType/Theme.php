@@ -7,7 +7,7 @@
  * @since 0.2.0
  */
 
-declare ( strict_types = 1 );
+declare(strict_types=1);
 
 namespace SatisPress\PackageType;
 
@@ -16,6 +16,7 @@ namespace SatisPress\PackageType;
  *
  * @since 0.2.0
  */
-final class Theme extends BasePackage {
+final class Theme extends BasePackage
+{
 
 }

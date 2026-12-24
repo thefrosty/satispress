@@ -7,7 +7,7 @@
  * @since 0.3.0
  */
 
-declare ( strict_types = 1 );
+declare(strict_types=1);
 
 namespace SatisPress;
 
@@ -23,30 +23,33 @@ use SatisPress\PackageType\ThemeBuilder;
  *
  * @since 0.3.0
  */
-final readonly class PackageFactory {
-	/**
-	 * Constructor.
-	 *
-	 * @since 0.3.0
-	 *
-	 * @param ReleaseManager $release_manager Release manager.
-	 */
-	public function __construct( private ReleaseManager $release_manager ) {
-	}
+final readonly class PackageFactory
+{
+    /**
+     * Constructor.
+     *
+     * @since 0.3.0
+     *
+     * @param ReleaseManager $release_manager Release manager.
+     */
+    public function __construct(private ReleaseManager $release_manager)
+    {
+    }
 
-	/**
-	 * Create a package builder.
-	 *
-	 * @since 0.3.0
-	 *
-	 * @param string $package_type Package type.
-	 * @return PluginBuilder|ThemeBuilder|PackageBuilder Package builder instance.
-	 */
-	public function create( string $package_type ): PackageBuilder {
-		return match ( $package_type ) {
-			'plugin' => new PluginBuilder( new Plugin(), $this->release_manager ),
-			'theme' => new ThemeBuilder( new Theme(), $this->release_manager ),
-			default => new PackageBuilder( new BasePackage(), $this->release_manager ),
-		};
-	}
+    /**
+     * Create a package builder.
+     *
+     * @since 0.3.0
+     *
+     * @param string $package_type Package type.
+     * @return PluginBuilder|ThemeBuilder|PackageBuilder Package builder instance.
+     */
+    public function create(string $package_type): PackageBuilder
+    {
+        return match ($package_type) {
+            'plugin' => new PluginBuilder(new Plugin(), $this->release_manager),
+            'theme' => new ThemeBuilder(new Theme(), $this->release_manager),
+            default => new PackageBuilder(new BasePackage(), $this->release_manager),
+        };
+    }
 }

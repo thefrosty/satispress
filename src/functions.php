@@ -7,9 +7,32 @@
  * @since 0.1.0
  */
 
-declare ( strict_types = 1 );
+declare(strict_types=1);
 
 namespace SatisPress;
+
+use function __;
+use function add_query_arg;
+use function array_change_key_case;
+use function array_reduce;
+use function function_exists;
+use function get_current_user_id;
+use function get_option;
+use function getallheaders;
+use function home_url;
+use function is_string;
+use function network_home_url;
+use function printf;
+use function random_int;
+use function sprintf;
+use function str_ends_with;
+use function stripslashes;
+use function strlen;
+use function wp_add_inline_script;
+use function wp_json_encode;
+use function wp_kses;
+use const ABSPATH;
+use const CASE_LOWER;
 
 /**
  * Retrieve the main plugin instance.
@@ -18,10 +41,11 @@ namespace SatisPress;
  *
  * @return Plugin
  */
-function plugin(): Plugin {
-	static $instance;
-	$instance = $instance ?: new Plugin();
-	return $instance;
+function plugin(): Plugin
+{
+    static $instance;
+    $instance = $instance ?: new Plugin();
+    return $instance;
 }
 
 /**
@@ -31,14 +55,15 @@ function plugin(): Plugin {
  *
  * @param string $class_name Class name.
  */
-function autoloader_classmap( string $class_name ) {
-	$class_map = [
-		'PclZip' => ABSPATH . 'wp-admin/includes/class-pclzip.php',
-	];
+function autoloader_classmap(string $class_name): void
+{
+    $class_map = [
+        'PclZip' => ABSPATH . 'wp-admin/includes/class-pclzip.php',
+    ];
 
-	if ( isset( $class_map[ $class_name ] ) ) {
-		require_once $class_map[ $class_name ];
-	}
+    if (isset($class_map[ $class_name ])) {
+        require_once $class_map[ $class_name ];
+    }
 }
 
 /**
@@ -49,16 +74,17 @@ function autoloader_classmap( string $class_name ) {
  * @param int $length Length of the string to generate.
  * @return string
  */
-function generate_random_string( int $length = 12 ): string {
-	$chars = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
+function generate_random_string(int $length = 12): string
+{
+    $chars = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
 
-	$str = '';
-	$max = \strlen( $chars ) - 1;
-	for ( $i = 0; $i < $length; $i++ ) {
-		$str .= $chars[ random_int( 0, $max ) ];
-	}
+    $str = '';
+    $max = strlen($chars) - 1;
+    for ($i = 0; $i < $length; $i++) {
+        $str .= $chars[ random_int(0, $max) ];
+    }
 
-	return $str;
+    return $str;
 }
 
 /**
@@ -73,23 +99,24 @@ function generate_random_string( int $length = 12 ): string {
  *
  * @return string|null Authorization header if set, null otherwise
  */
-function get_authorization_header() {
-	if ( ! empty( $_SERVER['HTTP_AUTHORIZATION'] ) ) {
-		return stripslashes( (string) $_SERVER['HTTP_AUTHORIZATION'] );
-	}
+function get_authorization_header(): ?string
+{
+    if (!empty($_SERVER['HTTP_AUTHORIZATION'])) {
+        return stripslashes((string)$_SERVER['HTTP_AUTHORIZATION']);
+    }
 
-	if ( \function_exists( 'getallheaders' ) ) {
-		// Check for the authorization header case-insensitively.
-		$headers = array_change_key_case( getallheaders(), CASE_LOWER );
+    if (function_exists('getallheaders')) {
+        // Check for the authorization header case-insensitively.
+        $headers = array_change_key_case(getallheaders(), CASE_LOWER);
 
-		foreach ( $headers as $name => $value ) {
-			if ( 'authorization' === $name ) {
-				return $value;
-			}
-		}
-	}
+        foreach ($headers as $name => $value) {
+            if ($name === 'authorization') {
+                return $value;
+            }
+        }
+    }
 
-	return null;
+    return null;
 }
 
 /**
@@ -100,21 +127,22 @@ function get_authorization_header() {
  * @param array $args Optional. Query string parameters. Default is an empty array.
  * @return string
  */
-function get_packages_permalink( ?array $args = null ): string {
-	if ( null === $args ) {
-		$args = [];
-	}
+function get_packages_permalink(?array $args = null): string
+{
+    if ($args === null) {
+        $args = [];
+    }
 
-	$permalink = get_option( 'permalink_structure' );
-	if ( empty( $permalink ) ) {
-		$url = add_query_arg( 'satispress_route', 'composer', home_url( '/' ) );
-	} else {
-		// Leave off the packages.json if 'base' arg is true.
-		$suffix = isset( $args['base'] ) && $args['base'] ? '' : 'packages.json';
-		$url    = sprintf( network_home_url( '/satispress/%s' ), $suffix );
-	}
+    $permalink = get_option('permalink_structure');
+    if (empty($permalink)) {
+        $url = add_query_arg('satispress_route', 'composer', home_url('/'));
+    } else {
+        // Leave off the packages.json if 'base' arg is true.
+        $suffix = isset($args['base']) && $args['base'] ? '' : 'packages.json';
+        $url = sprintf(network_home_url('/satispress/%s'), $suffix);
+    }
 
-	return $url;
+    return $url;
 }
 
 /**
@@ -129,8 +157,9 @@ function get_packages_permalink( ?array $args = null ): string {
  *
  * @return string
  */
-function get_package_metadata_url(): string {
-	return Route\Metadata::get_url_template();
+function get_package_metadata_url(): string
+{
+    return Route\Metadata::get_url_template();
 }
 
 /**
@@ -150,8 +179,9 @@ function get_package_metadata_url(): string {
  * @param string $version Version string.
  * @return string
  */
-function sanitize_version( string $version ): string {
-	return VersionSanitizer::sanitize( $version );
+function sanitize_version(string $version): string
+{
+    return VersionSanitizer::sanitize($version);
 }
 
 /**
@@ -164,8 +194,9 @@ function sanitize_version( string $version ): string {
  * @param string $version Version string.
  * @return bool
  */
-function is_valid_composer_version( string $version ): bool {
-	return VersionSanitizer::is_valid( $version );
+function is_valid_composer_version(string $version): bool
+{
+    return VersionSanitizer::is_valid($version);
 }
 
 /**
@@ -182,8 +213,9 @@ function is_valid_composer_version( string $version ): bool {
  * @param string $url URL.
  * @return string
  */
-function get_loggable_url( string $url ): string {
-	return UrlRedactor::redact( $url );
+function get_loggable_url(string $url): string
+{
+    return UrlRedactor::redact($url);
 }
 
 /**
@@ -193,9 +225,9 @@ function get_loggable_url( string $url ): string {
  *
  * @return int
  */
-function get_edited_user_id(): int {
-	// phpcs:ignore WordPress.Security.NonceVerification
-	return empty( $_GET['user_id'] ) ? get_current_user_id() : (int) $_GET['user_id'];
+function get_edited_user_id(): int
+{
+    return empty($_GET['user_id']) ? get_current_user_id() : (int)$_GET['user_id'];
 }
 
 /**
@@ -211,8 +243,9 @@ function get_edited_user_id(): int {
  * @param string $plugin_file Plugin slug or relative path to the main plugin file.
  * @return bool
  */
-function is_plugin_file( $plugin_file ) {
-	return is_string( $plugin_file ) && str_ends_with( $plugin_file, '.php' );
+function is_plugin_file($plugin_file): bool
+{
+    return is_string($plugin_file) && str_ends_with($plugin_file, '.php');
 }
 
 /**
@@ -220,26 +253,27 @@ function is_plugin_file( $plugin_file ) {
  *
  * @since 0.3.1
  */
-function display_missing_dependencies_notice() {
-	$message = sprintf(
-		/* translators: %s: documentation URL */
-		__( 'SatisPress is missing required dependencies. <a href="%s" target="_blank" rel="noopener noreferrer">Learn more.</a>', 'satispress' ),
-		'https://github.com/thefrosty/satispress/blob/develop/docs/installation.md'
-	);
+function display_missing_dependencies_notice(): void
+{
+    $message = sprintf(
+        /* translators: %s: documentation URL */
+        __('SatisPress is missing required dependencies. <a href="%s" target="_blank" rel="noopener noreferrer">Learn more.</a>', 'satispress'),
+        'https://github.com/thefrosty/satispress/blob/develop/docs/installation.md'
+    );
 
-	printf(
-		'<div class="satispress-compatibility-notice notice notice-error"><p>%s</p></div>',
-		wp_kses(
-			$message,
-			[
-				'a' => [
-					'href'   => true,
-					'rel'    => true,
-					'target' => true,
-				],
-			]
-		)
-	);
+    printf(
+        '<div class="satispress-compatibility-notice notice notice-error"><p>%s</p></div>',
+        wp_kses(
+            $message,
+            [
+                'a' => [
+                    'href' => true,
+                    'rel' => true,
+                    'target' => true,
+                ],
+            ]
+        )
+    );
 }
 
 /**
@@ -249,16 +283,17 @@ function display_missing_dependencies_notice() {
  *
  * @param array $paths Array of REST paths.
  */
-function preload_rest_data( $paths ) {
-	$preload_data = array_reduce(
-		$paths,
-		'rest_preload_api_request',
-		[]
-	);
+function preload_rest_data($paths): void
+{
+    $preload_data = array_reduce(
+        $paths,
+        'rest_preload_api_request',
+        []
+    );
 
-	wp_add_inline_script(
-		'wp-api-fetch',
-		sprintf( 'wp.apiFetch.use( wp.apiFetch.createPreloadingMiddleware( %s ) );', wp_json_encode( $preload_data ) ),
-		'after'
-	);
+    wp_add_inline_script(
+        'wp-api-fetch',
+        sprintf('wp.apiFetch.use( wp.apiFetch.createPreloadingMiddleware( %s ) );', wp_json_encode($preload_data)),
+        'after'
+    );
 }

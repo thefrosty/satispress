@@ -7,7 +7,7 @@
  * @since 0.3.0
  */
 
-declare ( strict_types = 1 );
+declare(strict_types=1);
 
 namespace SatisPress\HTTP\ResponseBody;
 
@@ -16,13 +16,15 @@ namespace SatisPress\HTTP\ResponseBody;
  *
  * @since 0.3.0
  */
-class NullBody implements ResponseBody {
-	/**
-	 * Emit the body.
-	 *
-	 * @since 0.3.0
-	 */
-	public function emit() {
-		// Silence.
-	}
+class NullBody implements ResponseBody
+{
+    /**
+     * Emit the body.
+     *
+     * @since 0.3.0
+     */
+    public function emit(): void
+    {
+        // Silence.
+    }
 }
