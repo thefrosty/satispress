@@ -39,7 +39,7 @@ class PackageNotInstalled extends RuntimeException implements SatispressExceptio
         int $code = 0,
         ?Throwable $previous = null
     ): self {
-        $name = $package->get_name();
+        $name = $package->getName();
         $message = "Cannot call method {$method} for a package that is not installed; Package: {$name}.";
 
         return new static($message, $code, $previous);
@@ -60,7 +60,7 @@ class PackageNotInstalled extends RuntimeException implements SatispressExceptio
         int $code = 0,
         ?Throwable $previous = null
     ): self {
-        $name = $package->get_name();
+        $name = $package->getName();
         $message = "Unable to archive {$name}; source does not exist.";
 
         return new static($message, $code, $previous);

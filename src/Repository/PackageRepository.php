@@ -57,7 +57,7 @@ interface PackageRepository
      * @param array $args Map of key/value pairs.
      * @return Package|null
      */
-    public function first_where(array $args): ?Package;
+    public function firstWhere(array $args): ?Package;
 
     /**
      * Apply a callback to a repository to filter items.
@@ -67,5 +67,5 @@ interface PackageRepository
      * @param callable $callback Filter callback.
      * @return PackageRepository
      */
-    public function with_filter(callable $callback): self;
+    public function withFilter(callable $callback): self;
 }

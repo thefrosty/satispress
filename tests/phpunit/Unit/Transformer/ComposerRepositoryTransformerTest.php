@@ -38,7 +38,7 @@ class ComposerRepositoryTransformerTest extends TestCase
             ->getMock();
         $release_manager->method('checksum')->willReturn('abc123');
         $release_manager
-            ->method('published_time')
+            ->method('publishedTime')
             ->willReturn(new DateTimeImmutable('@' . self::MODIFIED_TIME));
 
         $version_parser = $this->createMock(VersionParser::class);
@@ -52,31 +52,31 @@ class ComposerRepositoryTransformerTest extends TestCase
         );
     }
 
-    public function test_package_versions_are_a_list_with_published_time(): void
+    public function testPackageVersionsAreAListWithPublishedTime(): void
     {
         Functions\when('add_query_arg')->returnArg(2);
 
-        $versions = $this->transformer->transform_package($this->get_package('basic'));
+        $versions = $this->transformer->transformPackage($this->getPackage('basic'));
 
         $this->assertTrue(array_is_list($versions));
         $this->assertSame('1.0', $versions[0]['version']);
         $this->assertSame('2025-01-01T00:00:00+00:00', $versions[0]['published-time']);
     }
 
-    public function test_package_without_releases_has_no_versions(): void
+    public function testPackageWithoutReleasesHasNoVersions(): void
     {
-        $this->assertSame([], $this->transformer->transform_package($this->get_package('empty', false)));
+        $this->assertSame([], $this->transformer->transformPackage($this->getPackage('empty', false)));
     }
 
-    public function test_root_index_is_composer_v2_only(): void
+    public function testRootIndexIsComposerV2Only(): void
     {
         Functions\when('get_option')->justReturn('/%postname%/');
 
         $repository = $this->createMock(PackageRepository::class);
         $repository->method('all')->willReturn([
-            'zeta' => $this->get_package('zeta'),
-            'empty' => $this->get_package('empty', false),
-            'alpha' => $this->get_package('alpha'),
+            'zeta' => $this->getPackage('zeta'),
+            'empty' => $this->getPackage('empty', false),
+            'alpha' => $this->getPackage('alpha'),
         ]);
 
         $data = $this->transformer->transform($repository);
@@ -88,7 +88,7 @@ class ComposerRepositoryTransformerTest extends TestCase
         $this->assertSame(ComposerRepositoryTransformer::COMPOSER_V1_WARNING, $data['warning']);
     }
 
-    public function test_metadata_url_without_pretty_permalinks(): void
+    public function testMetadataUrlWithoutPrettyPermalinks(): void
     {
         Functions\when('get_option')->justReturn('');
         Functions\expect('add_query_arg')
@@ -110,15 +110,15 @@ class ComposerRepositoryTransformerTest extends TestCase
         $this->assertSame('/?satispress_route=metadata&satispress_params[package]=%package%', $data['metadata-url']);
     }
 
-    protected function get_package(string $slug, bool $has_releases = true): Package
+    protected function getPackage(string $slug, bool $has_releases = true): Package
     {
         $package = $this->createMock(Package::class);
-        $package->method('get_slug')->willReturn($slug);
-        $package->method('get_name')->willReturn('satispress/' . $slug);
-        $package->method('get_type')->willReturn('wordpress-plugin');
-        $package->method('has_releases')->willReturn($has_releases);
-        $package->method('is_installed')->willReturn(false);
-        $package->method('get_releases')->willReturn($has_releases ? [new Release($package, '1.0')] : []);
+        $package->method('getSlug')->willReturn($slug);
+        $package->method('getName')->willReturn('satispress/' . $slug);
+        $package->method('getType')->willReturn('wordpress-plugin');
+        $package->method('hasReleases')->willReturn($has_releases);
+        $package->method('isInstalled')->willReturn(false);
+        $package->method('getReleases')->willReturn($has_releases ? [new Release($package, '1.0')] : []);
 
         return $package;
     }

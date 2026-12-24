@@ -77,9 +77,9 @@ class ManagedPackages extends AbstractRepository implements PackageRepository
      */
     protected function build(Package $package): Package
     {
-        return $this->factory->create($package->get_type())
-            ->with_package($package)
-            ->add_cached_releases()
+        return $this->factory->create($package->getType())
+            ->withPackage($package)
+            ->addCachedReleases()
             ->build();
     }
 }

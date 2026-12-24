@@ -61,7 +61,7 @@ class MetadataTest extends TestCase
         self::delete_user(self::$user_id);
     }
 
-    public static function not_found_provider(): array
+    public static function notFoundProvider(): array
     {
         return [
             'dev versions' => [ self::PACKAGE_NAME . '~dev' ],
@@ -76,35 +76,35 @@ class MetadataTest extends TestCase
         wp_set_current_user(self::$user_id);
     }
 
-    public function test_forbidden_without_view_capability(): void
+    public function testForbiddenWithoutViewCapability(): void
     {
         wp_set_current_user(0);
 
-        $this->assert_http_exception(HTTP::FORBIDDEN, $this->get_route(), self::PACKAGE_NAME);
+        $this->assertHttpException(HTTP::FORBIDDEN, $this->getRoute(), self::PACKAGE_NAME);
     }
 
-    #[DataProvider('not_found_provider')]
-    public function test_not_found(string $name): void
+    #[DataProvider('notFoundProvider')]
+    public function testNotFound(string $name): void
     {
-        $this->assert_http_exception(HTTP::NOT_FOUND, $this->get_route(), $name);
+        $this->assertHttpException(HTTP::NOT_FOUND, $this->getRoute(), $name);
     }
 
-    public function test_dev_request_does_not_build_repository(): void
+    public function testDevRequestDoesNotBuildRepository(): void
     {
         $repository = $this->createMock(PackageRepository::class);
         $repository->expects($this->never())->method('all');
 
-        $this->assert_http_exception(HTTP::NOT_FOUND, $this->get_route($repository), self::PACKAGE_NAME . '~dev');
+        $this->assertHttpException(HTTP::NOT_FOUND, $this->getRoute($repository), self::PACKAGE_NAME . '~dev');
     }
 
-    public function test_package_metadata_is_served(): void
+    public function testPackageMetadataIsServed(): void
     {
-        $response = $this->get_route()->handle($this->get_request('Satispress/Basic'));
-        $body = $response->get_body();
+        $response = $this->getRoute()->handle($this->getRequest('Satispress/Basic'));
+        $body = $response->getBody();
 
-        $this->assertSame(HTTP::OK, $response->get_status());
+        $this->assertSame(HTTP::OK, $response->getStatus());
         $this->assertInstanceOf(JsonBody::class, $body);
-        $this->assertSame(self::LAST_MODIFIED_HEADER, $response->get_headers()['Last-Modified']);
+        $this->assertSame(self::LAST_MODIFIED_HEADER, $response->getHeaders()['Last-Modified']);
 
         ob_start();
         $body->emit();
@@ -124,41 +124,41 @@ class MetadataTest extends TestCase
         $this->assertSame(self::VERSIONS, MetadataMinifier::expand($data['packages'][ self::PACKAGE_NAME ]));
     }
 
-    public function test_not_modified_when_cache_is_current(): void
+    public function testNotModifiedWhenCacheIsCurrent(): void
     {
-        $request = $this->get_request(self::PACKAGE_NAME);
+        $request = $this->getRequest(self::PACKAGE_NAME);
         $request->set_header('If-Modified-Since', self::LAST_MODIFIED_HEADER);
 
-        $response = $this->get_route()->handle($request);
+        $response = $this->getRoute()->handle($request);
 
-        $this->assertSame(HTTP::NOT_MODIFIED, $response->get_status());
-        $this->assertInstanceOf(NullBody::class, $response->get_body());
+        $this->assertSame(HTTP::NOT_MODIFIED, $response->getStatus());
+        $this->assertInstanceOf(NullBody::class, $response->getBody());
     }
 
-    public function test_modified_when_cache_is_stale(): void
+    public function testModifiedWhenCacheIsStale(): void
     {
-        $request = $this->get_request(self::PACKAGE_NAME);
+        $request = $this->getRequest(self::PACKAGE_NAME);
         $request->set_header('If-Modified-Since', 'Tue, 31 Dec 2024 23:59:59 GMT');
 
-        $this->assertSame(HTTP::OK, $this->get_route()->handle($request)->get_status());
+        $this->assertSame(HTTP::OK, $this->getRoute()->handle($request)->getStatus());
     }
 
-    public function test_package_the_user_cannot_view_is_not_found(): void
+    public function testPackageTheUserCannotViewIsNotFound(): void
     {
-        $this->deny_view_package();
+        $this->denyViewPackage();
 
-        $this->assert_http_exception(HTTP::NOT_FOUND, $this->get_route(), self::PACKAGE_NAME);
+        $this->assertHttpException(HTTP::NOT_FOUND, $this->getRoute(), self::PACKAGE_NAME);
     }
 
-    public function test_package_the_user_cannot_view_is_not_confirmed_from_cache(): void
+    public function testPackageTheUserCannotViewIsNotConfirmedFromCache(): void
     {
-        $this->deny_view_package();
+        $this->denyViewPackage();
 
-        $request = $this->get_request(self::PACKAGE_NAME);
+        $request = $this->getRequest(self::PACKAGE_NAME);
         $request->set_header('If-Modified-Since', self::LAST_MODIFIED_HEADER);
 
         try {
-            $this->get_route()->handle($request);
+            $this->getRoute()->handle($request);
         } catch (HttpException $e) {
             $this->assertSame(HTTP::NOT_FOUND, $e->getStatusCode());
             return;
@@ -167,18 +167,18 @@ class MetadataTest extends TestCase
         $this->fail('Expected an HttpException instead of a Not Modified response.');
     }
 
-    public function test_minimum_modified_time_is_reported(): void
+    public function testMinimumModifiedTimeIsReported(): void
     {
         $minimum = self::LAST_MODIFIED + DAY_IN_SECONDS;
-        $response = $this->get_route(null, $minimum)->handle($this->get_request(self::PACKAGE_NAME));
+        $response = $this->getRoute(null, $minimum)->handle($this->getRequest(self::PACKAGE_NAME));
 
-        $this->assertSame('Thu, 02 Jan 2025 00:00:00 GMT', $response->get_headers()['Last-Modified']);
+        $this->assertSame('Thu, 02 Jan 2025 00:00:00 GMT', $response->getHeaders()['Last-Modified']);
     }
 
-    protected function assert_http_exception(int $status_code, Metadata $route, string $package): void
+    protected function assertHttpException(int $status_code, Metadata $route, string $package): void
     {
         try {
-            $route->handle($this->get_request($package));
+            $route->handle($this->getRequest($package));
         } catch (HttpException $e) {
             $this->assertSame($status_code, $e->getStatusCode());
             return;
@@ -187,7 +187,7 @@ class MetadataTest extends TestCase
         $this->fail('Expected an HttpException.');
     }
 
-    protected function deny_view_package(): void
+    protected function denyViewPackage(): void
     {
         add_filter(
             'map_meta_cap',
@@ -197,10 +197,10 @@ class MetadataTest extends TestCase
         );
     }
 
-    protected function get_route(?PackageRepository $repository = null, int $minimum_modified_time = 0): Metadata
+    protected function getRoute(?PackageRepository $repository = null, int $minimum_modified_time = 0): Metadata
     {
         $package = $this->createMock(Package::class);
-        $package->method('has_releases')->willReturn(true);
+        $package->method('hasReleases')->willReturn(true);
 
         if ($repository === null) {
             $repository = $this->createMock(PackageRepository::class);
@@ -210,20 +210,20 @@ class MetadataTest extends TestCase
         $transformer = $this->getMockBuilder(ComposerRepositoryTransformer::class)
             ->disableOriginalConstructor()
             ->getMock();
-        $transformer->method('get_package_name')->willReturn(self::PACKAGE_NAME);
-        $transformer->method('transform_package')->willReturn(self::VERSIONS);
+        $transformer->method('getPackageName')->willReturn(self::PACKAGE_NAME);
+        $transformer->method('transformPackage')->willReturn(self::VERSIONS);
 
         $release_manager = $this->getMockBuilder(ReleaseManager::class)
             ->disableOriginalConstructor()
             ->getMock();
         $release_manager
-            ->method('last_modified')
+            ->method('lastModified')
             ->willReturn(new DateTimeImmutable('@' . self::LAST_MODIFIED));
 
         return new Metadata($repository, $transformer, $release_manager, $minimum_modified_time);
     }
 
-    protected function get_request(string $package): Request
+    protected function getRequest(string $package): Request
     {
         $request = new Request('GET');
         $request->set_url_params(['package' => $package]);

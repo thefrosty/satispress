@@ -37,7 +37,7 @@ class InvalidReleaseSource extends LogicException implements SatispressException
         int $code = 0,
         ?Throwable $previous = null
     ): self {
-        $name = $release->get_package()->get_name();
+        $name = $release->getPackage()->getName();
 
         $message = "Unable to create release artifact for {$name}; source could not be determined.";
 

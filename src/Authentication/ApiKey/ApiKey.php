@@ -20,6 +20,7 @@ use function get_option;
 use function in_array;
 use function method_exists;
 use function str_replace;
+use function ucwords;
 
 /**
  * API Key class.
@@ -72,7 +73,7 @@ final class ApiKey implements ArrayAccess
      *
      * @return array
      */
-    public function get_data(): array
+    public function getData(): array
     {
         return $this->data;
     }
@@ -86,13 +87,13 @@ final class ApiKey implements ArrayAccess
      * @param string $format Optional. Date format.
      * @return mixed
      */
-    public function get_date(string $name, ?string $format = null): mixed
+    public function getDate(string $name, ?string $format = null): mixed
     {
         if (empty($this->data[ $name ])) {
             return '';
         }
 
-        return $this->format_date($this->data[ $name ], $format);
+        return $this->formatDate($this->data[ $name ], $format);
     }
 
     /**
@@ -102,7 +103,7 @@ final class ApiKey implements ArrayAccess
      *
      * @return string
      */
-    public function get_name(): string
+    public function getName(): string
     {
         return $this->data['name'] ?? '';
     }
@@ -114,7 +115,7 @@ final class ApiKey implements ArrayAccess
      *
      * @return string
      */
-    public function get_token(): string
+    public function getToken(): string
     {
         return $this->token;
     }
@@ -126,7 +127,7 @@ final class ApiKey implements ArrayAccess
      *
      * @return WP_User
      */
-    public function get_user(): WP_User
+    public function getUser(): WP_User
     {
         return $this->user;
     }
@@ -138,15 +139,15 @@ final class ApiKey implements ArrayAccess
      *
      * @return array
      */
-    public function to_array(): array
+    public function toArray(): array
     {
         return [
-            'created' => $this->get_date('created'),
-            'last_used' => $this->get_date('last_used'),
-            'name' => $this->get_name(),
-            'token' => $this->get_token(),
-            'user' => $this->get_user()->ID,
-            'user_login' => $this->get_user()->user_login,
+            'created' => $this->getDate('created'),
+            'last_used' => $this->getDate('last_used'),
+            'name' => $this->getName(),
+            'token' => $this->getToken(),
+            'user' => $this->getUser()->ID,
+            'user_login' => $this->getUser()->user_login,
         ];
     }
 
@@ -173,7 +174,7 @@ final class ApiKey implements ArrayAccess
      */
     public function offsetGet($name): mixed
     {
-        $method = "get_{$name}";
+        $method = 'get' . str_replace('_', '', ucwords($name, '_'));
 
         if (method_exists($this, $method)) {
             return $this->$method();
@@ -192,7 +193,7 @@ final class ApiKey implements ArrayAccess
      */
     public function offsetSet($name, $value): void
     {
-        if (!$this->is_protected_field($name)) {
+        if (!$this->isProtectedField($name)) {
             $this->data[ $name ] = $value;
         }
     }
@@ -206,7 +207,7 @@ final class ApiKey implements ArrayAccess
      */
     public function offsetUnset($name): void
     {
-        if (!$this->is_protected_field($name)) {
+        if (!$this->isProtectedField($name)) {
             unset($this->data[ $name ]);
         }
     }
@@ -220,7 +221,7 @@ final class ApiKey implements ArrayAccess
      * @param string $format Optional. Date format.
      * @return string
      */
-    private function format_date(int $timestamp, ?string $format = null): string
+    private function formatDate(int $timestamp, ?string $format = null): string
     {
         $format = $format ?: get_option('date_format');
         $timezone_id = get_option('timezone_string');
@@ -255,7 +256,7 @@ final class ApiKey implements ArrayAccess
      * @param string $name Field name.
      * @return bool
      */
-    private function is_protected_field(string $name): bool
+    private function isProtectedField(string $name): bool
     {
         $protected = ['created', 'created_by'];
         return in_array($name, $protected, true);

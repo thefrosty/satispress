@@ -86,15 +86,15 @@ class AddPluginIcons extends AbstractHookProvider
      */
     public function register_hooks(): void
     {
-        if (empty($this->get_icons())) {
+        if (empty($this->getIcons())) {
             return;
         }
 
-        add_filter('all_plugins', [$this, 'filter_all_plugins']);
+        add_filter('all_plugins', [$this, 'filterAllPlugins']);
         // After the update checker builds its plugin information (priority 20).
-        add_filter('plugins_api', [$this, 'filter_plugins_api'], 30, 3);
+        add_filter('plugins_api', [$this, 'filterPluginsApi'], 30, 3);
         // After the update checker injects its update (priority 10).
-        add_filter('site_transient_update_plugins', [$this, 'filter_update_plugins'], 20);
+        add_filter('site_transient_update_plugins', [$this, 'filterUpdatePlugins'], 20);
     }
 
     /**
@@ -107,7 +107,7 @@ class AddPluginIcons extends AbstractHookProvider
      * @param array<string, array<string, mixed>> $plugins Plugin data keyed by basename.
      * @return array<string, array<string, mixed>>
      */
-    public function filter_all_plugins(array $plugins): array
+    public function filterAllPlugins(array $plugins): array
     {
         $basename = $this->plugin->get_basename();
 
@@ -115,7 +115,7 @@ class AddPluginIcons extends AbstractHookProvider
             return $plugins;
         }
 
-        $plugins[ $basename ][ self::PLUGIN_DATA_ICONS ] = $this->merge_icons($plugins[ $basename ][ self::PLUGIN_DATA_ICONS ] ?? []);
+        $plugins[ $basename ][ self::PLUGIN_DATA_ICONS ] = $this->mergeIcons($plugins[ $basename ][ self::PLUGIN_DATA_ICONS ] ?? []);
 
         return $plugins;
     }
@@ -130,7 +130,7 @@ class AddPluginIcons extends AbstractHookProvider
      * @param object $args Plugin API arguments.
      * @return mixed
      */
-    public function filter_plugins_api($result, $action, $args): mixed
+    public function filterPluginsApi($result, $action, $args): mixed
     {
         if (
             $action !== self::PLUGINS_API_ACTION
@@ -140,7 +140,7 @@ class AddPluginIcons extends AbstractHookProvider
             return $result;
         }
 
-        $result->{self::PLUGIN_DATA_ICONS} = $this->merge_icons($result->{self::PLUGIN_DATA_ICONS} ?? []);
+        $result->{self::PLUGIN_DATA_ICONS} = $this->mergeIcons($result->{self::PLUGIN_DATA_ICONS} ?? []);
 
         return $result;
     }
@@ -153,7 +153,7 @@ class AddPluginIcons extends AbstractHookProvider
      * @param mixed $transient Value of the `update_plugins` site transient.
      * @return mixed
      */
-    public function filter_update_plugins($transient): mixed
+    public function filterUpdatePlugins($transient): mixed
     {
         if (!is_object($transient)) {
             return $transient;
@@ -165,7 +165,7 @@ class AddPluginIcons extends AbstractHookProvider
             $item = $transient->{$group}[ $basename ] ?? null;
 
             if (is_object($item)) {
-                $item->{self::PLUGIN_DATA_ICONS} = $this->merge_icons($item->{self::PLUGIN_DATA_ICONS} ?? []);
+                $item->{self::PLUGIN_DATA_ICONS} = $this->mergeIcons($item->{self::PLUGIN_DATA_ICONS} ?? []);
             }
         }
 
@@ -179,7 +179,7 @@ class AddPluginIcons extends AbstractHookProvider
      *
      * @return array<string, string>
      */
-    protected function get_icons(): array
+    protected function getIcons(): array
     {
         return array_intersect_key($this->icons, array_flip([self::ICON_SVG, self::ICON_1X, self::ICON_2X]));
     }
@@ -192,8 +192,8 @@ class AddPluginIcons extends AbstractHookProvider
      * @param mixed $icons Existing icons.
      * @return array<string, string>
      */
-    protected function merge_icons($icons): array
+    protected function mergeIcons($icons): array
     {
-        return array_merge((array)$icons, $this->get_icons());
+        return array_merge((array)$icons, $this->getIcons());
     }
 }

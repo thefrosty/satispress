@@ -41,7 +41,7 @@ class LocalTest extends TestCase
         parent::tearDown();
     }
 
-    public function test_modified_time_returns_file_modified_time(): void
+    public function testModifiedTimeReturnsFileModifiedTime(): void
     {
         $filename = $this->directory . '/' . self::FILE;
         file_put_contents($filename, 'zip');
@@ -52,14 +52,14 @@ class LocalTest extends TestCase
 
         // Compare against filemtime() rather than MODIFIED_TIME: Brain Monkey
         // loads Patchwork, whose file:// stream wrapper can shift touch() times.
-        $this->assertSame(filemtime($filename), $storage->modified_time(self::FILE));
+        $this->assertSame(filemtime($filename), $storage->modifiedTime(self::FILE));
     }
 
-    public function test_modified_time_for_missing_file_throws_exception(): void
+    public function testModifiedTimeForMissingFileThrowsException(): void
     {
         $this->expectException(FileNotFound::class);
 
         $storage = new Local($this->directory);
-        $storage->modified_time(self::FILE);
+        $storage->modifiedTime(self::FILE);
     }
 }

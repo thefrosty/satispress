@@ -39,7 +39,7 @@ class Activation extends AbstractHookProvider
      *   registered.
      * - Registers capabilities for the admin role.
      *
-     * @see \TheFrosty\SatisPress\Provider\RewriteRules::maybe_flush_rewrite_rules()
+     * @see \TheFrosty\SatisPress\Provider\RewriteRules::maybeFlushRewriteRules()
      *
      * @since 0.3.0
      */

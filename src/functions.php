@@ -151,7 +151,7 @@ function get_packages_permalink(?array $args = null): string
  * Composer replaces the %package% placeholder with a package name (and
  * appends "~dev" when it looks for dev versions).
  *
- * Classes should call Route\Metadata::get_url_template(); see sanitize_version().
+ * Classes should call Route\Metadata::getUrlTemplate(); see sanitize_version().
  *
  * @since 4.0.0
  *
@@ -159,7 +159,7 @@ function get_packages_permalink(?array $args = null): string
  */
 function get_package_metadata_url(): string
 {
-    return Route\Metadata::get_url_template();
+    return Route\Metadata::getUrlTemplate();
 }
 
 /**
@@ -187,7 +187,7 @@ function sanitize_version(string $version): string
 /**
  * Whether Composer can parse a version string.
  *
- * Classes should call VersionSanitizer::is_valid(); see sanitize_version().
+ * Classes should call VersionSanitizer::isValid(); see sanitize_version().
  *
  * @since 4.0.0
  *
@@ -196,7 +196,7 @@ function sanitize_version(string $version): string
  */
 function is_valid_composer_version(string $version): bool
 {
-    return VersionSanitizer::is_valid($version);
+    return VersionSanitizer::isValid($version);
 }
 
 /**

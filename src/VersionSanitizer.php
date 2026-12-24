@@ -50,9 +50,9 @@ final class VersionSanitizer
         $version = trim($version);
 
         if (
-            !self::is_valid($version)
+            !self::isValid($version)
             && preg_match(self::LEADING_VERSION_REGEX, $version, $matches)
-            && self::is_valid($matches[0])
+            && self::isValid($matches[0])
         ) {
             return $matches[0];
         }
@@ -68,7 +68,7 @@ final class VersionSanitizer
      * @param string $version Version string.
      * @return bool
      */
-    public static function is_valid(string $version): bool
+    public static function isValid(string $version): bool
     {
         if ($version === '') {
             return false;

@@ -29,7 +29,7 @@ class Capabilities extends AbstractHookProvider
      */
     public function register_hooks(): void
     {
-        add_filter('map_meta_cap', [$this, 'map_meta_cap'], 10, 4);
+        add_filter('map_meta_cap', [$this, 'mapMetaCap'], 10, 4);
     }
 
     /**
@@ -41,7 +41,7 @@ class Capabilities extends AbstractHookProvider
      * @param string $cap Capability name.
      * @return array
      */
-    public function map_meta_cap(array $caps, string $cap): array
+    public function mapMetaCap(array $caps, string $cap): array
     {
         $caps = match ($cap) {
             Caps::DOWNLOAD_PACKAGE => [Caps::DOWNLOAD_PACKAGES],

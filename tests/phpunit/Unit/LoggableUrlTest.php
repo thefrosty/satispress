@@ -9,7 +9,7 @@ use function TheFrosty\SatisPress\get_loggable_url;
 
 class LoggableUrlTest extends TestCase
 {
-    public static function url_provider(): array
+    public static function urlProvider(): array
     {
         return [
             'query string license key' => [
@@ -40,8 +40,8 @@ class LoggableUrlTest extends TestCase
         Functions\when('wp_parse_url')->alias('parse_url');
     }
 
-    #[DataProvider('url_provider')]
-    public function test_loggable_url(string $url, string $expected): void
+    #[DataProvider('urlProvider')]
+    public function testLoggableUrl(string $url, string $expected): void
     {
         $this->assertSame($expected, get_loggable_url($url));
     }

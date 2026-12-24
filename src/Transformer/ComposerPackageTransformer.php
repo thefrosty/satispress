@@ -63,14 +63,14 @@ class ComposerPackageTransformer implements PackageTransformer
      */
     public function transform(Package $package): Package
     {
-        $builder = $this->factory->create('composer')->with_package($package);
+        $builder = $this->factory->create('composer')->withPackage($package);
 
         $vendor = apply_filters('satispress_vendor', 'satispress');
-        $name = $this->normalize_package_name($package->get_slug());
-        $builder->set_name($vendor . '/' . $name);
+        $name = $this->normalizePackageName($package->getSlug());
+        $builder->setName($vendor . '/' . $name);
 
-        if (isset(self::WORDPRESS_TYPES[ $package->get_type() ])) {
-            $builder->set_type(self::WORDPRESS_TYPES[ $package->get_type() ]);
+        if (isset(self::WORDPRESS_TYPES[ $package->getType() ])) {
+            $builder->setType(self::WORDPRESS_TYPES[ $package->getType() ]);
         }
 
         return $builder->build();
@@ -86,7 +86,7 @@ class ComposerPackageTransformer implements PackageTransformer
      * @param string $name Package name.
      * @return string
      */
-    protected function normalize_package_name($name): string
+    protected function normalizePackageName($name): string
     {
         $name = strtolower($name);
         return preg_replace('/[^a-z0-9_\-\.]+/i', '', $name);

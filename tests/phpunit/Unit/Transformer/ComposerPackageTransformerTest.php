@@ -26,15 +26,15 @@ class ComposerPackageTransformerTest extends TestCase
         $factory = new PackageFactory($manager);
 
         $this->package = $factory->create('plugin')
-            ->set_slug('AcmeCode')
+            ->setSlug('AcmeCode')
             ->build();
 
         $this->transformer = new ComposerPackageTransformer($factory);
     }
 
-    public function test_package_name_is_lowercased(): void
+    public function testPackageNameIsLowercased(): void
     {
         $package = $this->transformer->transform($this->package);
-        $this->assertSame('satispress/acmecode', $package->get_name());
+        $this->assertSame('satispress/acmecode', $package->getName());
     }
 }

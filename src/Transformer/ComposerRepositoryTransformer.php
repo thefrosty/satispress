@@ -112,18 +112,18 @@ class ComposerRepositoryTransformer implements PackageRepositoryTransformer
 
         foreach ($repository->all() as $package) {
             /* @var Package $package Package. */
-            if (!$package->has_releases()) {
+            if (!$package->hasReleases()) {
                 continue;
             }
 
-            $names[] = $this->get_package_name($package);
+            $names[] = $this->getPackageName($package);
         }
 
         sort($names);
 
         return [
             'packages' => [],
-            'metadata-url' => Metadata::get_url_template(),
+            'metadata-url' => Metadata::getUrlTemplate(),
             'available-packages' => $names,
             'warning' => self::COMPOSER_V1_WARNING,
             'warning-versions' => self::COMPOSER_V1_VERSIONS,
@@ -138,9 +138,9 @@ class ComposerRepositoryTransformer implements PackageRepositoryTransformer
      * @param Package $package Package instance.
      * @return string
      */
-    public function get_package_name(Package $package): string
+    public function getPackageName(Package $package): string
     {
-        return $this->composer_transformer->transform($package)->get_name();
+        return $this->composer_transformer->transform($package)->getName();
     }
 
     /**
@@ -151,13 +151,13 @@ class ComposerRepositoryTransformer implements PackageRepositoryTransformer
      * @param Package $package Package instance.
      * @return array List of version data.
      */
-    public function transform_package(Package $package): array
+    public function transformPackage(Package $package): array
     {
-        if (!$package->has_releases()) {
+        if (!$package->hasReleases()) {
             return [];
         }
 
-        return array_values($this->transform_item($this->composer_transformer->transform($package)));
+        return array_values($this->transformItem($this->composer_transformer->transform($package)));
     }
 
     /**
@@ -166,14 +166,14 @@ class ComposerRepositoryTransformer implements PackageRepositoryTransformer
      * @param Package $package Package instance.
      * @return array
      */
-    protected function transform_item(Package $package): array
+    protected function transformItem(Package $package): array
     {
         $data = [];
 
-        foreach ($package->get_releases() as $release) {
+        foreach ($package->getReleases() as $release) {
             // Cache the release in case an artifact doesn't already exist for
             // the installed version.
-            if ($package->is_installed() && $package->is_installed_release($release)) {
+            if ($package->isInstalled() && $package->isInstalledRelease($release)) {
                 try {
                     $release = $this->release_manager->archive($release);
                 } catch (SatispressException $e) {
@@ -181,44 +181,44 @@ class ComposerRepositoryTransformer implements PackageRepositoryTransformer
                         'Error archiving {package}.',
                         [
                             'exception' => $e,
-                            'package' => $package->get_name(),
+                            'package' => $package->getName(),
                         ]
                     );
                 }
             }
 
-            $version = $release->get_version();
+            $version = $release->getVersion();
 
             try {
                 $data[ $version ] = [
-                    'name' => $package->get_name(),
+                    'name' => $package->getName(),
                     'version' => $version,
                     'version_normalized' => $this->version_parser->normalize($version),
                     'dist' => [
                         'type' => 'zip',
-                        'url' => $release->get_download_url(),
+                        'url' => $release->getDownloadUrl(),
                         'shasum' => $this->release_manager->checksum('sha1', $release),
                     ],
                     'require' => [
                         'composer/installers' => '^1.0 || ^2.0',
                     ],
-                    'type' => $package->get_type(),
+                    'type' => $package->getType(),
                     'authors' => [
                         [
-                            'name' => $package->get_author(),
-                            'homepage' => esc_url($package->get_author_url()),
+                            'name' => $package->getAuthor(),
+                            'homepage' => esc_url($package->getAuthorUrl()),
                         ],
                     ],
-                    'description' => $package->get_description(),
-                    'homepage' => $package->get_homepage(),
-                    'published-time' => $this->release_manager->published_time($release)->format(DateTimeInterface::RFC3339),
+                    'description' => $package->getDescription(),
+                    'homepage' => $package->getHomepage(),
+                    'published-time' => $this->release_manager->publishedTime($release)->format(DateTimeInterface::RFC3339),
                 ];
             } catch (FileNotFound $e) {
                 $this->logger->error(
                     'Package artifact could not be found for {package}:{version}.',
                     [
                         'exception' => $e,
-                        'package' => $package->get_name(),
+                        'package' => $package->getName(),
                         'version' => $version,
                     ]
                 );
@@ -227,7 +227,7 @@ class ComposerRepositoryTransformer implements PackageRepositoryTransformer
                     'Invalid version string for {package}:{version}.',
                     [
                         'exception' => $e,
-                        'package' => $package->get_name(),
+                        'package' => $package->getName(),
                         'version' => $version,
                     ]
                 );

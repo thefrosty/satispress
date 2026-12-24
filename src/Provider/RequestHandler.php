@@ -97,23 +97,23 @@ class RequestHandler extends AbstractHookProvider
         }
 
         try {
-            $response = $this->check_authentication();
+            $response = $this->checkAuthentication();
 
             if ($response === null) {
-                $controller = $this->get_route_controller($route);
+                $controller = $this->getRouteController($route);
                 $response = $controller->handle($this->request);
             }
         } catch (Throwable $e) {
-            if ($this->should_rethrow($e)) {
+            if ($this->shouldRethrow($e)) {
                 throw $e;
             }
 
-            $response = Response::from_exception($e);
+            $response = Response::fromException($e);
         }
 
-        $this->send_headers($response->get_headers());
-        status_header($response->get_status());
-        $response->get_body()->emit();
+        $this->sendHeaders($response->getHeaders());
+        status_header($response->getStatus());
+        $response->getBody()->emit();
         exit;
     }
 
@@ -129,7 +129,7 @@ class RequestHandler extends AbstractHookProvider
      *
      * @return Response|null
      */
-    protected function check_authentication(): ?Response
+    protected function checkAuthentication(): ?Response
     {
         $server = new WP_REST_Server();
         $result = $server->check_authentication();
@@ -138,7 +138,7 @@ class RequestHandler extends AbstractHookProvider
             return null;
         }
 
-        return Response::from_rest_authentication_error($result);
+        return Response::fromRestAuthenticationError($result);
     }
 
     /**
@@ -146,12 +146,12 @@ class RequestHandler extends AbstractHookProvider
      *
      * @since 0.3.0
      *
-     * @see WP_REST_Server::send_header()
+     * @see WP_REST_Server::sendHeader()
      *
      * @param string $name Header name.
      * @param string|bool $value Header value.
      */
-    protected function send_header(string $name, $value): void
+    protected function sendHeader(string $name, $value): void
     {
         /*
          * Sanitize as per RFC2616 (Section 4.2):
@@ -171,10 +171,10 @@ class RequestHandler extends AbstractHookProvider
      *
      * @param array $headers HTTP headers.
      */
-    protected function send_headers(array $headers): void
+    protected function sendHeaders(array $headers): void
     {
         foreach ($headers as $name => $value) {
-            $this->send_header($name, $value);
+            $this->sendHeader($name, $value);
         }
     }
 
@@ -187,7 +187,7 @@ class RequestHandler extends AbstractHookProvider
      * @throws HttpException If the route doesn't exist.
      * @return Route
      */
-    protected function get_route_controller(string $route): Route
+    protected function getRouteController(string $route): Route
     {
         if (!$this->controllers->has($route)) {
             throw HttpException::forUnknownRoute($route);
@@ -210,9 +210,9 @@ class RequestHandler extends AbstractHookProvider
      * @param Throwable $e Exception.
      * @return bool
      */
-    protected function should_rethrow(Throwable $e): bool
+    protected function shouldRethrow(Throwable $e): bool
     {
-        return !$e instanceof HttpException && $this->is_debug_mode();
+        return !$e instanceof HttpException && $this->isDebugMode();
     }
 
     /**
@@ -222,7 +222,7 @@ class RequestHandler extends AbstractHookProvider
      *
      * @return bool
      */
-    protected function is_debug_mode(): bool
+    protected function isDebugMode(): bool
     {
         $is_debug_mode = defined('WP_DEBUG') && WP_DEBUG === true;
         return apply_filters('satispress_debug_mode', $is_debug_mode);

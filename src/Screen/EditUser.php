@@ -67,8 +67,8 @@ class EditUser extends AbstractHookProvider
             return;
         }
 
-        add_action('load-profile.php', [$this, 'load_screen']);
-        add_action('load-user-edit.php', [$this, 'load_screen']);
+        add_action('load-profile.php', [$this, 'loadScreen']);
+        add_action('load-user-edit.php', [$this, 'loadScreen']);
     }
 
     /**
@@ -76,11 +76,11 @@ class EditUser extends AbstractHookProvider
      *
      * @since 0.3.0
      */
-    public function load_screen(): void
+    public function loadScreen(): void
     {
-        add_action('admin_enqueue_scripts', [$this, 'enqueue_assets']);
-        add_action('edit_user_profile', [$this, 'render_api_keys_section']);
-        add_action('show_user_profile', [$this, 'render_api_keys_section']);
+        add_action('admin_enqueue_scripts', [$this, 'enqueueAssets']);
+        add_action('edit_user_profile', [$this, 'renderApiKeysSection']);
+        add_action('show_user_profile', [$this, 'renderApiKeysSection']);
     }
 
     /**
@@ -88,7 +88,7 @@ class EditUser extends AbstractHookProvider
      *
      * @since 0.3.0
      */
-    public function enqueue_assets(): void
+    public function enqueueAssets(): void
     {
         wp_enqueue_script('satispress-admin');
         wp_enqueue_style('satispress-admin');
@@ -115,7 +115,7 @@ class EditUser extends AbstractHookProvider
      *
      * @param WP_User $user WordPress user instance.
      */
-    public function render_api_keys_section(WP_User $user): void
+    public function renderApiKeysSection(WP_User $user): void
     {
         printf('<h2>%s</h2>', esc_html__('SatisPress API Keys', 'satispress'));
         printf('<div id="satispress-api-key-manager" data-user-id="%s"></div>', esc_attr($user->ID));

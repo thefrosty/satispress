@@ -23,7 +23,7 @@ class PluginReleasesTest extends TestCase
     {
         parent::setUp();
 
-        Functions\when('get_site_transient')->justReturn($this->get_update_transient());
+        Functions\when('get_site_transient')->justReturn($this->getUpdateTransient());
 
         $archiver = new Archiver(new NullLogger());
         $storage = new LocalStorage(SATISPRESS_TESTS_DIR . '/Fixture/wp-content/uploads/satispress/packages');
@@ -31,44 +31,44 @@ class PluginReleasesTest extends TestCase
         $package = new Plugin();
 
         $this->builder = new PluginBuilder($package, $manager)
-            ->set_basename('basic/basic.php')
-            ->set_slug('basic');
+            ->setBasename('basic/basic.php')
+            ->setSlug('basic');
     }
 
-    public function test_get_cached_releases_from_storage(): void
+    public function testGetCachedReleasesFromStorage(): void
     {
         $package = $this->builder
-            ->add_cached_releases()
+            ->addCachedReleases()
             ->build();
 
-        $this->assertInstanceOf(Release::class, $package->get_release('1.0.0'));
+        $this->assertInstanceOf(Release::class, $package->getRelease('1.0.0'));
     }
 
-    public function test_get_cached_releases_includes_installed_version(): void
+    public function testGetCachedReleasesIncludesInstalledVersion(): void
     {
         $package = $this->builder
-            ->set_installed(true)
-            ->set_installed_version('1.3.1')
-            ->add_initial_releases()
-            ->add_cached_releases()
+            ->setInstalled(true)
+            ->setInstalledVersion('1.3.1')
+            ->addInitialReleases()
+            ->addCachedReleases()
             ->build();
 
-        $this->assertSame('1.3.1', $package->get_installed_release()->get_version());
+        $this->assertSame('1.3.1', $package->getInstalledRelease()->getVersion());
     }
 
-    public function test_get_cached_releases_includes_pending_update(): void
+    public function testGetCachedReleasesIncludesPendingUpdate(): void
     {
         $package = $this->builder
-            ->set_installed(true)
-            ->set_installed_version('1.3.1')
-            ->add_initial_releases()
-            ->add_cached_releases()
+            ->setInstalled(true)
+            ->setInstalledVersion('1.3.1')
+            ->addInitialReleases()
+            ->addCachedReleases()
             ->build();
 
-        $this->assertSame('2.0.0', $package->get_latest_release()->get_version());
+        $this->assertSame('2.0.0', $package->getLatestRelease()->getVersion());
     }
 
-    protected function get_update_transient()
+    protected function getUpdateTransient()
     {
         return (object)[
             'response' => [

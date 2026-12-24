@@ -45,7 +45,7 @@ final class Factory
         }
 
         if (empty($token)) {
-            $token = self::generate_token();
+            $token = self::generateToken();
         }
 
         return new ApiKey($user, $token, $data);
@@ -58,7 +58,7 @@ final class Factory
      *
      * @return string
      */
-    private static function generate_token(): string
+    private static function generateToken(): string
     {
         return generate_random_string(ApiKey::TOKEN_LENGTH);
     }

@@ -29,7 +29,7 @@ interface ApiKeyRepository
      * @param string $token API Key token.
      * @return ApiKey|null
      */
-    public function find_by_token(#[SensitiveParameter] string $token): ?ApiKey;
+    public function findByToken(#[SensitiveParameter] string $token): ?ApiKey;
 
     /**
      * Retrieve all API keys for a given user.
@@ -39,7 +39,7 @@ interface ApiKeyRepository
      * @param WP_User $user WordPress user.
      * @return ApiKey[] List of API keys.
      */
-    public function find_for_user(WP_User $user): array;
+    public function findForUser(WP_User $user): array;
 
     /**
      * Revoke an API Key.

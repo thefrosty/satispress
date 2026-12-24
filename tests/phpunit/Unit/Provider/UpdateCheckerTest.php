@@ -37,63 +37,63 @@ class UpdateCheckerTest extends TestCase
         parent::tearDown();
     }
 
-    public function test_enabled_for_release_zip_installs(): void
+    public function testEnabledForReleaseZipInstalls(): void
     {
-        $this->add_bundled_vendor();
+        $this->addBundledVendor();
 
-        $this->assertTrue($this->get_update_checker()->is_enabled());
+        $this->assertTrue($this->getUpdateChecker()->isEnabled());
     }
 
-    public function test_disabled_for_composer_installs(): void
+    public function testDisabledForComposerInstalls(): void
     {
-        $this->assertFalse($this->get_update_checker()->is_enabled());
+        $this->assertFalse($this->getUpdateChecker()->isEnabled());
     }
 
-    public function test_disabled_for_git_checkouts(): void
+    public function testDisabledForGitCheckouts(): void
     {
-        $this->add_bundled_vendor();
+        $this->addBundledVendor();
         mkdir($this->directory . '.git');
 
-        $this->assertFalse($this->get_update_checker()->is_enabled());
+        $this->assertFalse($this->getUpdateChecker()->isEnabled());
     }
 
-    public function test_disabled_when_git_updater_is_active(): void
+    public function testDisabledWhenGitUpdaterIsActive(): void
     {
-        $this->add_bundled_vendor();
+        $this->addBundledVendor();
 
         $update_checker = new class () extends UpdateChecker {
             public const array GIT_UPDATER_CLASSES = [UpdateCheckerTest::class];
         };
-        $update_checker->set_plugin($this->get_plugin());
+        $update_checker->set_plugin($this->getPlugin());
 
-        $this->assertFalse($update_checker->is_enabled());
+        $this->assertFalse($update_checker->isEnabled());
     }
 
-    public function test_filter_can_enable_update_checker(): void
+    public function testFilterCanEnableUpdateChecker(): void
     {
         Filters\expectApplied('satispress_enable_update_checker')
             ->once()
             ->with(false)
             ->andReturn(true);
 
-        $this->assertTrue($this->get_update_checker()->is_enabled());
+        $this->assertTrue($this->getUpdateChecker()->isEnabled());
     }
 
-    protected function add_bundled_vendor(): void
+    protected function addBundledVendor(): void
     {
         mkdir($this->directory . 'vendor');
         touch($this->directory . 'vendor/autoload.php');
     }
 
-    protected function get_update_checker(): UpdateChecker
+    protected function getUpdateChecker(): UpdateChecker
     {
         $update_checker = new UpdateChecker();
-        $update_checker->set_plugin($this->get_plugin());
+        $update_checker->set_plugin($this->getPlugin());
 
         return $update_checker;
     }
 
-    protected function get_plugin(): PluginInterface
+    protected function getPlugin(): PluginInterface
     {
         $plugin = $this->createMock(PluginInterface::class);
         $plugin->method('get_path')->willReturnCallback(fn(string $path = '') => $this->directory . ltrim($path, '/'));

@@ -75,15 +75,15 @@ class Settings extends AbstractHookProvider
     public function register_hooks(): void
     {
         if (is_multisite()) {
-            add_action('network_admin_menu', [$this, 'add_menu_item']);
+            add_action('network_admin_menu', [$this, 'addMenuItem']);
         } else {
-            add_action('admin_menu', [$this, 'add_menu_item']);
+            add_action('admin_menu', [$this, 'addMenuItem']);
         }
 
-        add_filter('plugin_action_links_' . $this->plugin->get_basename(), [$this, 'add_settings_link']);
-        add_action('admin_init', [$this, 'register_settings']);
-        add_action('admin_init', [$this, 'add_sections']);
-        add_action('admin_init', [$this, 'add_settings']);
+        add_filter('plugin_action_links_' . $this->plugin->get_basename(), [$this, 'addSettingsLink']);
+        add_action('admin_init', [$this, 'registerSettings']);
+        add_action('admin_init', [$this, 'addSections']);
+        add_action('admin_init', [$this, 'addSettings']);
     }
 
     /**
@@ -91,7 +91,7 @@ class Settings extends AbstractHookProvider
      *
      * @since 0.2.0
      */
-    public function add_menu_item(): void
+    public function addMenuItem(): void
     {
         $parent_slug = 'options-general.php';
         if (is_network_admin()) {
@@ -104,10 +104,10 @@ class Settings extends AbstractHookProvider
             esc_html__('SatisPress', 'satispress'),
             Capabilities::MANAGE_OPTIONS,
             'satispress',
-            [$this, 'render_screen']
+            [$this, 'renderScreen']
         );
 
-        add_action('load-' . $page_hook, [$this, 'load_screen']);
+        add_action('load-' . $page_hook, [$this, 'loadScreen']);
     }
 
     /**
@@ -115,11 +115,11 @@ class Settings extends AbstractHookProvider
      *
      * @since 0.3.0
      */
-    public function load_screen(): void
+    public function loadScreen(): void
     {
-        add_action('admin_enqueue_scripts', [$this, 'enqueue_assets']);
-        add_action('admin_notices', [HealthCheck::class, 'display_authorization_notice']);
-        add_action('admin_notices', [HealthCheck::class, 'display_permalink_notice']);
+        add_action('admin_enqueue_scripts', [$this, 'enqueueAssets']);
+        add_action('admin_notices', [HealthCheck::class, 'displayAuthorizationNotice']);
+        add_action('admin_notices', [HealthCheck::class, 'displayPermalinkNotice']);
     }
 
     /**
@@ -127,7 +127,7 @@ class Settings extends AbstractHookProvider
      *
      * @since 0.2.0
      */
-    public function enqueue_assets(): void
+    public function enqueueAssets(): void
     {
         wp_enqueue_script('satispress-admin');
         wp_enqueue_style('satispress-admin');
@@ -167,7 +167,7 @@ class Settings extends AbstractHookProvider
      * @param array $actions An array of plugin action links.
      * @return array
      */
-    public function add_settings_link(array $actions): array
+    public function addSettingsLink(array $actions): array
     {
         array_unshift(
             $actions,
@@ -187,9 +187,9 @@ class Settings extends AbstractHookProvider
      *
      * @since 0.2.0
      */
-    public function register_settings(): void
+    public function registerSettings(): void
     {
-        register_setting('satispress', 'satispress', [$this, 'sanitize_settings']);
+        register_setting('satispress', 'satispress', [$this, 'sanitizeSettings']);
     }
 
     /**
@@ -197,7 +197,7 @@ class Settings extends AbstractHookProvider
      *
      * @since 0.2.0
      */
-    public function add_sections(): void
+    public function addSections(): void
     {
         add_settings_section(
             'default',
@@ -212,12 +212,12 @@ class Settings extends AbstractHookProvider
      *
      * @since 0.2.0
      */
-    public function add_settings(): void
+    public function addSettings(): void
     {
         add_settings_field(
             'vendor',
             '<label for="satispress-vendor">' . esc_html__('Vendor', 'satispress') . '</label>',
-            [$this, 'render_field_vendor'],
+            [$this, 'renderFieldVendor'],
             'satispress',
             'default'
         );
@@ -231,7 +231,7 @@ class Settings extends AbstractHookProvider
      * @param mixed $value Settings values.
      * @return array Sanitized and filtered settings values.
      */
-    public function sanitize_settings(mixed $value): array
+    public function sanitizeSettings(mixed $value): array
     {
         // WordPress can pass a non-array, e.g. null when the option is deleted.
         $value = is_array($value) ? $value : [];
@@ -248,7 +248,7 @@ class Settings extends AbstractHookProvider
      *
      * @since 0.2.0
      */
-    public function render_screen(): void
+    public function renderScreen(): void
     {
         // The view uses these variables.
         // phpcs:disable SlevomatCodingStandard.Variables.UnusedVariable.UnusedVariable
@@ -285,9 +285,9 @@ class Settings extends AbstractHookProvider
      *
      * @since 0.2.0
      */
-    public function render_field_vendor(): void
+    public function renderFieldVendor(): void
     {
-        $value = $this->get_setting('vendor', '');
+        $value = $this->getSetting('vendor', '');
         ?>
         <p>
             <input type="text" name="satispress[vendor]" id="satispress-vendor" value="<?php echo esc_attr($value); ?>"><br />
@@ -305,7 +305,7 @@ class Settings extends AbstractHookProvider
      * @param mixed $default Optional. Default setting value.
      * @return mixed
      */
-    protected function get_setting(string $key, mixed $default = null): mixed
+    protected function getSetting(string $key, mixed $default = null): mixed
     {
         $option = get_option('satispress');
 

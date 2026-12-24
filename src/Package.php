@@ -25,7 +25,7 @@ interface Package
      *
      * @return string
      */
-    public function get_author(): string;
+    public function getAuthor(): string;
 
     /**
      * Retrieve the author URL.
@@ -34,7 +34,7 @@ interface Package
      *
      * @return string
      */
-    public function get_author_url(): string;
+    public function getAuthorUrl(): string;
 
     /**
      * Retrieve the description.
@@ -43,7 +43,7 @@ interface Package
      *
      * @return string
      */
-    public function get_description(): string;
+    public function getDescription(): string;
 
     /**
      * Retrieve the package directory.
@@ -52,7 +52,7 @@ interface Package
      *
      * @return string
      */
-    public function get_directory(): string;
+    public function getDirectory(): string;
 
     /**
      * Retrieve the list of files in the package.
@@ -62,7 +62,7 @@ interface Package
      * @param array $excludes Optional. Array of file names to exclude.
      * @return array
      */
-    public function get_files(array $excludes = []): array;
+    public function getFiles(array $excludes = []): array;
 
     /**
      * Retrieve the homepage URL.
@@ -71,7 +71,7 @@ interface Package
      *
      * @return string
      */
-    public function get_homepage(): string;
+    public function getHomepage(): string;
 
     /**
      * Retrieve the name.
@@ -80,7 +80,7 @@ interface Package
      *
      * @return string
      */
-    public function get_name(): string;
+    public function getName(): string;
 
     /**
      * Retrieve the path to a file in the package.
@@ -90,7 +90,7 @@ interface Package
      * @param string $path Optional. Path relative to the package root.
      * @return string
      */
-    public function get_path(string $path = ''): string;
+    public function getPath(string $path = ''): string;
 
     /**
      * Retrieve the slug.
@@ -99,7 +99,7 @@ interface Package
      *
      * @return string
      */
-    public function get_slug(): string;
+    public function getSlug(): string;
 
     /**
      * Retrieve the package type.
@@ -108,7 +108,7 @@ interface Package
      *
      * @return string
      */
-    public function get_type(): string;
+    public function getType(): string;
 
     /**
      * Whether the package is installed.
@@ -117,7 +117,7 @@ interface Package
      *
      * @return bool
      */
-    public function is_installed(): bool;
+    public function isInstalled(): bool;
 
     /**
      * Whether the package has any releases.
@@ -126,7 +126,7 @@ interface Package
      *
      * @return bool
      */
-    public function has_releases(): bool;
+    public function hasReleases(): bool;
 
     /**
      * Retrieve a release by version.
@@ -137,7 +137,7 @@ interface Package
      * @throws InvalidReleaseVersion If the version is invalid.
      * @return Release
      */
-    public function get_release(string $version): Release;
+    public function getRelease(string $version): Release;
 
     /**
      * Retrieve releases.
@@ -146,7 +146,7 @@ interface Package
      *
      * @return Release[]
      */
-    public function get_releases(): array;
+    public function getReleases(): array;
 
     /**
      * Retrieve the installed version.
@@ -155,7 +155,7 @@ interface Package
      *
      * @return string
      */
-    public function get_installed_version(): string;
+    public function getInstalledVersion(): string;
 
     /**
      * Retrieve the installed release.
@@ -164,7 +164,7 @@ interface Package
      *
      * @return Release
      */
-    public function get_installed_release(): Release;
+    public function getInstalledRelease(): Release;
 
     /**
      * Whether a given release is the currently installed version.
@@ -174,7 +174,7 @@ interface Package
      * @param Release $release Release.
      * @return bool
      */
-    public function is_installed_release(Release $release): bool;
+    public function isInstalledRelease(Release $release): bool;
 
     /**
      * Retrieve the version for the latest release.
@@ -184,7 +184,7 @@ interface Package
      * @throws InvalidReleaseVersion If the package doesn't have any releases.
      * @return string
      */
-    public function get_latest_version(): string;
+    public function getLatestVersion(): string;
 
     /**
      * Retrieve the latest release.
@@ -194,7 +194,7 @@ interface Package
      * @throws InvalidReleaseVersion If the package doesn't have any releases.
      * @return Release
      */
-    public function get_latest_release(): Release;
+    public function getLatestRelease(): Release;
 
     /**
      * Retrieve a link to download the latest release.
@@ -204,7 +204,7 @@ interface Package
      * @throws InvalidReleaseVersion If the package doesn't have any releases.
      * @return string
      */
-    public function get_latest_download_url(): string;
+    public function getLatestDownloadUrl(): string;
 
     /**
      * Whether an update is available.
@@ -213,5 +213,5 @@ interface Package
      *
      * @return bool
      */
-    public function is_update_available(): bool;
+    public function isUpdateAvailable(): bool;
 }

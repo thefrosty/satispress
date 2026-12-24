@@ -63,7 +63,7 @@ class ServiceProvider implements ServiceProviderInterface
         );
 
         $container['archiver'] = static fn($container) => new Archiver($container['logger'])
-                ->register_validators($container['validators.artifact']);
+                ->registerValidators($container['validators.artifact']);
 
         $container['authentication.servers'] = static function ($container) {
             $servers = apply_filters(
@@ -223,22 +223,22 @@ class ServiceProvider implements ServiceProviderInterface
             $themes = apply_filters('satispress_themes', (array)get_option('satispress_themes', []));
 
             $repository = $container['repository.installed']
-                ->with_filter(
+                ->withFilter(
                     static function ($package) use ($plugins) {
                         if (!$package instanceof Plugin) {
                             return true;
                         }
 
-                        return in_array($package->get_basename(), $plugins, true);
+                        return in_array($package->getBasename(), $plugins, true);
                     }
                 )
-                ->with_filter(
+                ->withFilter(
                     static function ($package) use ($themes) {
                         if (!$package instanceof Theme) {
                             return true;
                         }
 
-                        return in_array($package->get_slug(), $themes, true);
+                        return in_array($package->getSlug(), $themes, true);
                     }
                 );
 

@@ -63,7 +63,7 @@ class Htaccess
      *
      * @param array $rules List of rules to add.
      */
-    public function add_rules(array $rules): void
+    public function addRules(array $rules): void
     {
         $this->rules = array_merge($this->rules, $rules);
     }
@@ -75,7 +75,7 @@ class Htaccess
      *
      * @return string
      */
-    public function get_file(): string
+    public function getFile(): string
     {
         return $this->path . '.htaccess';
     }
@@ -89,7 +89,7 @@ class Htaccess
      *
      * @return array
      */
-    public function get_rules(): array
+    public function getRules(): array
     {
         return (array)apply_filters('satispress_htaccess_rules', $this->rules);
     }
@@ -101,9 +101,9 @@ class Htaccess
      *
      * @return bool True if the file exists, false otherwise.
      */
-    public function file_exists(): bool
+    public function fileExists(): bool
     {
-        return file_exists($this->get_file());
+        return file_exists($this->getFile());
     }
 
     /**
@@ -113,11 +113,11 @@ class Htaccess
      *
      * @return bool
      */
-    public function is_writable(): bool
+    public function isWritable(): bool
     {
-        $file = $this->get_file();
+        $file = $this->getFile();
 
-        return ( !$this->file_exists() && is_writable($this->path) ) || is_writable($file);
+        return ( !$this->fileExists() && is_writable($this->path) ) || is_writable($file);
     }
 
     /**
@@ -127,7 +127,7 @@ class Htaccess
      */
     public function save(): void
     {
-        $rules = $this->get_rules();
-        insert_with_markers($this->get_file(), 'SatisPress', $rules);
+        $rules = $this->getRules();
+        insert_with_markers($this->getFile(), 'SatisPress', $rules);
     }
 }

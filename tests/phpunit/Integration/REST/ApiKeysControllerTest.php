@@ -36,7 +36,7 @@ class ApiKeysControllerTest extends TestCase
         self::delete_user(self::$subscriber_id);
     }
 
-    public function test_delete_without_capability_does_not_reveal_token_existence(): void
+    public function testDeleteWithoutCapabilityDoesNotRevealTokenExistence(): void
     {
         wp_set_current_user(self::$subscriber_id);
 
@@ -48,17 +48,17 @@ class ApiKeysControllerTest extends TestCase
         $this->assertSame(HTTP::FORBIDDEN, $response->get_status());
     }
 
-    public function test_listing_keys_for_unknown_user_returns_not_found(): void
+    public function testListingKeysForUnknownUserReturnsNotFound(): void
     {
         wp_set_current_user(self::$admin_id);
 
         $request = new WP_REST_Request('GET', self::ROUTE);
         $request->set_param('user', PHP_INT_MAX);
 
-        $this->assertSame(HTTP::NOT_FOUND, rest_do_request($request)->get_status());
+        $this->assertSame(HTTP::NOT_FOUND, rest_do_request($request)->getStatus());
     }
 
-    public function test_creating_key_for_unknown_user_returns_not_found(): void
+    public function testCreatingKeyForUnknownUserReturnsNotFound(): void
     {
         wp_set_current_user(self::$admin_id);
 
@@ -66,10 +66,10 @@ class ApiKeysControllerTest extends TestCase
         $request->set_param('user', PHP_INT_MAX);
         $request->set_param('name', 'Test');
 
-        $this->assertSame(HTTP::NOT_FOUND, rest_do_request($request)->get_status());
+        $this->assertSame(HTTP::NOT_FOUND, rest_do_request($request)->getStatus());
     }
 
-    public function test_listing_keys_requires_user_param(): void
+    public function testListingKeysRequiresUserParam(): void
     {
         wp_set_current_user(self::$admin_id);
 

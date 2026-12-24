@@ -28,7 +28,7 @@ interface Server
      * @param Request $request Request instance.
      * @return bool
      */
-    public function check_scheme(Request $request): bool;
+    public function checkScheme(Request $request): bool;
 
     /**
      * Handle authentication.

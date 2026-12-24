@@ -24,7 +24,7 @@ class PluginTest extends TestCase
     {
         parent::setUp();
 
-        Functions\when('get_plugin_data')->justReturn($this->get_plugin_data());
+        Functions\when('get_plugin_data')->justReturn($this->getPluginData());
         Functions\when('get_site_transient')->justReturn(new stdClass());
 
         $archiver = new Archiver(new NullLogger());
@@ -35,42 +35,42 @@ class PluginTest extends TestCase
         $this->builder = new PluginBuilder($package, $manager);
     }
 
-    public function test_get_plugin_from_source(): void
+    public function testGetPluginFromSource(): void
     {
         $package = $this->builder
-            ->from_source('basic/basic.php')
+            ->fromSource('basic/basic.php')
             ->build();
 
         $this->assertInstanceOf(Plugin::class, $package);
 
-        $this->assertSame('Basic, Inc.', $package->get_author());
-        $this->assertSame('https://example.com/', $package->get_author_url());
-        $this->assertSame('basic/basic.php', $package->get_basename());
-        $this->assertSame(WP_PLUGIN_DIR . '/basic/', $package->get_directory());
-        $this->assertSame('https://example.com/plugin/basic/', $package->get_homepage());
-        $this->assertSame('Basic Plugin', $package->get_name());
-        $this->assertSame('1.3.1', $package->get_installed_version());
-        $this->assertSame('basic', $package->get_slug());
-        $this->assertSame('plugin', $package->get_type());
-        $this->assertTrue($package->is_installed());
+        $this->assertSame('Basic, Inc.', $package->getAuthor());
+        $this->assertSame('https://example.com/', $package->getAuthorUrl());
+        $this->assertSame('basic/basic.php', $package->getBasename());
+        $this->assertSame(WP_PLUGIN_DIR . '/basic/', $package->getDirectory());
+        $this->assertSame('https://example.com/plugin/basic/', $package->getHomepage());
+        $this->assertSame('Basic Plugin', $package->getName());
+        $this->assertSame('1.3.1', $package->getInstalledVersion());
+        $this->assertSame('basic', $package->getSlug());
+        $this->assertSame('plugin', $package->getType());
+        $this->assertTrue($package->isInstalled());
     }
 
-    public function test_is_single_file_plugin(): void
+    public function testIsSingleFilePlugin(): void
     {
-        $package = $this->builder->from_source('basic/basic.php')->build();
-        $this->assertFalse($package->is_single_file());
+        $package = $this->builder->fromSource('basic/basic.php')->build();
+        $this->assertFalse($package->isSingleFile());
 
-        $package = $this->builder->from_source('hello.php')->build();
-        $this->assertTrue($package->is_single_file());
+        $package = $this->builder->fromSource('hello.php')->build();
+        $this->assertTrue($package->isSingleFile());
     }
 
-    public function test_get_files_for_single_file_plugin(): void
+    public function testGetFilesForSingleFilePlugin(): void
     {
-        $package = $this->builder->from_source('hello.php')->build();
-        $this->assertSame(1, count($package->get_files()));
+        $package = $this->builder->fromSource('hello.php')->build();
+        $this->assertSame(1, count($package->getFiles()));
     }
 
-    protected function get_plugin_data()
+    protected function getPluginData()
     {
         return [
             'AuthorName' => 'Basic, Inc.',

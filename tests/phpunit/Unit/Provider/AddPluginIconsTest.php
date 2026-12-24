@@ -21,41 +21,41 @@ class AddPluginIconsTest extends TestCase
         AddPluginIcons::ICON_2X => 'https://example.com/icon-256x256.png',
     ];
 
-    public function test_empty_icons_do_not_register_the_filter(): void
+    public function testEmptyIconsDoNotRegisterTheFilter(): void
     {
         $provider = new AddPluginIcons([]);
         $provider->register_hooks();
 
-        $this->assertFalse(has_filter('all_plugins', [$provider, 'filter_all_plugins']));
+        $this->assertFalse(has_filter('all_plugins', [$provider, 'filterAllPlugins']));
     }
 
-    public function test_icons_register_the_filters(): void
+    public function testIconsRegisterTheFilters(): void
     {
         $provider = new AddPluginIcons([AddPluginIcons::ICON_SVG => 'https://example.com/icon.svg']);
 
-        Filters\expectAdded('all_plugins')->once()->with([$provider, 'filter_all_plugins']);
+        Filters\expectAdded('all_plugins')->once()->with([$provider, 'filterAllPlugins']);
         // After the update checker's own filters, so the icons aren't overwritten.
-        Filters\expectAdded('plugins_api')->once()->with([$provider, 'filter_plugins_api'], 30, 3);
-        Filters\expectAdded('site_transient_update_plugins')->once()->with([$provider, 'filter_update_plugins'], 20);
+        Filters\expectAdded('plugins_api')->once()->with([$provider, 'filterPluginsApi'], 30, 3);
+        Filters\expectAdded('site_transient_update_plugins')->once()->with([$provider, 'filterUpdatePlugins'], 20);
 
         $provider->register_hooks();
     }
 
-    public function test_only_unknown_icons_do_not_register_filters(): void
+    public function testOnlyUnknownIconsDoNotRegisterFilters(): void
     {
         $provider = new AddPluginIcons(['ignored' => 'https://example.com/nope.png']);
         $provider->register_hooks();
 
-        $this->assertFalse(has_filter('all_plugins', [$provider, 'filter_all_plugins']));
+        $this->assertFalse(has_filter('all_plugins', [$provider, 'filterAllPlugins']));
     }
 
-    public function test_plugins_api_adds_icons_to_satispress_information(): void
+    public function testPluginsApiAddsIconsToSatispressInformation(): void
     {
         $result = (object)['slug' => self::SLUG];
 
         $result->{AddPluginIcons::PLUGIN_DATA_ICONS} = ['default' => 'https://example.com/default.png'];
 
-        $result = $this->get_provider()->filter_plugins_api($result, AddPluginIcons::PLUGINS_API_ACTION, (object)['slug' => self::SLUG]);
+        $result = $this->getProvider()->filterPluginsApi($result, AddPluginIcons::PLUGINS_API_ACTION, (object)['slug' => self::SLUG]);
 
         $this->assertSame(
             ['default' => 'https://example.com/default.png'] + self::ICONS,
@@ -63,22 +63,22 @@ class AddPluginIconsTest extends TestCase
         );
     }
 
-    public function test_plugins_api_ignores_other_requests(): void
+    public function testPluginsApiIgnoresOtherRequests(): void
     {
-        $provider = $this->get_provider();
+        $provider = $this->getProvider();
         $result = (object)['slug' => 'other'];
 
-        $this->assertSame($result, $provider->filter_plugins_api($result, AddPluginIcons::PLUGINS_API_ACTION, (object)['slug' => 'other']));
+        $this->assertSame($result, $provider->filterPluginsApi($result, AddPluginIcons::PLUGINS_API_ACTION, (object)['slug' => 'other']));
         $this->assertObjectNotHasProperty(AddPluginIcons::PLUGIN_DATA_ICONS, $result);
 
         $result = (object)['slug' => self::SLUG];
-        $provider->filter_plugins_api($result, 'query_plugins', (object)['slug' => self::SLUG]);
+        $provider->filterPluginsApi($result, 'query_plugins', (object)['slug' => self::SLUG]);
         $this->assertObjectNotHasProperty(AddPluginIcons::PLUGIN_DATA_ICONS, $result);
 
-        $this->assertFalse($provider->filter_plugins_api(false, AddPluginIcons::PLUGINS_API_ACTION, (object)['slug' => self::SLUG]));
+        $this->assertFalse($provider->filterPluginsApi(false, AddPluginIcons::PLUGINS_API_ACTION, (object)['slug' => self::SLUG]));
     }
 
-    public function test_update_transient_adds_icons_to_satispress_rows(): void
+    public function testUpdateTransientAddsIconsToSatispressRows(): void
     {
         $transient = (object)[
             'response' => [
@@ -88,23 +88,23 @@ class AddPluginIconsTest extends TestCase
             'no_update' => [],
         ];
 
-        $transient = $this->get_provider()->filter_update_plugins($transient);
+        $transient = $this->getProvider()->filterUpdatePlugins($transient);
 
         $this->assertSame(self::ICONS, $transient->response[ self::BASENAME ]->{AddPluginIcons::PLUGIN_DATA_ICONS});
         $this->assertObjectNotHasProperty(AddPluginIcons::PLUGIN_DATA_ICONS, $transient->response['other/other.php']);
 
         $transient = (object)['no_update' => [self::BASENAME => (object)['new_version' => '4.0.1']]];
-        $transient = $this->get_provider()->filter_update_plugins($transient);
+        $transient = $this->getProvider()->filterUpdatePlugins($transient);
 
         $this->assertSame(self::ICONS, $transient->no_update[ self::BASENAME ]->{AddPluginIcons::PLUGIN_DATA_ICONS});
     }
 
-    public function test_update_transient_ignores_non_objects(): void
+    public function testUpdateTransientIgnoresNonObjects(): void
     {
-        $this->assertFalse($this->get_provider()->filter_update_plugins(false));
+        $this->assertFalse($this->getProvider()->filterUpdatePlugins(false));
     }
 
-    public function test_filter_adds_known_icon_sizes(): void
+    public function testFilterAddsKnownIconSizes(): void
     {
         $provider = new AddPluginIcons(
             [
@@ -113,9 +113,9 @@ class AddPluginIconsTest extends TestCase
                 'ignored' => 'https://example.com/nope.png',
             ]
         );
-        $provider->set_plugin($this->get_plugin());
+        $provider->set_plugin($this->getPlugin());
 
-        $plugins = $provider->filter_all_plugins(
+        $plugins = $provider->filterAllPlugins(
             [
                 self::BASENAME => [ 'Name' => 'SatisPress' ],
                 'other/other.php' => [ 'Name' => 'Other' ],
@@ -130,25 +130,25 @@ class AddPluginIconsTest extends TestCase
         $this->assertArrayNotHasKey(AddPluginIcons::PLUGIN_DATA_ICONS, $plugins['other/other.php']);
     }
 
-    public function test_filter_ignores_a_missing_satispress(): void
+    public function testFilterIgnoresAMissingSatispress(): void
     {
         $provider = new AddPluginIcons([AddPluginIcons::ICON_SVG => 'https://example.com/icon.svg']);
-        $provider->set_plugin($this->get_plugin());
+        $provider->set_plugin($this->getPlugin());
 
         $plugins = ['other/other.php' => ['Name' => 'Other']];
 
-        $this->assertSame($plugins, $provider->filter_all_plugins($plugins));
+        $this->assertSame($plugins, $provider->filterAllPlugins($plugins));
     }
 
-    protected function get_provider(): AddPluginIcons
+    protected function getProvider(): AddPluginIcons
     {
         $provider = new AddPluginIcons(self::ICONS);
-        $provider->set_plugin($this->get_plugin());
+        $provider->set_plugin($this->getPlugin());
 
         return $provider;
     }
 
-    protected function get_plugin(): PluginInterface
+    protected function getPlugin(): PluginInterface
     {
         $plugin = $this->createMock(PluginInterface::class);
         $plugin->method('get_basename')->willReturn(self::BASENAME);

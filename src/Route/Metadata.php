@@ -87,7 +87,7 @@ class Metadata implements Route
      *
      * @return string
      */
-    public static function get_url_template(): string
+    public static function getUrlTemplate(): string
     {
         $permalink = get_option('permalink_structure');
 
@@ -127,24 +127,24 @@ class Metadata implements Route
             throw HttpException::forUnknownPackage($name);
         }
 
-        $package = $this->find_package($name);
+        $package = $this->findPackage($name);
         if ($package === null) {
             throw HttpException::forUnknownPackage($name);
         }
 
         // Transform first; it archives the installed release if needed.
-        $versions = $this->transformer->transform_package($package);
+        $versions = $this->transformer->transformPackage($package);
         if (empty($versions)) {
             throw HttpException::forUnknownPackage($name);
         }
 
         $headers = [];
-        $last_modified = $this->get_last_modified($package);
+        $last_modified = $this->getLastModified($package);
 
         if ($last_modified !== null) {
             $headers['Last-Modified'] = $last_modified->format(self::HTTP_DATE_FORMAT);
 
-            if ($this->is_not_modified($request, $last_modified)) {
+            if ($this->isNotModified($request, $last_modified)) {
                 return new Response(new NullBody(), HTTP::NOT_MODIFIED, $headers);
             }
         }
@@ -173,10 +173,10 @@ class Metadata implements Route
      * @param string $name Lowercase Composer package name.
      * @return Package|null
      */
-    protected function find_package(string $name): ?Package
+    protected function findPackage(string $name): ?Package
     {
         foreach ($this->repository->all() as $package) {
-            if ($package->has_releases() && $this->transformer->get_package_name($package) === $name) {
+            if ($package->hasReleases() && $this->transformer->getPackageName($package) === $name) {
                 // A package the user can't view is reported as unknown, so its
                 // existence isn't revealed and a cached copy isn't confirmed.
                 return current_user_can(Capabilities::VIEW_PACKAGE, $package) ? $package : null;
@@ -194,9 +194,9 @@ class Metadata implements Route
      * @param Package $package Package instance.
      * @return DateTimeImmutable|null
      */
-    protected function get_last_modified(Package $package): ?DateTimeImmutable
+    protected function getLastModified(Package $package): ?DateTimeImmutable
     {
-        $last_modified = $this->release_manager->last_modified($package);
+        $last_modified = $this->release_manager->lastModified($package);
 
         if ($last_modified === null) {
             return null;
@@ -218,7 +218,7 @@ class Metadata implements Route
      * @param DateTimeImmutable $last_modified Time the metadata last changed.
      * @return bool
      */
-    protected function is_not_modified(Request $request, DateTimeImmutable $last_modified): bool
+    protected function isNotModified(Request $request, DateTimeImmutable $last_modified): bool
     {
         $header = $request->get_header('if_modified_since');
         if (empty($header)) {

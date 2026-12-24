@@ -22,7 +22,7 @@ class PackageUpdateTest extends TestCase
 
     const UPDATE_VERSION = '2.0.0';
 
-    public static function update_row_provider(): array
+    public static function updateRowProvider(): array
     {
         $valid = [
             'new_version' => self::UPDATE_VERSION,
@@ -43,46 +43,46 @@ class PackageUpdateTest extends TestCase
         ];
     }
 
-    #[DataProvider('update_row_provider')]
-    public function test_plugin_pending_update(mixed $row, bool $expected): void
+    #[DataProvider('updateRowProvider')]
+    public function testPluginPendingUpdate(mixed $row, bool $expected): void
     {
-        $this->mock_transient('update_plugins', 'basic/basic.php', $row);
+        $this->mockTransient('update_plugins', 'basic/basic.php', $row);
 
-        $package = new PluginBuilder(new Plugin(), $this->get_release_manager())
-            ->set_basename('basic/basic.php')
-            ->set_slug('basic');
+        $package = new PluginBuilder(new Plugin(), $this->getReleaseManager())
+            ->setBasename('basic/basic.php')
+            ->setSlug('basic');
 
-        $this->assert_pending_update($package->set_installed(true)->set_installed_version(self::INSTALLED_VERSION)->add_initial_releases()->build(), $expected);
+        $this->assertPendingUpdate($package->setInstalled(true)->setInstalledVersion(self::INSTALLED_VERSION)->addInitialReleases()->build(), $expected);
     }
 
-    #[DataProvider('update_row_provider')]
-    public function test_theme_pending_update(mixed $row, bool $expected): void
+    #[DataProvider('updateRowProvider')]
+    public function testThemePendingUpdate(mixed $row, bool $expected): void
     {
-        $this->mock_transient('update_themes', 'basic', $row);
+        $this->mockTransient('update_themes', 'basic', $row);
 
-        $package = new ThemeBuilder(new Theme(), $this->get_release_manager())
-            ->set_slug('basic');
+        $package = new ThemeBuilder(new Theme(), $this->getReleaseManager())
+            ->setSlug('basic');
 
-        $this->assert_pending_update($package->set_installed(true)->set_installed_version(self::INSTALLED_VERSION)->add_initial_releases()->build(), $expected);
+        $this->assertPendingUpdate($package->setInstalled(true)->setInstalledVersion(self::INSTALLED_VERSION)->addInitialReleases()->build(), $expected);
     }
 
-    public function test_missing_transient_has_no_pending_update(): void
+    public function testMissingTransientHasNoPendingUpdate(): void
     {
         Functions\when('get_site_transient')->justReturn(false);
 
-        $package = new ThemeBuilder(new Theme(), $this->get_release_manager())
-            ->set_slug('basic')
-            ->set_installed(true)
-            ->set_installed_version(self::INSTALLED_VERSION)
-            ->add_initial_releases()
+        $package = new ThemeBuilder(new Theme(), $this->getReleaseManager())
+            ->setSlug('basic')
+            ->setInstalled(true)
+            ->setInstalledVersion(self::INSTALLED_VERSION)
+            ->addInitialReleases()
             ->build();
 
-        $this->assert_pending_update($package, false);
+        $this->assertPendingUpdate($package, false);
     }
 
-    public function test_installed_and_update_versions_are_sanitized(): void
+    public function testInstalledAndUpdateVersionsAreSanitized(): void
     {
-        $this->mock_transient(
+        $this->mockTransient(
             'update_plugins',
             'basic/basic.php',
             [
@@ -91,38 +91,38 @@ class PackageUpdateTest extends TestCase
             ]
         );
 
-        $package = new PluginBuilder(new Plugin(), $this->get_release_manager())
-            ->set_basename('basic/basic.php')
-            ->set_slug('basic')
-            ->set_installed(true)
-            ->set_installed_version('2.7 | built on 11.12.2020 11:47')
-            ->add_initial_releases()
+        $package = new PluginBuilder(new Plugin(), $this->getReleaseManager())
+            ->setBasename('basic/basic.php')
+            ->setSlug('basic')
+            ->setInstalled(true)
+            ->setInstalledVersion('2.7 | built on 11.12.2020 11:47')
+            ->addInitialReleases()
             ->build();
 
-        $this->assertSame('2.7', $package->get_installed_version());
-        $this->assertSame(['2.8', '2.7'], array_keys($package->get_releases()));
+        $this->assertSame('2.7', $package->getInstalledVersion());
+        $this->assertSame(['2.8', '2.7'], array_keys($package->getReleases()));
     }
 
-    protected function assert_pending_update(Package $package, bool $expected): void
+    protected function assertPendingUpdate(Package $package, bool $expected): void
     {
-        $releases = $package->get_releases();
+        $releases = $package->getReleases();
 
         $this->assertArrayHasKey(self::INSTALLED_VERSION, $releases);
         $this->assertSame($expected, isset($releases[ self::UPDATE_VERSION ]));
 
         if ($expected) {
-            $this->assertSame(self::PACKAGE_URL, $releases[ self::UPDATE_VERSION ]->get_source_url());
+            $this->assertSame(self::PACKAGE_URL, $releases[ self::UPDATE_VERSION ]->getSourceUrl());
         }
     }
 
-    protected function mock_transient(string $transient, string $key, mixed $row): void
+    protected function mockTransient(string $transient, string $key, mixed $row): void
     {
         Functions\expect('get_site_transient')
             ->with($transient)
             ->andReturn((object)['response' => [$key => $row]]);
     }
 
-    protected function get_release_manager(): ReleaseManager
+    protected function getReleaseManager(): ReleaseManager
     {
         return $this->getMockBuilder(ReleaseManager::class)
             ->disableOriginalConstructor()
