@@ -11,7 +11,6 @@ declare(strict_types=1);
 
 namespace TheFrosty\SatisPress\Provider;
 
-use Cedaro\WP\Plugin\AbstractHookProvider;
 use Psr\Log\LoggerInterface;
 use TheFrosty\SatisPress\Exception\SatispressException;
 use TheFrosty\SatisPress\Package;
@@ -19,8 +18,7 @@ use TheFrosty\SatisPress\Release;
 use TheFrosty\SatisPress\ReleaseManager;
 use TheFrosty\SatisPress\Repository\PackageRepository;
 use TheFrosty\SatisPress\VersionSanitizer;
-use function add_action;
-use function add_filter;
+use TheFrosty\WpUtilities\Plugin\AbstractHookProvider;
 use function array_diff;
 use function compact;
 use function current_filter;
@@ -97,36 +95,15 @@ class PackageArchiver extends AbstractHookProvider
      *
      * @since 0.3.0
      */
-    public function register_hooks(): void
+    public function addHooks(): void
     {
-        add_action('add_option_satispress_plugins', [$this, 'archiveOnOptionAdd'], 10, 2);
-        add_action('add_option_satispress_themes', [$this, 'archiveOnOptionAdd'], 10, 2);
-        add_action('update_option_satispress_plugins', [$this, 'archiveOnOptionUpdate'], 10, 3);
-        add_action('update_option_satispress_themes', [$this, 'archiveOnOptionUpdate'], 10, 3);
-        add_filter('pre_set_site_transient_update_plugins', [$this, 'archiveUpdates'], 9999);
-        add_filter('pre_set_site_transient_update_themes', [$this, 'archiveUpdates'], 9999);
-        add_filter('upgrader_post_install', [$this, 'archiveOnUpgrade'], 10, 3);
-    }
-
-    /**
-     * Archive packages when they're added to the allowlist.
-     *
-     * Archiving packages when they're added helps ensure a checksum can
-     * be included in packages.json.
-     *
-     * @since 0.3.0
-     *
-     * @param string $option_name Option name.
-     * @param array $value Value.
-     */
-    public function archiveOnOptionAdd(string $option_name, $value): void
-    {
-        if (empty($value) || !is_array($value)) {
-            return;
-        }
-
-        $type = $option_name === 'satispress_plugins' ? 'plugin' : 'theme';
-        $this->archivePackages($value, $type);
+        $this->addAction('add_option_satispress_plugins', [$this, 'archiveOnOptionAdd'], 10, 2);
+        $this->addAction('add_option_satispress_themes', [$this, 'archiveOnOptionAdd'], 10, 2);
+        $this->addAction('update_option_satispress_plugins', [$this, 'archiveOnOptionUpdate'], 10, 3);
+        $this->addAction('update_option_satispress_themes', [$this, 'archiveOnOptionUpdate'], 10, 3);
+        $this->addFilter('pre_set_site_transient_update_plugins', [$this, 'archiveUpdates'], 9999);
+        $this->addFilter('pre_set_site_transient_update_themes', [$this, 'archiveUpdates'], 9999);
+        $this->addFilter('upgrader_post_install', [$this, 'archiveOnUpgrade'], 10, 3);
     }
 
     /**
@@ -261,6 +238,27 @@ class PackageArchiver extends AbstractHookProvider
     }
 
     /**
+     * Archive packages when they're added to the allowlist.
+     *
+     * Archiving packages when they're added helps ensure a checksum can
+     * be included in packages.json.
+     *
+     * @since 0.3.0
+     *
+     * @param string $option_name Option name.
+     * @param array $value Value.
+     */
+    protected function archiveOnOptionAdd(string $option_name, $value): void
+    {
+        if (empty($value) || !is_array($value)) {
+            return;
+        }
+
+        $type = $option_name === 'satispress_plugins' ? 'plugin' : 'theme';
+        $this->archivePackages($value, $type);
+    }
+
+    /**
      * Archive a list of packages.
      *
      * @since 0.3.0
@@ -286,7 +284,7 @@ class PackageArchiver extends AbstractHookProvider
      */
     protected function isSatispressUpgrade(array $hook_extra, array $data): bool
     {
-        $basename = $this->plugin->get_basename();
+        $basename = $this->getPlugin()->getBasename();
 
         if (isset($hook_extra['plugin'])) {
             return $basename === $hook_extra['plugin'];

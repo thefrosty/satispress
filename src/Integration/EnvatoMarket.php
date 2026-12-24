@@ -11,8 +11,7 @@ declare(strict_types=1);
 
 namespace TheFrosty\SatisPress\Integration;
 
-use Cedaro\WP\Plugin\AbstractHookProvider;
-use function add_filter;
+use TheFrosty\WpUtilities\Plugin\AbstractHookProvider;
 use function envato_market;
 use function is_string;
 use function parse_str;
@@ -33,9 +32,9 @@ class EnvatoMarket extends AbstractHookProvider
      *
      * @since 0.7.0
      */
-    public function register_hooks(): void
+    public function addHooks(): void
     {
-        add_filter('satispress_package_download_url', [$this, 'filterPackageDownloadUrl']);
+        $this->addFilter('satispress_package_download_url', [$this, 'filterPackageDownloadUrl']);
     }
 
     /**
@@ -53,7 +52,7 @@ class EnvatoMarket extends AbstractHookProvider
      * @param string $download_url Download URL.
      * @return string
      */
-    public function filterPackageDownloadUrl(string $download_url): string
+    protected function filterPackageDownloadUrl(string $download_url): string
     {
         if (str_contains($download_url, 'envato-market') && strrpos($download_url, 'deferred_download') !== false) {
             parse_str((string)wp_parse_url($download_url, PHP_URL_QUERY), $vars);

@@ -11,7 +11,7 @@ declare(strict_types=1);
 
 namespace TheFrosty\SatisPress\Provider;
 
-use Cedaro\WP\Plugin\AbstractHookProvider;
+use TheFrosty\WpUtilities\Plugin\AbstractHookProvider;
 use function register_activation_hook;
 use function update_option;
 
@@ -27,9 +27,9 @@ class Activation extends AbstractHookProvider
      *
      * @since 0.3.0
      */
-    public function register_hooks(): void
+    public function addHooks(): void
     {
-        register_activation_hook($this->plugin->get_file(), [$this, 'activate']);
+        register_activation_hook($this->getPlugin()->getFile(), [$this, 'activate']);
     }
 
     /**

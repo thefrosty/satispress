@@ -4,9 +4,9 @@ declare(strict_types=1);
 namespace TheFrosty\Tests\SatisPress\Provider;
 
 use Override;
-use Pimple\ServiceIterator;
 use ReflectionClass;
 use TheFrosty\SatisPress\Capabilities as Caps;
+use TheFrosty\SatisPress\Container\ServiceLocator;
 use TheFrosty\SatisPress\HTTP\Request;
 use TheFrosty\SatisPress\Provider\Authentication;
 use TheFrosty\Tests\SatisPress\TestCase;
@@ -18,7 +18,6 @@ use function base64_encode;
 use function current_user_can;
 use function remove_filter;
 use function TheFrosty\SatisPress\get_packages_permalink;
-use function TheFrosty\SatisPress\plugin;
 use function wp_get_current_user;
 use function wp_set_current_user;
 
@@ -30,7 +29,7 @@ class AuthenticationTest extends TestCase
 
     public static function wpSetUpBeforeClass($factory): void
     {
-        $container = plugin()->get_container();
+        $container = self::getContainer();
         $user = $factory->user->create_and_get();
         $api_key = $container->get('api_key.factory')->create($user);
 
@@ -51,7 +50,7 @@ class AuthenticationTest extends TestCase
 
         $GLOBALS['current_user'] = null;
 
-        $this->provider = plugin()->get_container()->get('hooks.authentication');
+        $this->provider = self::getContainer()->get(Authentication::class);
         add_filter('determine_current_user', [$this->provider, 'determineCurrentUser']);
     }
 
@@ -157,14 +156,14 @@ class AuthenticationTest extends TestCase
 
     public function testServersAreResolvedWhenFirstNeeded(): void
     {
-        $container = plugin()->get_container();
+        $container = self::getContainer();
         $resolved = 0;
         $provider = new Authentication(
             static function () use ($container, &$resolved) {
                 ++$resolved;
 
                 // Like the container entry, read the filter only when resolving.
-                return new ServiceIterator($container, apply_filters('satispress_authentication_servers', []));
+                return new ServiceLocator($container, apply_filters('satispress_authentication_servers', []));
             },
             new Request()
         );
@@ -183,9 +182,9 @@ class AuthenticationTest extends TestCase
 
     public function testPublicAccessWhenAuthenticationIsDisabled(): void
     {
-        $container = plugin()->get_container();
-        $servers = new ServiceIterator($container, []);
-        $provider = new Authentication($servers, new Request());
+        $container = self::getContainer();
+        $servers = new ServiceLocator($container, []);
+        $provider = new Authentication(static fn(): ServiceLocator => $servers, new Request());
         add_filter('user_has_cap', [$provider, 'maybeAllowPublicAccess']);
 
         $this->assertTrue(current_user_can(Caps::DOWNLOAD_PACKAGES));

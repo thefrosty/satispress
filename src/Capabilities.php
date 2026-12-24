@@ -14,7 +14,7 @@ declare(strict_types=1);
 
 namespace TheFrosty\SatisPress;
 
-use function wp_roles;
+use function get_role;
 
 /**
  * Capabilities.
@@ -55,9 +55,11 @@ final class Capabilities
      */
     public static function register(): void
     {
-        $wp_roles = wp_roles();
-        $wp_roles->add_cap('administrator', self::DOWNLOAD_PACKAGES);
-        $wp_roles->add_cap('administrator', self::VIEW_PACKAGES);
-        $wp_roles->add_cap('administrator', self::MANAGE_OPTIONS);
+        // Unlike WP_Roles::add_cap(), this also updates the role for the rest of the current request.
+        $role = get_role('administrator');
+
+        foreach ([self::DOWNLOAD_PACKAGES, self::VIEW_PACKAGES, self::MANAGE_OPTIONS] as $capability) {
+            $role?->add_cap($capability);
+        }
     }
 }

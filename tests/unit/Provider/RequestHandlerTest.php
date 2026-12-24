@@ -7,10 +7,10 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use RuntimeException;
 use TheFrosty\SatisPress\Exception\AuthenticationException;
 use TheFrosty\SatisPress\Exception\HttpException;
+use TheFrosty\SatisPress\Provider\RequestHandler;
 use TheFrosty\Tests\SatisPress\TestCase;
 use Throwable;
 use function add_filter;
-use function TheFrosty\SatisPress\plugin;
 
 class RequestHandlerTest extends TestCase
 {
@@ -41,7 +41,7 @@ class RequestHandlerTest extends TestCase
 
     protected function shouldRethrow(Throwable $e): bool
     {
-        $handler = plugin()->get_container()->get('hooks.request_handler');
+        $handler = $this->getContainer()->get(RequestHandler::class);
 
         return (fn(): bool => $this->shouldRethrow($e))->call($handler);
     }

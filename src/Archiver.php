@@ -17,7 +17,6 @@ namespace TheFrosty\SatisPress;
 
 use LogicException;
 use PclZip;
-use Pimple\ServiceIterator;
 use Psr\Log\LoggerInterface;
 use TheFrosty\SatisPress\Exception\FileDownloadFailed;
 use TheFrosty\SatisPress\Exception\FileOperationFailed;
@@ -80,10 +79,10 @@ class Archiver
      *
      * @since 0.7.0
      *
-     * @param ServiceIterator $validators Artifact validators.
+     * @param iterable $validators Artifact validators.
      * @return $this
      */
-    public function registerValidators(ServiceIterator $validators)
+    public function registerValidators(iterable $validators)
     {
         $this->validators = $validators;
         return $this;

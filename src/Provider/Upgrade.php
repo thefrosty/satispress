@@ -11,7 +11,6 @@ declare(strict_types=1);
 
 namespace TheFrosty\SatisPress\Provider;
 
-use Cedaro\WP\Plugin\AbstractHookProvider;
 use Psr\Log\LoggerInterface;
 use TheFrosty\SatisPress\Capabilities;
 use TheFrosty\SatisPress\Exception\SatispressException;
@@ -20,7 +19,7 @@ use TheFrosty\SatisPress\ReleaseManager;
 use TheFrosty\SatisPress\Repository\PackageRepository;
 use TheFrosty\SatisPress\Storage\Local;
 use TheFrosty\SatisPress\Storage\Storage;
-use function add_action;
+use TheFrosty\WpUtilities\Plugin\AbstractHookProvider;
 use function basename;
 use function dirname;
 use function file_exists;
@@ -130,9 +129,9 @@ class Upgrade extends AbstractHookProvider
      *
      * @since 0.3.0
      */
-    public function register_hooks(): void
+    public function addHooks(): void
     {
-        add_action('admin_init', [$this, 'maybeUpgrade']);
+        $this->addAction('admin_init', [$this, 'maybeUpgrade']);
     }
 
     /**

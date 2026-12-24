@@ -33,6 +33,14 @@ Sites and Composer clients depend on these, so 5.x keeps them:
 - WordPress plugins and themes used as dev dependencies come from [WP Packages](https://wp-packages.org/) (`wp-plugin/*`, `wp-theme/*`), never WPackagist.
 - Admin screens meet WCAG 2.2 AA.
 
+## Layout
+
+- `satispress.php`: plugin header, `VERSION`, the autoloader, and `Bootstrap::init()`.
+- `src/Bootstrap.php`: builds the plugin with wp-utilities' `PluginFactory` and registers the hook providers. Authentication is registered while SatisPress loads, the rest on `plugins_loaded` priority 5, between the `satispress_compose` and `satispress_composed` actions.
+- `src/ServiceProvider.php`: the PHP-DI container's entries, with a constant for each ID. Other plugins replace entries in a `satispress_compose` callback with `$container->set()`.
+- `src/Container/ServiceLocator.php`: a group of entries that are created when they're used, such as the REST controllers.
+- `src/Provider`, `src/Screen` and `src/Integration`: hook providers, extending wp-utilities' `AbstractHookProvider`. Callbacks added with `addAction()` and `addFilter()` can be protected. Callbacks passed straight to WordPress, such as `add_submenu_page()`'s, must be public.
+
 ## Upgrades run mixed code
 
 While WordPress replaces SatisPress' files, the request keeps running the old version's code but autoloads classes from the new files. Code that runs after the files are replaced must not load a class that the other version doesn't have. `PackageArchiver` stops archiving for the rest of the request once SatisPress has replaced itself.

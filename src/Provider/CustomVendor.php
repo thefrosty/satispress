@@ -11,8 +11,7 @@ declare(strict_types=1);
 
 namespace TheFrosty\SatisPress\Provider;
 
-use Cedaro\WP\Plugin\AbstractHookProvider;
-use function add_filter;
+use TheFrosty\WpUtilities\Plugin\AbstractHookProvider;
 use function get_option;
 
 /**
@@ -25,9 +24,9 @@ class CustomVendor extends AbstractHookProvider
     /**
      * Register hooks.
      */
-    public function register_hooks(): void
+    public function addHooks(): void
     {
-        add_filter('satispress_vendor', [$this, 'filterVendor'], 5);
+        $this->addFilter('satispress_vendor', [$this, 'filterVendor'], 5);
     }
 
     /**
@@ -38,7 +37,7 @@ class CustomVendor extends AbstractHookProvider
      * @param string $vendor Vendor string.
      * @return string
      */
-    public function filterVendor(string $vendor): string
+    protected function filterVendor(string $vendor): string
     {
         $option = get_option('satispress');
         if (!empty($option['vendor'])) {

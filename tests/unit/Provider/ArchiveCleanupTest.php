@@ -35,7 +35,7 @@ class ArchiveCleanupTest extends TestCase
         $this->archive('removed-plugin', ['1.0.0']);
         $this->archive('removed-theme', ['1.0.0']);
         $provider = $this->getProvider();
-        $provider->register_hooks();
+        $provider->addHooks();
 
         do_action('deleted_plugin', 'removed-plugin/removed-plugin.php', true);
 

@@ -11,10 +11,8 @@ declare(strict_types=1);
 
 namespace TheFrosty\SatisPress\Provider;
 
-use Cedaro\WP\Plugin\AbstractHookProvider;
+use TheFrosty\WpUtilities\Plugin\AbstractHookProvider;
 use WP_Rewrite;
-use function add_action;
-use function add_filter;
 use function add_rewrite_rule;
 use function flush_rewrite_rules;
 use function get_option;
@@ -58,27 +56,12 @@ class RewriteRules extends AbstractHookProvider
      *
      * @since 0.3.0
      */
-    public function register_hooks(): void
+    public function addHooks(): void
     {
-        add_filter('query_vars', [$this, 'registerQueryVars']);
-        add_action('init', [$this, 'registerRewriteRules']);
-        add_action('generate_rewrite_rules', [$this, 'registerExternalRewriteRules']);
-        add_action('wp_loaded', [$this, 'maybeFlushRewriteRules']);
-    }
-
-    /**
-     * Register query variables.
-     *
-     * @since 0.3.0
-     *
-     * @param array $vars List of query variables.
-     * @return array
-     */
-    public function registerQueryVars(array $vars): array
-    {
-        $vars[] = 'satispress_params';
-        $vars[] = 'satispress_route';
-        return $vars;
+        $this->addFilter('query_vars', [$this, 'registerQueryVars']);
+        $this->addAction('init', [$this, 'registerRewriteRules']);
+        $this->addAction('generate_rewrite_rules', [$this, 'registerExternalRewriteRules']);
+        $this->addAction('wp_loaded', [$this, 'maybeFlushRewriteRules']);
     }
 
     /**
@@ -112,29 +95,6 @@ class RewriteRules extends AbstractHookProvider
     }
 
     /**
-     * Register external rewrite rules.
-     *
-     * This added to .htaccess on Apache servers to account for cases where
-     * WordPress doesn't handle the .json file extension.
-     *
-     * @since 0.3.0
-     *
-     * @param WP_Rewrite $wp_rewrite WP rewrite API.
-     */
-    public function registerExternalRewriteRules(WP_Rewrite $wp_rewrite): void
-    {
-        $wp_rewrite->add_external_rule(
-            self::PACKAGES_RULE,
-            'index.php?satispress_route=composer'
-        );
-
-        $wp_rewrite->add_external_rule(
-            self::METADATA_RULE,
-            'index.php?satispress_route=metadata&satispress_params[package]=$1'
-        );
-    }
-
-    /**
      * Flush the rewrite rules if needed.
      *
      * Rules are flushed when the flag option is set (on activation and
@@ -158,6 +118,44 @@ class RewriteRules extends AbstractHookProvider
 
         update_option('satispress_flush_rewrite_rules', 'no');
         flush_rewrite_rules();
+    }
+
+    /**
+     * Register query variables.
+     *
+     * @since 0.3.0
+     *
+     * @param array $vars List of query variables.
+     * @return array
+     */
+    protected function registerQueryVars(array $vars): array
+    {
+        $vars[] = 'satispress_params';
+        $vars[] = 'satispress_route';
+        return $vars;
+    }
+
+    /**
+     * Register external rewrite rules.
+     *
+     * This added to .htaccess on Apache servers to account for cases where
+     * WordPress doesn't handle the .json file extension.
+     *
+     * @since 0.3.0
+     *
+     * @param WP_Rewrite $wp_rewrite WP rewrite API.
+     */
+    protected function registerExternalRewriteRules(WP_Rewrite $wp_rewrite): void
+    {
+        $wp_rewrite->add_external_rule(
+            self::PACKAGES_RULE,
+            'index.php?satispress_route=composer'
+        );
+
+        $wp_rewrite->add_external_rule(
+            self::METADATA_RULE,
+            'index.php?satispress_route=metadata&satispress_params[package]=$1'
+        );
     }
 
     /**

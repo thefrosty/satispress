@@ -11,9 +11,8 @@ declare(strict_types=1);
 
 namespace TheFrosty\SatisPress\Provider;
 
-use Cedaro\WP\Plugin\AbstractHookProvider;
 use TheFrosty\SatisPress\Capabilities as Caps;
-use function add_filter;
+use TheFrosty\WpUtilities\Plugin\AbstractHookProvider;
 
 /**
  * Capabilities provider class.
@@ -27,9 +26,9 @@ class Capabilities extends AbstractHookProvider
      *
      * @since 0.3.0
      */
-    public function register_hooks(): void
+    public function addHooks(): void
     {
-        add_filter('map_meta_cap', [$this, 'mapMetaCap'], 10, 4);
+        $this->addFilter('map_meta_cap', [$this, 'mapMetaCap'], 10, 4);
     }
 
     /**
@@ -41,7 +40,7 @@ class Capabilities extends AbstractHookProvider
      * @param string $cap Capability name.
      * @return array
      */
-    public function mapMetaCap(array $caps, string $cap): array
+    protected function mapMetaCap(array $caps, string $cap): array
     {
         $caps = match ($cap) {
             Caps::DOWNLOAD_PACKAGE => [Caps::DOWNLOAD_PACKAGES],

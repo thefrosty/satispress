@@ -11,7 +11,7 @@ declare(strict_types=1);
 
 namespace TheFrosty\SatisPress\Provider;
 
-use Cedaro\WP\Plugin\AbstractHookProvider;
+use TheFrosty\WpUtilities\Plugin\AbstractHookProvider;
 use function delete_option;
 use function delete_transient;
 use function register_deactivation_hook;
@@ -28,9 +28,9 @@ class Deactivation extends AbstractHookProvider
      *
      * @since 0.3.0
      */
-    public function register_hooks(): void
+    public function addHooks(): void
     {
-        register_deactivation_hook($this->plugin->get_file(), [$this, 'deactivate']);
+        register_deactivation_hook($this->getPlugin()->getFile(), [$this, 'deactivate']);
     }
 
     /**

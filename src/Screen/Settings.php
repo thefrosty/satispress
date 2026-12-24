@@ -11,12 +11,10 @@ declare(strict_types=1);
 
 namespace TheFrosty\SatisPress\Screen;
 
-use Cedaro\WP\Plugin\AbstractHookProvider;
 use TheFrosty\SatisPress\Authentication\ApiKey\ApiKeyRepository;
 use TheFrosty\SatisPress\Capabilities;
 use TheFrosty\SatisPress\Provider\HealthCheck;
-use function add_action;
-use function add_filter;
+use TheFrosty\WpUtilities\Plugin\AbstractHookProvider;
 use function add_settings_field;
 use function add_settings_section;
 use function add_submenu_page;
@@ -72,18 +70,91 @@ class Settings extends AbstractHookProvider
      *
      * @since 0.3.0
      */
-    public function register_hooks(): void
+    public function addHooks(): void
     {
         if (is_multisite()) {
-            add_action('network_admin_menu', [$this, 'addMenuItem']);
+            $this->addAction('network_admin_menu', [$this, 'addMenuItem']);
         } else {
-            add_action('admin_menu', [$this, 'addMenuItem']);
+            $this->addAction('admin_menu', [$this, 'addMenuItem']);
         }
 
-        add_filter('plugin_action_links_' . $this->plugin->get_basename(), [$this, 'addSettingsLink']);
-        add_action('admin_init', [$this, 'registerSettings']);
-        add_action('admin_init', [$this, 'addSections']);
-        add_action('admin_init', [$this, 'addSettings']);
+        $this->addFilter('plugin_action_links_' . $this->getPlugin()->getBasename(), [$this, 'addSettingsLink']);
+        $this->addAction('admin_init', [$this, 'registerSettings']);
+        $this->addAction('admin_init', [$this, 'addSections']);
+        $this->addAction('admin_init', [$this, 'addSettings']);
+    }
+
+    /**
+     * Sanitize settings.
+     *
+     * @since 0.2.0
+     *
+     * @param mixed $value Settings values.
+     * @return array Sanitized and filtered settings values.
+     */
+    public function sanitizeSettings(mixed $value): array
+    {
+        // WordPress can pass a non-array, e.g. null when the option is deleted.
+        $value = is_array($value) ? $value : [];
+
+        if (!empty($value['vendor'])) {
+            $value['vendor'] = preg_replace('/[^a-z0-9_\-.]+/i', '', (string)$value['vendor']);
+        }
+
+        return (array)apply_filters('satispress_sanitize_settings', $value);
+    }
+
+    /**
+     * Display the screen.
+     *
+     * @since 0.2.0
+     */
+    public function renderScreen(): void
+    {
+        // The view uses these variables.
+		// phpcs:disable SlevomatCodingStandard.Variables.UnusedVariable.UnusedVariable
+        $permalink = esc_url(get_packages_permalink());
+
+        $tabs = [
+            'repository' => [
+                'name' => esc_html__('Repository', 'satispress'),
+                'capability' => Capabilities::VIEW_PACKAGES,
+            ],
+            'access' => [
+                'name' => esc_html__('Access', 'satispress'),
+                'capability' => Capabilities::MANAGE_OPTIONS,
+                'is_active' => false,
+            ],
+            'composer' => [
+                'name' => esc_html__('Composer', 'satispress'),
+                'capability' => Capabilities::VIEW_PACKAGES,
+            ],
+            'settings' => [
+                'name' => esc_html__('Settings', 'satispress'),
+                'capability' => Capabilities::MANAGE_OPTIONS,
+            ],
+        ];
+
+        $active_tab = 'repository';
+		// phpcs:enable
+
+        include $this->getPlugin()->getPath('views/screen-settings.php');
+    }
+
+    /**
+     * Display a field for defining the vendor.
+     *
+     * @since 0.2.0
+     */
+    public function renderFieldVendor(): void
+    {
+        $value = $this->getSetting('vendor', '');
+        ?>
+        <p>
+            <input type="text" name="satispress[vendor]" id="satispress-vendor" value="<?php echo esc_attr($value); ?>"><br />
+            <span class="description">Default is <code>satispress</code></span>
+        </p>
+        <?php
     }
 
     /**
@@ -91,7 +162,7 @@ class Settings extends AbstractHookProvider
      *
      * @since 0.2.0
      */
-    public function addMenuItem(): void
+    protected function addMenuItem(): void
     {
         $parent_slug = 'options-general.php';
         if (is_network_admin()) {
@@ -107,7 +178,7 @@ class Settings extends AbstractHookProvider
             [$this, 'renderScreen']
         );
 
-        add_action('load-' . $page_hook, [$this, 'loadScreen']);
+        $this->addAction('load-' . $page_hook, [$this, 'loadScreen']);
     }
 
     /**
@@ -115,11 +186,11 @@ class Settings extends AbstractHookProvider
      *
      * @since 0.3.0
      */
-    public function loadScreen(): void
+    protected function loadScreen(): void
     {
-        add_action('admin_enqueue_scripts', [$this, 'enqueueAssets']);
-        add_action('admin_notices', [HealthCheck::class, 'displayAuthorizationNotice']);
-        add_action('admin_notices', [HealthCheck::class, 'displayPermalinkNotice']);
+        $this->addAction('admin_enqueue_scripts', [$this, 'enqueueAssets']);
+        $this->addAction('admin_notices', [HealthCheck::class, 'displayAuthorizationNotice']);
+        $this->addAction('admin_notices', [HealthCheck::class, 'displayPermalinkNotice']);
     }
 
     /**
@@ -127,7 +198,7 @@ class Settings extends AbstractHookProvider
      *
      * @since 0.2.0
      */
-    public function enqueueAssets(): void
+    protected function enqueueAssets(): void
     {
         wp_enqueue_script('satispress-admin');
         wp_enqueue_style('satispress-admin');
@@ -167,7 +238,7 @@ class Settings extends AbstractHookProvider
      * @param array $actions An array of plugin action links.
      * @return array
      */
-    public function addSettingsLink(array $actions): array
+    protected function addSettingsLink(array $actions): array
     {
         array_unshift(
             $actions,
@@ -187,7 +258,7 @@ class Settings extends AbstractHookProvider
      *
      * @since 0.2.0
      */
-    public function registerSettings(): void
+    protected function registerSettings(): void
     {
         register_setting('satispress', 'satispress', [$this, 'sanitizeSettings']);
     }
@@ -197,7 +268,7 @@ class Settings extends AbstractHookProvider
      *
      * @since 0.2.0
      */
-    public function addSections(): void
+    protected function addSections(): void
     {
         add_settings_section(
             'default',
@@ -212,7 +283,7 @@ class Settings extends AbstractHookProvider
      *
      * @since 0.2.0
      */
-    public function addSettings(): void
+    protected function addSettings(): void
     {
         add_settings_field(
             'vendor',
@@ -221,79 +292,6 @@ class Settings extends AbstractHookProvider
             'satispress',
             'default'
         );
-    }
-
-    /**
-     * Sanitize settings.
-     *
-     * @since 0.2.0
-     *
-     * @param mixed $value Settings values.
-     * @return array Sanitized and filtered settings values.
-     */
-    public function sanitizeSettings(mixed $value): array
-    {
-        // WordPress can pass a non-array, e.g. null when the option is deleted.
-        $value = is_array($value) ? $value : [];
-
-        if (!empty($value['vendor'])) {
-            $value['vendor'] = preg_replace('/[^a-z0-9_\-.]+/i', '', (string)$value['vendor']);
-        }
-
-        return (array)apply_filters('satispress_sanitize_settings', $value);
-    }
-
-    /**
-     * Display the screen.
-     *
-     * @since 0.2.0
-     */
-    public function renderScreen(): void
-    {
-        // The view uses these variables.
-        // phpcs:disable SlevomatCodingStandard.Variables.UnusedVariable.UnusedVariable
-        $permalink = esc_url(get_packages_permalink());
-
-        $tabs = [
-            'repository' => [
-                'name' => esc_html__('Repository', 'satispress'),
-                'capability' => Capabilities::VIEW_PACKAGES,
-            ],
-            'access' => [
-                'name' => esc_html__('Access', 'satispress'),
-                'capability' => Capabilities::MANAGE_OPTIONS,
-                'is_active' => false,
-            ],
-            'composer' => [
-                'name' => esc_html__('Composer', 'satispress'),
-                'capability' => Capabilities::VIEW_PACKAGES,
-            ],
-            'settings' => [
-                'name' => esc_html__('Settings', 'satispress'),
-                'capability' => Capabilities::MANAGE_OPTIONS,
-            ],
-        ];
-
-        $active_tab = 'repository';
-        // phpcs:enable
-
-        include $this->plugin->get_path('views/screen-settings.php');
-    }
-
-    /**
-     * Display a field for defining the vendor.
-     *
-     * @since 0.2.0
-     */
-    public function renderFieldVendor(): void
-    {
-        $value = $this->getSetting('vendor', '');
-        ?>
-        <p>
-            <input type="text" name="satispress[vendor]" id="satispress-vendor" value="<?php echo esc_attr($value); ?>"><br />
-            <span class="description">Default is <code>satispress</code></span>
-        </p>
-        <?php
     }
 
     /**

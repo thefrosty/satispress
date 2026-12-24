@@ -11,16 +11,15 @@ declare(strict_types=1);
 
 namespace TheFrosty\SatisPress\Provider;
 
-use Cedaro\WP\Plugin\AbstractHookProvider;
 use Psr\Container\ContainerInterface;
 use TheFrosty\SatisPress\Exception\HttpException;
 use TheFrosty\SatisPress\HTTP\Request;
 use TheFrosty\SatisPress\HTTP\Response;
 use TheFrosty\SatisPress\Route\Route;
+use TheFrosty\WpUtilities\Plugin\AbstractHookProvider;
 use Throwable;
 use WP;
 use WP_REST_Server;
-use function add_action;
 use function apply_filters;
 use function defined;
 use function header;
@@ -71,9 +70,9 @@ class RequestHandler extends AbstractHookProvider
      *
      * @since 0.3.0
      */
-    public function register_hooks(): void
+    public function addHooks(): void
     {
-        add_action('parse_request', [$this, 'dispatch']);
+        $this->addAction('parse_request', [$this, 'dispatch']);
     }
 
     /**
@@ -84,7 +83,7 @@ class RequestHandler extends AbstractHookProvider
      * @param WP $wp Main WP instance.
      * @throws Throwable If an exception is caught and debug mode is enabled.
      */
-    public function dispatch(WP $wp): void
+    protected function dispatch(WP $wp): void
     {
         if (empty($wp->query_vars['satispress_route'])) {
             return;

@@ -11,11 +11,10 @@ declare(strict_types=1);
 
 namespace TheFrosty\SatisPress\Provider;
 
-use Cedaro\WP\Plugin\AbstractHookProvider;
 use DirectoryIterator;
 use Psr\Log\LoggerInterface;
 use TheFrosty\SatisPress\Storage\Local;
-use function add_action;
+use TheFrosty\WpUtilities\Plugin\AbstractHookProvider;
 use function apply_filters;
 use function array_diff;
 use function array_values;
@@ -80,11 +79,11 @@ class ArchiveCleanup extends AbstractHookProvider
      *
      * @since 4.1.0
      */
-    public function register_hooks(): void
+    public function addHooks(): void
     {
-        add_action('deleted_plugin', [$this, 'handleDeletedPlugin'], 10, 2);
-        add_action('deleted_theme', [$this, 'handleDeletedTheme'], 10, 2);
-        add_action('update_option_' . Upgrade::VERSION_OPTION_NAME, [$this, 'deleteOrphanedArchives'], 10, 0);
+        $this->addAction('deleted_plugin', [$this, 'handleDeletedPlugin'], 10, 2);
+        $this->addAction('deleted_theme', [$this, 'handleDeletedTheme'], 10, 2);
+        $this->addAction('update_option_' . Upgrade::VERSION_OPTION_NAME, [$this, 'deleteOrphanedArchives'], 10, 0);
     }
 
     /**

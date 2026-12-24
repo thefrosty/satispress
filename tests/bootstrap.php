@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use Psr\Log\NullLogger;
+use TheFrosty\SatisPress\ServiceProvider;
 
 require_once dirname(__DIR__) . '/vendor/autoload.php';
 
@@ -33,8 +34,8 @@ tests_add_filter('muplugins_loaded', static function (): void {
 $_working_directory = sys_get_temp_dir() . '/' . uniqid('satispress-working-directory-') . '/';
 
 tests_add_filter('satispress_compose', static function ($plugin, $container) use ($_working_directory): void {
-    $container['logger'] = new NullLogger();
-    $container['storage.working_directory'] = $_working_directory;
+    $container->set(ServiceProvider::LOGGER, new NullLogger());
+    $container->set(ServiceProvider::STORAGE_WORKING_DIRECTORY, $_working_directory);
 }, 10, 2);
 
 // Start up the WordPress testing environment.
