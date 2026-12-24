@@ -107,7 +107,7 @@ class ComposerTest extends TestCase {
 			$packages[] = $package;
 		}
 
-		$repository = new class( $packages ) extends AbstractRepository {
+		$repository = new class( $packages ) extends AbstractRepository implements PackageRepository {
 			public function __construct( private readonly array $packages ) {
 			}
 
