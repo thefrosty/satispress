@@ -237,7 +237,8 @@ class PackagesController extends AbstractPackagesController
         $composer_package = $this->composer_transformer->transform($package);
 
         return [
-            'id' => $package instanceof Plugin
+            // Plugins that aren't installed have no plugin file.
+            'id' => $package instanceof Plugin && $package->isInstalled()
                 ? preg_replace('/\.php$/', '', $package->getBasename())
                 : $package->getSlug(),
             ...parent::getPackageData($package),

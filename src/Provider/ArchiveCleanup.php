@@ -4,14 +4,14 @@ declare(strict_types=1);
 
 namespace TheFrosty\SatisPress\Provider;
 
-use DirectoryIterator;
 use Psr\Log\LoggerInterface;
+use TheFrosty\SatisPress\Package;
 use TheFrosty\SatisPress\Repository\Allowlist;
-use TheFrosty\SatisPress\Storage\Local;
+use TheFrosty\SatisPress\Repository\PackageRepository;
+use TheFrosty\SatisPress\Storage\Storage;
 use TheFrosty\WpUtilities\Plugin\AbstractHookProvider;
 use function apply_filters;
 use function array_any;
-use function array_diff;
 use function array_filter;
 use function array_values;
 use function count;
@@ -19,12 +19,11 @@ use function get_theme_root;
 use function is_dir;
 use function is_file;
 use function path_join;
-use function rmdir;
-use function scandir;
 use const WP_PLUGIN_DIR;
 
 /**
- * Deletes the archives of plugins and themes that aren't installed anymore.
+ * Deletes the archives of plugins and themes that aren't installed anymore. Packages that other plugins add with the
+ * `satispress_repositories` filter keep theirs.
  *
  * It runs when one is deleted, and after SatisPress is updated.
  * @package TheFrosty\SatisPress\Provider
@@ -37,20 +36,21 @@ class ArchiveCleanup extends AbstractHookProvider
     final public const string FILTER_ENABLED = 'satispress_delete_orphaned_archives';
 
     /**
-     * Filter for whether a package's archives can be deleted. Receives whether no installed plugin or theme has the
-     * slug, and the slug. Plugins that serve other packages have to return false for them.
+     * Filter for whether a package's archives can be deleted. Receives a boolean and the package's slug.
      */
     final public const string FILTER_IS_ORPHANED = 'satispress_is_orphaned_package';
 
     /**
      * ArchiveCleanup constructor.
-     * @param Local $storage Directory with the archives.
+     * @param Storage $storage Where archives are stored.
      * @param Allowlist $allowlist Managed plugins and themes.
+     * @param PackageRepository $managed_packages Managed packages.
      * @param LoggerInterface $logger Logger.
      */
     public function __construct(
-        private readonly Local $storage,
+        private readonly Storage $storage,
         private readonly Allowlist $allowlist,
+        private readonly PackageRepository $managed_packages,
         private readonly LoggerInterface $logger
     ) {
     }
@@ -75,7 +75,7 @@ class ArchiveCleanup extends AbstractHookProvider
             return [];
         }
 
-        $slugs = array_values(array_filter($this->getArchivedSlugs(), $this->isOrphaned(...)));
+        $slugs = array_values(array_filter($this->storage->listDirectories(), $this->isOrphaned(...)));
 
         foreach ($slugs as $slug) {
             $this->deleteArchives($slug);
@@ -131,35 +131,15 @@ class ArchiveCleanup extends AbstractHookProvider
     }
 
     /**
-     * Get the slugs of the packages that have an archive directory.
-     * @return string[]
-     */
-    private function getArchivedSlugs(): array
-    {
-        $directory = $this->storage->getAbsolutePath();
-        $slugs = [];
-
-        if (!is_dir($directory)) {
-            return $slugs;
-        }
-
-        foreach (new DirectoryIterator($directory) as $file) {
-            if ($file->isDir() && !$file->isDot()) {
-                $slugs[] = $file->getFilename();
-            }
-        }
-
-        return $slugs;
-    }
-
-    /**
      * Whether a package's archives can be deleted.
      * @param string $slug Package slug.
      * @return bool
      */
     private function isOrphaned(string $slug): bool
     {
-        return (bool)apply_filters(self::FILTER_IS_ORPHANED, !$this->isInstalled($slug), $slug);
+        $is_orphaned = !$this->isInstalled($slug) && !$this->isServedByAnotherPlugin($slug);
+
+        return (bool)apply_filters(self::FILTER_IS_ORPHANED, $is_orphaned, $slug);
     }
 
     /**
@@ -178,7 +158,20 @@ class ArchiveCleanup extends AbstractHookProvider
     }
 
     /**
-     * Delete a package's archives, and their directory if nothing else is in it.
+     * Whether another plugin added a package that isn't installed on this site.
+     * @param string $slug Slug.
+     * @return bool
+     */
+    private function isServedByAnotherPlugin(string $slug): bool
+    {
+        return array_any(
+            $this->managed_packages->all(),
+            static fn(Package $package): bool => $package->getSlug() === $slug && !$package->isInstalled()
+        );
+    }
+
+    /**
+     * Delete a package's archives.
      * @param string $slug Package slug.
      */
     private function deleteArchives(string $slug): void
@@ -187,12 +180,6 @@ class ArchiveCleanup extends AbstractHookProvider
 
         foreach ($files as $filename) {
             $this->storage->delete(path_join($slug, $filename));
-        }
-
-        $directory = $this->storage->getAbsolutePath($slug);
-
-        if (array_diff((array)scandir($directory), ['.', '..']) === []) {
-            rmdir($directory);
         }
 
         $this->logger->info('Deleted {count} archives for {package}, which is no longer installed.', [

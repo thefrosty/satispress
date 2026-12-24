@@ -23,6 +23,8 @@ Packages are exposed via a `packages.json` file for inclusion as a Composer repo
 	1. Commercial Vendors
 1. [MU Plugins](mu-plugins.md)
 1. [Logging](logging.md)
+1. [WP-CLI](cli.md)
 1. [Integrations](integrations.md)
+1. [Extending SatisPress](extending.md)
 1. [Troubleshooting](troubleshooting.md)
 1. [Alternatives](alternatives.md)

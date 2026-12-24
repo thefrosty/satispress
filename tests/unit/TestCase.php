@@ -4,11 +4,13 @@ declare(strict_types=1);
 
 namespace TheFrosty\Tests\SatisPress;
 
+use DI\Container;
 use FilesystemIterator;
 use Psr\Container\ContainerInterface;
 use RecursiveDirectoryIterator;
 use RecursiveIteratorIterator;
 use TheFrosty\SatisPress\Bootstrap;
+use TheFrosty\SatisPress\ServiceProvider;
 use TheFrosty\WpUtilities\Plugin\PluginFactory;
 use WP_UnitTestCase;
 use function add_filter;
@@ -51,6 +53,22 @@ abstract class TestCase extends WP_UnitTestCase
     protected static function getContainer(): ContainerInterface
     {
         return PluginFactory::getInstance(Bootstrap::SLUG)->getContainer();
+    }
+
+    /**
+     * Create a container with SatisPress' default entries.
+     * @return Container
+     */
+    protected function createContainer(): Container
+    {
+        $container = new Container();
+        $container->set(Bootstrap::SLUG, self::getContainer()->get(Bootstrap::SLUG));
+
+        foreach (new ServiceProvider()->getDefinitions() as $id => $definition) {
+            $container->set($id, $definition);
+        }
+
+        return $container;
     }
 
     /**

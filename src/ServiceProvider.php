@@ -59,6 +59,33 @@ class ServiceProvider extends DefaultServiceProvider
 
     public const string DATABASE = 'database';
 
+    /**
+     * Filter for the checks an archive has to pass. Receives container IDs of `Validator\ArtifactValidator` objects,
+     * keyed by priority.
+     */
+    public const string FILTER_ARTIFACT_VALIDATORS = 'satispress_artifact_validators';
+
+    /**
+     * Filter for the ways to authenticate. Receives container IDs of `Authentication\Server` objects, keyed by
+     * priority. The first one that supports a request's credentials is used.
+     */
+    public const string FILTER_AUTHENTICATION_SERVERS = 'satispress_authentication_servers';
+
+    /**
+     * Filter for the number of seconds to remember checksums.
+     */
+    public const string FILTER_CHECKSUM_CACHE_TTL = 'satispress_checksum_cache_ttl';
+
+    /**
+     * Filter for where archives are stored. Receives and returns a `Storage\Storage`.
+     */
+    public const string FILTER_STORAGE = 'satispress_storage';
+
+    /**
+     * Filter for the absolute path of the directory with the archives and temporary files.
+     */
+    public const string FILTER_WORKING_DIRECTORY = 'satispress_working_directory';
+
     public const string HTACCESS = 'htaccess.handler';
 
     public const string HTTP_REQUEST = 'http.request';
@@ -173,7 +200,7 @@ class ServiceProvider extends DefaultServiceProvider
                 $container->get(self::API_KEY_REPOSITORY)
             ),
             self::AUTHENTICATION_SERVERS => static function (ContainerInterface $container): ServiceLocator {
-                $servers = (array)apply_filters('satispress_authentication_servers', [
+                $servers = (array)apply_filters(self::FILTER_AUTHENTICATION_SERVERS, [
                     20 => self::AUTHENTICATION_API_KEY,
                     100 => self::AUTHENTICATION_UNAUTHORIZED,
                 ]);
@@ -204,8 +231,9 @@ class ServiceProvider extends DefaultServiceProvider
             Provider\ArchiveCleanup::class => static fn(
                 ContainerInterface $container
             ): Provider\ArchiveCleanup => new Provider\ArchiveCleanup(
-                $container->get(self::STORAGE_LOCAL),
+                $container->get(self::STORAGE_PACKAGES),
                 $container->get(Repository\Allowlist::class),
+                $container->get(self::REPOSITORY_MANAGED),
                 $container->get(self::LOGGER)
             ),
             // This provider is created while SatisPress loads, so get the servers when a request is authenticated.
@@ -323,8 +351,20 @@ class ServiceProvider extends DefaultServiceProvider
                 $container->get(self::VERSION_PARSER),
                 $container->get(self::LOGGER)
             ),
+            CacheWarmer::class => static fn(ContainerInterface $container): CacheWarmer => new CacheWarmer(
+                $container->get(self::RELEASE_MANAGER),
+                $container->get(self::TRANSFORMER_COMPOSER_REPOSITORY)
+            ),
+            Cli\SatisPressCommand::class => static fn(
+                ContainerInterface $container
+            ): Cli\SatisPressCommand => new Cli\SatisPressCommand(
+                $container->get(self::REPOSITORY_MANAGED),
+                $container->get(self::RELEASE_MANAGER),
+                $container->get(self::TRANSFORMER_COMPOSER_PACKAGE),
+                $container->get(CacheWarmer::class)
+            ),
             self::VALIDATORS_ARTIFACT => static function (ContainerInterface $container): ServiceLocator {
-                $validators = (array)apply_filters('satispress_artifact_validators', [
+                $validators = (array)apply_filters(self::FILTER_ARTIFACT_VALIDATORS, [
                     10 => self::VALIDATOR_ZIP,
                     20 => self::VALIDATOR_HIDDEN_DIRECTORY,
                 ]);
@@ -446,8 +486,8 @@ class ServiceProvider extends DefaultServiceProvider
                 path_join($container->get(self::STORAGE_WORKING_DIRECTORY), 'packages/')
             ),
             self::STORAGE_PACKAGES => static fn(ContainerInterface $container): Storage\Storage => new Storage\CachedStorage(
-                $container->get(self::STORAGE_LOCAL),
-                (int)apply_filters('satispress_checksum_cache_ttl', MONTH_IN_SECONDS)
+                apply_filters(self::FILTER_STORAGE, $container->get(self::STORAGE_LOCAL)),
+                (int)apply_filters(self::FILTER_CHECKSUM_CACHE_TTL, MONTH_IN_SECONDS)
             ),
             self::STORAGE_WORKING_DIRECTORY => static function (ContainerInterface $container): string {
                 if (defined('SATISPRESS_WORKING_DIRECTORY')) {
@@ -459,7 +499,7 @@ class ServiceProvider extends DefaultServiceProvider
                     $container->get(self::STORAGE_WORKING_DIRECTORY_NAME)
                 );
 
-                return trailingslashit((string)apply_filters('satispress_working_directory', $path));
+                return trailingslashit((string)apply_filters(self::FILTER_WORKING_DIRECTORY, $path));
             },
             self::STORAGE_WORKING_DIRECTORY_NAME => static function (): string {
                 $directory = (string)get_option(self::WORKING_DIRECTORY_OPTION_NAME);

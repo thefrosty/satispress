@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace TheFrosty\SatisPress;
 
+use TheFrosty\SatisPress\Cli\SatisPressCommand;
 use TheFrosty\SatisPress\Integration\EnvatoMarket;
 use TheFrosty\SatisPress\Integration\Members;
 use TheFrosty\SatisPress\Provider\Activation;
@@ -26,12 +27,15 @@ use TheFrosty\WpUtilities\Plugin\Plugin;
 use TheFrosty\WpUtilities\Plugin\PluginFactory;
 use TheFrosty\WpUtilities\Plugin\Provider\I18n;
 use TheFrosty\WpUtilities\WpAdmin\AddPluginIcons;
+use WP_CLI;
 use function add_action;
+use function defined;
 use function do_action;
 use function function_exists;
 use function is_admin;
 use function spl_autoload_register;
 use const ABSPATH;
+use const WP_CLI;
 
 /**
  * Builds the plugin and registers its hook providers.
@@ -140,6 +144,10 @@ final class Bootstrap
             if (function_exists($function)) {
                 self::addProviders($plugin, [$provider]);
             }
+        }
+
+        if (defined('WP_CLI') && WP_CLI) {
+            WP_CLI::add_command(SatisPressCommand::NAME, $plugin->getContainer()->get(SatisPressCommand::class));
         }
 
         do_action(self::ACTION_COMPOSED, $plugin, $plugin->getContainer());

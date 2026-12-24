@@ -7,6 +7,7 @@ use Psr\Log\NullLogger;
 use TheFrosty\SatisPress\Provider\ArchiveCleanup;
 use TheFrosty\SatisPress\Provider\Upgrade;
 use TheFrosty\SatisPress\Repository\Allowlist;
+use TheFrosty\SatisPress\Repository\MultiRepository;
 use TheFrosty\SatisPress\Storage\Local;
 use TheFrosty\Tests\SatisPress\TestCase;
 use function add_filter;
@@ -151,7 +152,7 @@ class ArchiveCleanupTest extends TestCase
         return new class (new Local($root . '/packages'), new NullLogger(), $root) extends ArchiveCleanup {
             public function __construct(Local $storage, NullLogger $logger, private readonly string $root)
             {
-                parent::__construct($storage, new Allowlist(), $logger);
+                parent::__construct($storage, new Allowlist(), new MultiRepository([]), $logger);
             }
 
             protected function getPluginDirectory(): string

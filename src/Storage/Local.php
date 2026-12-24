@@ -17,6 +17,7 @@ use function is_dir;
 use function is_file;
 use function ltrim;
 use function rename;
+use function rmdir;
 use function rtrim;
 use function touch;
 use function uniqid;
@@ -64,13 +65,41 @@ class Local implements Storage
     {
         $filename = $this->getAbsolutePath($file);
 
-        return is_file($filename) && unlink($filename);
+        if (!is_file($filename) || !unlink($filename)) {
+            return false;
+        }
+
+        $directory = dirname($filename);
+
+        if ($directory . '/' !== $this->base_directory && !new FilesystemIterator($directory)->valid()) {
+            rmdir($directory);
+        }
+
+        return true;
     }
 
     #[Override]
     public function exists(string $file): bool
     {
         return file_exists($this->getAbsolutePath($file));
+    }
+
+    #[Override]
+    public function listDirectories(): array
+    {
+        $directories = [];
+
+        if (!is_dir($this->base_directory)) {
+            return $directories;
+        }
+
+        foreach (new FilesystemIterator($this->base_directory) as $file) {
+            if ($file->isDir()) {
+                $directories[] = $file->getFilename();
+            }
+        }
+
+        return $directories;
     }
 
     #[Override]
