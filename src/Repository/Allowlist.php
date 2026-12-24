@@ -44,13 +44,13 @@ final class Allowlist
     }
 
     /**
-     * Whether the package can be on the list. Packages from other sources than the site's plugins and themes can't.
+     * Whether the package can be on the list. That's not the case for packages other plugins add.
      * @param Package $package Package.
      * @return bool
      */
     public function supports(Package $package): bool
     {
-        return $package instanceof Plugin || $package instanceof Theme;
+        return $package->isInstalled() && ($package instanceof Plugin || $package instanceof Theme);
     }
 
     /**

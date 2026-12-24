@@ -80,6 +80,17 @@ class LocalTest extends TestCase
         $this->assertSame([], $this->storage->listFiles('missing'));
     }
 
+    public function testListsDirectories(): void
+    {
+        $this->assertSame([], $this->storage->listDirectories());
+        $this->assertSame([], new Local($this->directory . '/missing')->listDirectories());
+
+        $this->store();
+        touch($this->directory . '/index.php');
+
+        $this->assertSame(['basic'], $this->storage->listDirectories());
+    }
+
     public function testDelete(): void
     {
         $this->store();
@@ -87,6 +98,25 @@ class LocalTest extends TestCase
         $this->assertTrue($this->storage->delete(self::FILE));
         $this->assertFalse($this->storage->exists(self::FILE));
         $this->assertFalse($this->storage->delete(self::FILE));
+        // The empty directory is gone too.
+        $this->assertSame([], $this->storage->listDirectories());
+    }
+
+    public function testDeleteKeepsADirectoryWithOtherFiles(): void
+    {
+        $this->store();
+        touch($this->directory . '/basic/index.php');
+
+        $this->assertTrue($this->storage->delete(self::FILE));
+        $this->assertFileExists($this->directory . '/basic/index.php');
+    }
+
+    public function testDeleteKeepsTheRoot(): void
+    {
+        touch($this->directory . '/file.zip');
+
+        $this->assertTrue($this->storage->delete('file.zip'));
+        $this->assertDirectoryExists($this->directory);
     }
 
     public function testModifiedTimeOfAMissingFileThrowsException(): void

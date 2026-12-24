@@ -9,7 +9,8 @@ use TheFrosty\SatisPress\HTTP\Response;
 /**
  * Where release archives are stored.
  *
- * Paths are relative to the storage's root, such as `basic/basic-1.0.0.zip`.
+ * Paths are relative to the storage's root, such as `basic/basic-1.0.0.zip`. SatisPress calls `exists()` and
+ * `modifiedTime()` for every release of a package that's requested, so they have to be fast.
  * @package TheFrosty\SatisPress\Storage
  */
 interface Storage
@@ -24,7 +25,7 @@ interface Storage
     public function checksum(string $algorithm, string $file): string;
 
     /**
-     * Delete a file.
+     * Delete a file, and its directory if that's empty then.
      * @param string $file File path.
      * @return bool Whether the file was deleted.
      */
@@ -36,6 +37,12 @@ interface Storage
      * @return bool
      */
     public function exists(string $file): bool;
+
+    /**
+     * Get the names of the directories in the storage's root. There's one for each package, with its slug as the name.
+     * @return string[]
+     */
+    public function listDirectories(): array;
 
     /**
      * Get the names of the zip files in a directory.

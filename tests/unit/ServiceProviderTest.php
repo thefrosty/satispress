@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace TheFrosty\Tests\SatisPress;
 
-use DI\Container;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Psr\Log\LogLevel;
 use Psr\Log\NullLogger;
@@ -85,17 +84,5 @@ class ServiceProviderTest extends TestCase
     public function testLogsWarningsInDebugMode(): void
     {
         $this->assertSame(LogLevel::WARNING, $this->createContainer()->get(ServiceProvider::LOGGER_LEVEL));
-    }
-
-    private function createContainer(): Container
-    {
-        $container = new Container();
-        $container->set(Bootstrap::SLUG, self::getContainer()->get(Bootstrap::SLUG));
-
-        foreach (new ServiceProvider()->getDefinitions() as $id => $definition) {
-            $container->set($id, $definition);
-        }
-
-        return $container;
     }
 }

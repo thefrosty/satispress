@@ -1,182 +1,131 @@
 <?php
+
 declare(strict_types=1);
 
 namespace TheFrosty\Tests\SatisPress\Storage;
 
 use TheFrosty\SatisPress\Exception\FileNotFound;
 use TheFrosty\SatisPress\Storage\CachedStorage;
-use TheFrosty\SatisPress\Storage\Storage;
 use TheFrosty\Tests\SatisPress\TestCase;
-use function get_transient;
+use function file_put_contents;
 use function md5;
 use function set_transient;
+use function sha1;
+use function wp_cache_flush;
+use function wp_load_alloptions;
+use const HOUR_IN_SECONDS;
 
+/**
+ * @package TheFrosty\Tests\SatisPress\Storage
+ */
 class CachedStorageTest extends TestCase
 {
-    private const int CACHE_TTL = 3600;
-
     private const string FILE = 'basic/basic-1.0.zip';
 
-    private const int MODIFIED_TIME = 1735689600;
+    private const string OTHER_FILE = 'basic/basic-2.0.zip';
 
-    public function testChecksumIsComputedAndCachedOnCacheMiss(): void
+    private MemoryStorage $storage;
+
+    public function setUp(): void
     {
-        $inner = $this->createMock(Storage::class);
-        $inner
-            ->method('modifiedTime')
-            ->willReturn(self::MODIFIED_TIME);
-        $inner
-            ->expects($this->once())
-            ->method('checksum')
-            ->with('sha1', self::FILE)
-            ->willReturn('abc123');
-
-        $storage = new CachedStorage($inner, self::CACHE_TTL);
-
-        $this->assertSame('abc123', $storage->checksum('sha1', self::FILE));
-        $this->assertSame(['sha1' => 'abc123'], get_transient($this->getTransientName())['checksums']);
+        parent::setUp();
+        $this->storage = new MemoryStorage([self::FILE => 'one', self::OTHER_FILE => 'two']);
     }
 
-    public function testCachedChecksumSkipsInnerStorage(): void
+    public function testChecksumsAreRemembered(): void
     {
-        $inner = $this->createMock(Storage::class);
-        $inner
-            ->method('modifiedTime')
-            ->willReturn(self::MODIFIED_TIME);
-        $inner
-            ->expects($this->never())
-            ->method('checksum');
+        $this->assertSame(sha1('one'), $this->createCache()->checksum('sha1', self::FILE));
+        $this->assertSame(sha1('one'), $this->createCache()->checksum('sha1', self::FILE));
+        $this->assertSame(1, $this->storage->checksums);
 
-        $this->cacheChecksums(['sha1' => 'abc123']);
-
-        $storage = new CachedStorage($inner, self::CACHE_TTL);
-
-        $this->assertSame('abc123', $storage->checksum('sha1', self::FILE));
+        $this->assertSame(md5('one'), $this->createCache()->checksum('md5', self::FILE));
+        $this->assertSame(sha1('one'), $this->createCache()->checksum('sha1', self::FILE));
+        $this->assertSame(2, $this->storage->checksums);
     }
 
-    public function testChecksumIsComputedAgainWhenTheFileChanges(): void
+    public function testAPackagesChecksumsAreReadTogether(): void
     {
-        // The file was replaced outside SatisPress, so nothing deleted the cached checksum.
-        $this->cacheChecksums(['sha1' => 'abc123', 'md5' => 'def456'], self::MODIFIED_TIME - 1);
+        global $wpdb;
 
-        $inner = $this->createMock(Storage::class);
-        $inner->method('modifiedTime')->willReturn(self::MODIFIED_TIME);
-        $inner->expects($this->once())->method('checksum')->willReturn('new789');
+        $this->createCache()->checksum('sha1', self::FILE);
+        $this->createCache()->checksum('sha1', self::OTHER_FILE);
+        wp_cache_flush();
+        // The options that WordPress loads together.
+        wp_load_alloptions();
 
-        $storage = new CachedStorage($inner, self::CACHE_TTL);
+        $queries = $wpdb->num_queries;
+        $this->createCache()->checksum('sha1', self::FILE);
+        $queries_for_one = $wpdb->num_queries - $queries;
+        $this->createCache()->checksum('sha1', self::OTHER_FILE);
 
-        $this->assertSame('new789', $storage->checksum('sha1', self::FILE));
-        $this->assertSame('new789', $storage->checksum('sha1', self::FILE));
-        $this->assertSame(['sha1' => 'new789'], get_transient($this->getTransientName())['checksums']);
+        $this->assertSame($queries_for_one, $wpdb->num_queries - $queries);
+        $this->assertSame(2, $this->storage->checksums);
     }
 
-    public function testChecksumsCachedByVersion4AreComputedAgain(): void
+    public function testFileThatChangedOutsideSatisPressIsHashedAgain(): void
     {
-        set_transient($this->getTransientName(), ['sha1' => 'abc123']);
+        $this->createCache()->checksum('sha1', self::FILE);
+        $this->storage->files[self::FILE] = 'changed';
+        ++$this->storage->modified_time;
 
-        $inner = $this->createMock(Storage::class);
-        $inner->method('modifiedTime')->willReturn(self::MODIFIED_TIME);
-        $inner->expects($this->once())->method('checksum')->willReturn('new789');
-
-        $this->assertSame('new789', new CachedStorage($inner, self::CACHE_TTL)->checksum('sha1', self::FILE));
+        $this->assertSame(sha1('changed'), $this->createCache()->checksum('sha1', self::FILE));
+        $this->assertSame(sha1('changed'), $this->createCache()->checksum('sha1', self::FILE));
+        $this->assertSame(2, $this->storage->checksums);
     }
 
-    public function testChecksumsForMultipleAlgorithmsAreCachedTogether(): void
+    public function testMovedFileIsHashedAgain(): void
     {
-        $inner = $this->createMock(Storage::class);
-        $inner
-            ->method('modifiedTime')
-            ->willReturn(self::MODIFIED_TIME);
-        $inner
-            ->expects($this->once())
-            ->method('checksum')
-            ->with('md5', self::FILE)
-            ->willReturn('def456');
+        $this->createCache()->checksum('sha1', self::FILE);
+        $this->createCache()->checksum('sha1', self::OTHER_FILE);
 
-        $this->cacheChecksums(['sha1' => 'abc123']);
-        $storage = new CachedStorage($inner, self::CACHE_TTL);
+        $source = $this->createDirectory() . '/source.zip';
+        file_put_contents($source, 'moved');
 
-        $this->assertSame('def456', $storage->checksum('md5', self::FILE));
-        $this->assertSame(['sha1' => 'abc123', 'md5' => 'def456'], get_transient($this->getTransientName())['checksums']);
+        // In the same second, so the modified time doesn't change.
+        $this->assertTrue($this->createCache()->move($source, self::FILE));
+        $this->assertSame(sha1('moved'), $this->createCache()->checksum('sha1', self::FILE));
+        $this->assertSame(sha1('two'), $this->createCache()->checksum('sha1', self::OTHER_FILE));
+        $this->assertSame(3, $this->storage->checksums);
     }
 
-    public function testChecksumForMissingFileInvalidatesCache(): void
+    public function testDeletedFileIsForgotten(): void
     {
-        $inner = $this->createMock(Storage::class);
-        $inner
-            ->method('modifiedTime')
-            ->willThrowException(FileNotFound::forInvalidModifiedTime(self::FILE));
+        $this->createCache()->checksum('sha1', self::FILE);
+        $this->assertTrue($this->createCache()->delete(self::FILE));
+        $this->assertFalse($this->createCache()->exists(self::FILE));
 
-        $this->cacheChecksums(['sha1' => 'abc123']);
-
-        $storage = new CachedStorage($inner, self::CACHE_TTL);
-
-        try {
-            $storage->checksum('sha1', self::FILE);
-            $this->fail('Expected a FileNotFound exception.');
-        } catch (FileNotFound) {
-            $this->assertFalse(get_transient($this->getTransientName()));
-        }
+        $this->storage->files[self::FILE] = 'new';
+        $this->assertSame(sha1('new'), $this->createCache()->checksum('sha1', self::FILE));
     }
 
-    public function testMoveInvalidatesCachedChecksumsForDestination(): void
+    public function testMissingFileThrowsAnException(): void
     {
-        $inner = $this->createMock(Storage::class);
-        $inner
-            ->expects($this->once())
-            ->method('move')
-            ->with('/tmp/source.zip', self::FILE)
-            ->willReturn(true);
+        $this->createCache()->checksum('sha1', self::FILE);
+        unset($this->storage->files[self::FILE]);
 
-        $this->cacheChecksums(['sha1' => 'abc123']);
-
-        $storage = new CachedStorage($inner, self::CACHE_TTL);
-
-        $this->assertTrue($storage->move('/tmp/source.zip', self::FILE));
-        $this->assertFalse(get_transient($this->getTransientName()));
+        $this->expectException(FileNotFound::class);
+        $this->createCache()->checksum('sha1', self::FILE);
     }
 
-    public function testDeleteInvalidatesCachedChecksums(): void
+    public function testUnexpectedCacheIsReplaced(): void
     {
-        $inner = $this->createMock(Storage::class);
-        $inner
-            ->expects($this->once())
-            ->method('delete')
-            ->with(self::FILE)
-            ->willReturn(true);
+        set_transient(CachedStorage::TRANSIENT_PREFIX . md5('basic'), 'invalid');
 
-        $this->cacheChecksums(['sha1' => 'abc123']);
-
-        $storage = new CachedStorage($inner, self::CACHE_TTL);
-
-        $this->assertTrue($storage->delete(self::FILE));
-        $this->assertFalse(get_transient($this->getTransientName()));
+        $this->assertSame(sha1('one'), $this->createCache()->checksum('sha1', self::FILE));
     }
 
-    public function testModifiedTimeIsDelegatedToInnerStorage(): void
+    public function testTheRestIsPassedOn(): void
     {
-        $inner = $this->createMock(Storage::class);
-        $inner
-            ->expects($this->once())
-            ->method('modifiedTime')
-            ->with(self::FILE)
-            ->willReturn(self::MODIFIED_TIME);
+        $cache = $this->createCache();
 
-        $storage = new CachedStorage($inner, self::CACHE_TTL);
-
-        $this->assertSame(self::MODIFIED_TIME, $storage->modifiedTime(self::FILE));
+        $this->assertSame(['basic'], $cache->listDirectories());
+        $this->assertSame(['basic-1.0.zip', 'basic-2.0.zip'], $cache->listFiles('basic'));
+        $this->assertSame($this->storage->modified_time, $cache->modifiedTime('basic'));
+        $this->assertSame(MemoryStorage::URL . self::FILE, $cache->send(self::FILE)->getHeaders()['Location']);
     }
 
-    private function cacheChecksums(array $checksums, int $modified_time = self::MODIFIED_TIME): void
+    private function createCache(): CachedStorage
     {
-        set_transient(
-            $this->getTransientName(),
-            ['checksums' => $checksums, 'modified_time' => $modified_time]
-        );
-    }
-
-    private function getTransientName(): string
-    {
-        return CachedStorage::TRANSIENT_PREFIX . md5(self::FILE);
+        return new CachedStorage($this->storage, HOUR_IN_SECONDS);
     }
 }

@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace TheFrosty\Tests\SatisPress\Repository;
 
-use TheFrosty\SatisPress\PackageType\BasePackage;
 use TheFrosty\SatisPress\PackageType\Plugin;
 use TheFrosty\SatisPress\PackageType\Theme;
 use TheFrosty\SatisPress\Repository\Allowlist;
@@ -36,9 +35,9 @@ class AllowlistTest extends TestCase
 
     public function testAddAndRemove(): void
     {
-        $plugin = new Plugin('basic/basic.php', slug: 'basic');
-        $other_plugin = new Plugin('another.php', slug: 'another');
-        $theme = new Theme(slug: 'basic');
+        $plugin = new Plugin('basic/basic.php', slug: 'basic', is_installed: true);
+        $other_plugin = new Plugin('another.php', slug: 'another', is_installed: true);
+        $theme = new Theme(slug: 'basic', is_installed: true);
 
         $this->assertFalse($this->allowlist->contains($plugin));
 
@@ -61,19 +60,19 @@ class AllowlistTest extends TestCase
     public function testFilterCanAddPackages(): void
     {
         add_filter('satispress_plugins', static fn(array $plugins): array => [...$plugins, 'basic/basic.php']);
-        $plugin = new Plugin('basic/basic.php', slug: 'basic');
+        $plugin = new Plugin('basic/basic.php', slug: 'basic', is_installed: true);
 
         $this->assertTrue($this->allowlist->contains($plugin));
 
         // The filter's packages aren't saved.
-        $this->allowlist->add(new Plugin('another.php', slug: 'another'));
+        $this->allowlist->add(new Plugin('another.php', slug: 'another', is_installed: true));
         $this->assertSame(['another.php'], get_option(Allowlist::PLUGINS_OPTION_NAME));
     }
 
-    public function testOnlyHasPluginsAndThemes(): void
+    public function testOnlyHasInstalledPluginsAndThemes(): void
     {
         update_option(Allowlist::THEMES_OPTION_NAME, ['download']);
-        $package = new BasePackage(slug: 'download', type: 'theme');
+        $package = new Theme(slug: 'download', type: 'theme');
 
         $this->assertFalse($this->allowlist->supports($package));
         $this->assertFalse($this->allowlist->contains($package));
