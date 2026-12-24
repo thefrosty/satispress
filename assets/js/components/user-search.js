@@ -6,13 +6,13 @@ const { useSelect } = data
 const { useEffect, useRef, useState } = element
 const { __, _n, sprintf } = i18n
 
-const MAXIMUM_USERS = 20
-const SEARCH_DELAY = 300
-
 const FIELDS = {
   _fields: 'id,name,username,email',
   context: 'edit'
 }
+
+const MAXIMUM_USERS = 20
+const SEARCH_DELAY = 300
 
 const getLabel = ({ name, username }) => name === username ? name : `${name} (${username})`
 
