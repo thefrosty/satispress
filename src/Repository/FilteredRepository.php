@@ -1,68 +1,39 @@
 <?php
-/**
- * Package repository with a filter callback.
- *
- * @package TheFrosty\SatisPress
- * @license GPL-2.0-or-later
- * @since 0.3.0
- */
 
 declare(strict_types=1);
 
 namespace TheFrosty\SatisPress\Repository;
 
+use Closure;
+use Override;
+use function array_filter;
+use function array_values;
+
 /**
- * Filtered package repository class.
- *
- * @since 0.3.0
+ * Another repository's packages that a callback accepts.
+ * @package TheFrosty\SatisPress\Repository
  */
-class FilteredRepository extends AbstractRepository implements PackageRepository
+final class FilteredRepository extends AbstractRepository
 {
     /**
-     * Filter callback.
-     *
-     * @var callable
+     * Receives a package and returns whether to keep it.
+     * @var Closure
      */
-    protected $callback;
+    private readonly Closure $callback;
 
     /**
-     * Package repository.
-     *
-     * @var PackageRepository
+     * FilteredRepository constructor.
+     * @param PackageRepository $repository Repository to filter.
+     * @param callable $callback Receives a package and returns whether to keep it.
      */
-    protected PackageRepository $repository;
-
-    /**
-     * Create the repository.
-     *
-     * @since 0.3.0
-     *
-     * @param PackageRepository $repository Package repository.
-     * @param callable $callback Filter callback.
-     */
-    public function __construct(PackageRepository $repository, callable $callback)
+    public function __construct(private readonly PackageRepository $repository, callable $callback)
     {
-        $this->repository = $repository;
-        $this->callback = $callback;
+        $this->callback = $callback(...);
     }
 
-    /**
-     * Retrieve all packages in the repository.
-     *
-     * @since 0.3.0
-     *
-     * @return Package[]
-     */
+    #[Override]
     public function all(): array
     {
-        $packages = [];
-
-        foreach ($this->repository->all() as $package) {
-            if (( $this->callback )($package)) {
-                $packages[] = $package;
-            }
-        }
-
-        return $packages;
+        return array_values(array_filter($this->repository->all(), $this->callback));
     }
 }

@@ -1,125 +1,73 @@
 <?php
-/**
- * Base repository.
- *
- * @package TheFrosty\SatisPress
- * @license GPL-2.0-or-later
- * @since 0.3.0
- */
 
 declare(strict_types=1);
 
 namespace TheFrosty\SatisPress\Repository;
 
+use Closure;
+use Override;
 use TheFrosty\SatisPress\Package;
 use TheFrosty\SatisPress\PackageType\Plugin;
-use function count;
-use function reset;
+use function array_all;
+use function array_any;
+use function array_filter;
+use function array_find;
+use function array_values;
 
 /**
- * Abstract repository class.
- *
- * @since 0.3.0
+ * Base class for repositories, which only need to implement `all()`.
+ * @package TheFrosty\SatisPress\Repository
  */
-abstract class AbstractRepository
+abstract class AbstractRepository implements PackageRepository
 {
-    /**
-     * Retrieve all packages.
-     *
-     * @since 0.3.0
-     *
-     * @return Package[]
-     */
+    #[Override]
     abstract public function all(): array;
 
-    /**
-     * Whether an item with the supplied criteria exists.
-     *
-     * @since 0.3.0
-     *
-     * @param array $args Map of key/value pairs.
-     * @return bool
-     */
+    #[Override]
     public function contains(array $args): bool
     {
-        return !empty($this->where($args));
+        return array_any($this->all(), $this->getMatcher($args));
     }
 
-    /**
-     * Retrieve items that match a list of key/value pairs.
-     *
-     * @since 0.3.0
-     *
-     * @param array $args Map of key/value pairs.
-     * @return array
-     */
+    #[Override]
     public function where(array $args): array
     {
-        $args = $this->parseArgs($args);
-        $matches = [];
-        $args_count = count($args);
-
-        foreach ($this->all() as $item) {
-            $matched = 0;
-
-            foreach ($args as $key => $value) {
-                if ($item[ $key ] && $value === $item[ $key ]) {
-                    $matched++;
-                }
-            }
-
-            if ($matched === $args_count) {
-                $matches[] = $item;
-            }
-        }
-
-        return $matches;
+        return array_values(array_filter($this->all(), $this->getMatcher($args)));
     }
 
-    /**
-     * Retrieve the first item to match a list of key/value pairs.
-     *
-     * @since 0.3.0
-     *
-     * @param array $args Map of key/value pairs.
-     * @return Package|null
-     */
+    #[Override]
     public function firstWhere(array $args): ?Package
     {
-        $items = $this->where($args);
-        return empty($items) ? null : reset($items);
+        return array_find($this->all(), $this->getMatcher($args));
     }
 
-    /**
-     * Apply a callback to a repository to filter items.
-     *
-     * @since 0.3.0
-     *
-     * @param callable $callback Filter callback.
-     * @return PackageRepository
-     */
+    #[Override]
     public function withFilter(callable $callback): PackageRepository
     {
         return new FilteredRepository($this, $callback);
     }
 
     /**
-     * Parse arguments used for filtering a collection.
-     *
-     * @since 0.3.0
-     *
-     * @param array $args List of key/value pairs.
-     * @return array
+     * Get a function that checks whether a package matches.
+     * @param array<string, string> $args Values to match.
+     * @return Closure
      */
-    protected function parseArgs(array $args): array
+    private function getMatcher(array $args): Closure
     {
-        // If a plugin file is passed as the slug value, convert it to a
-        // basename argument.
-        if (isset($args['slug']) && Plugin::isPluginFile($args['slug'])) {
+        if (Plugin::isPluginFile($args['slug'] ?? null)) {
             $args['basename'] = $args['slug'];
             unset($args['slug']);
         }
 
-        return $args;
+        return static fn(Package $package): bool => array_all(
+            $args,
+            static fn(string $value, string $name): bool => $value === match ($name) {
+                'basename' => $package instanceof Plugin ? $package->getBasename() : null,
+                'name' => $package->getName(),
+                'slug' => $package->getSlug(),
+                'type' => $package->getType(),
+                default => null,
+            }
+        );
     }
 }

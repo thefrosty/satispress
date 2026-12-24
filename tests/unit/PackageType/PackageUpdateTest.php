@@ -5,9 +5,7 @@ namespace TheFrosty\Tests\SatisPress\PackageType;
 
 use PHPUnit\Framework\Attributes\DataProvider;
 use TheFrosty\SatisPress\Package;
-use TheFrosty\SatisPress\PackageType\Plugin;
 use TheFrosty\SatisPress\PackageType\PluginBuilder;
-use TheFrosty\SatisPress\PackageType\Theme;
 use TheFrosty\SatisPress\PackageType\ThemeBuilder;
 use TheFrosty\SatisPress\ReleaseManager;
 use TheFrosty\Tests\SatisPress\TestCase;
@@ -47,7 +45,7 @@ class PackageUpdateTest extends TestCase
     {
         $this->setUpdates('update_plugins', ['basic/basic.php' => $row]);
 
-        $package = new PluginBuilder(new Plugin(), $this->getReleaseManager())
+        $package = new PluginBuilder($this->getReleaseManager())
             ->setBasename('basic/basic.php')
             ->setSlug('basic');
 
@@ -59,7 +57,7 @@ class PackageUpdateTest extends TestCase
     {
         $this->setUpdates('update_themes', ['basic' => $row]);
 
-        $package = new ThemeBuilder(new Theme(), $this->getReleaseManager())
+        $package = new ThemeBuilder($this->getReleaseManager())
             ->setSlug('basic');
 
         $this->assertPendingUpdate($package->setInstalled(true)->setInstalledVersion(self::INSTALLED_VERSION)->addInitialReleases()->build(), $expected);
@@ -68,7 +66,7 @@ class PackageUpdateTest extends TestCase
     public function testMissingTransientHasNoPendingUpdate(): void
     {
         // WordPress has no `update_themes` transient until it checks for updates.
-        $package = new ThemeBuilder(new Theme(), $this->getReleaseManager())
+        $package = new ThemeBuilder($this->getReleaseManager())
             ->setSlug('basic')
             ->setInstalled(true)
             ->setInstalledVersion(self::INSTALLED_VERSION)
@@ -87,7 +85,7 @@ class PackageUpdateTest extends TestCase
             ],
         ]);
 
-        $package = new PluginBuilder(new Plugin(), $this->getReleaseManager())
+        $package = new PluginBuilder($this->getReleaseManager())
             ->setBasename('basic/basic.php')
             ->setSlug('basic')
             ->setInstalled(true)

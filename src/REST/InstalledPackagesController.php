@@ -95,7 +95,7 @@ class InstalledPackagesController extends WP_REST_Controller
      *
      * @since 1.0.0
      *
-     * @param WP_REST_Request $request Full details about the request.
+     * @param \WP_REST_Request $request Full details about the request.
      * @return true|WP_Error True if the request has read access, WP_Error object otherwise.
      */
     public function get_items_permissions_check($request): bool|WP_Error
@@ -116,7 +116,7 @@ class InstalledPackagesController extends WP_REST_Controller
      *
      * @since 1.0.0
      *
-     * @param WP_REST_Request $request Full data about the request.
+     * @param \WP_REST_Request $request Full data about the request.
      * @return WP_Error|WP_REST_Response
      */
     public function get_items($request): WP_Error|WP_REST_Response
@@ -150,8 +150,8 @@ class InstalledPackagesController extends WP_REST_Controller
      *
      * @since 1.0.0
      *
-     * @param Package $package Package instance.
-     * @param WP_REST_Request $request Request instance.
+     * @param \TheFrosty\SatisPress\Package $package Package instance.
+     * @param \WP_REST_Request $request Request instance.
      * @return WP_REST_Response Response instance.
      */
     public function prepare_item_for_response($package, $request): WP_REST_Response

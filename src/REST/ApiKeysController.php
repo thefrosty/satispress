@@ -148,7 +148,7 @@ class ApiKeysController extends WP_REST_Controller
      *
      * @since 1.0.0
      *
-     * @param WP_REST_Request $request Full details about the request.
+     * @param \WP_REST_Request $request Full details about the request.
      * @return true|WP_Error True if the request has read access, WP_Error object otherwise.
      */
     public function get_items_permissions_check($request): bool|WP_Error
@@ -182,7 +182,7 @@ class ApiKeysController extends WP_REST_Controller
      *
      * @since 1.0.0
      *
-     * @param WP_REST_Request $request Full data about the request.
+     * @param \WP_REST_Request $request Full data about the request.
      * @return WP_Error|WP_REST_Response
      */
     public function get_items($request): WP_Error|WP_REST_Response
@@ -203,7 +203,7 @@ class ApiKeysController extends WP_REST_Controller
     /**
      * Check if a given request has access to create a resource.
      *
-     * @param WP_REST_Request $request Full details about the request.
+     * @param \WP_REST_Request $request Full details about the request.
      * @return true|WP_Error True if the request has access to create items, WP_Error object otherwise.
      */
     public function create_item_permissions_check($request): bool|WP_Error
@@ -237,7 +237,7 @@ class ApiKeysController extends WP_REST_Controller
      *
      * @since 1.0.0
      *
-     * @param WP_REST_Request $request Full details about the request.
+     * @param \WP_REST_Request $request Full details about the request.
      * @return WP_REST_Response|WP_Error Response object on success, or WP_Error object on failure.
      */
     public function create_item($request): WP_REST_Response|WP_Error
@@ -267,7 +267,7 @@ class ApiKeysController extends WP_REST_Controller
      *
      * @since 1.0.0
      *
-     * @param WP_REST_Request $request Full details about the request.
+     * @param \WP_REST_Request $request Full details about the request.
      * @return true|WP_Error True if the request has access to delete the item, WP_Error object otherwise.
      */
     public function delete_item_permissions_check($request): bool|WP_Error
@@ -308,7 +308,7 @@ class ApiKeysController extends WP_REST_Controller
      *
      * @since 1.0.0
      *
-     * @param WP_REST_Request $request Full details about the request.
+     * @param \WP_REST_Request $request Full details about the request.
      * @return WP_REST_Response|WP_Error Response object on success, or WP_Error object on failure.
      */
     public function delete_item($request): WP_REST_Response|WP_Error
@@ -354,8 +354,8 @@ class ApiKeysController extends WP_REST_Controller
      *
      * @since 1.0.0
      *
-     * @param ApiKey $api_key API Key instance.
-     * @param WP_REST_Request $request Request instance.
+     * @param \TheFrosty\SatisPress\Authentication\ApiKey\ApiKey $api_key API Key instance.
+     * @param \WP_REST_Request $request Request instance.
      * @return WP_REST_Response Response instance.
      */
     public function prepare_item_for_response($api_key, $request): WP_REST_Response

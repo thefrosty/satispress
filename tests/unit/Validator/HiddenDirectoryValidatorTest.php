@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace TheFrosty\Tests\SatisPress\Validator;
 
 use TheFrosty\SatisPress\Exception\InvalidPackageArtifact;
+use TheFrosty\SatisPress\PackageType\BasePackage;
 use TheFrosty\SatisPress\Release;
 use TheFrosty\SatisPress\Validator\HiddenDirectoryValidator;
 use TheFrosty\Tests\SatisPress\TestCase;
@@ -23,9 +24,7 @@ class HiddenDirectoryValidatorTest extends TestCase
 
         $this->directory = SATISPRESS_TESTS_DIR . '/fixtures/wp-content/uploads/satispress/packages/validate';
 
-        $this->release = $this->getMockBuilder(Release::class)
-            ->disableOriginalConstructor()
-            ->getMock();
+        $this->release = new Release(new BasePackage(), '1.0.0');
 
         $this->validator = new HiddenDirectoryValidator();
     }

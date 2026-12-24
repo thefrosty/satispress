@@ -1,53 +1,52 @@
 <?php
-/**
- * Theme builder.
- *
- * @package TheFrosty\SatisPress
- * @license GPL-2.0-or-later
- * @since 0.3.0
- */
 
 declare(strict_types=1);
 
 namespace TheFrosty\SatisPress\PackageType;
 
+use Override;
+use TheFrosty\SatisPress\Package;
 use WP_Theme;
-use function get_theme_root;
 use function wp_get_theme;
 
 /**
- * Theme builder class.
- *
- * @since 0.3.0
+ * Builds a theme.
+ * @package TheFrosty\SatisPress\PackageType
  */
 final class ThemeBuilder extends PackageBuilder
 {
     /**
-     * Create a theme from source.
-     *
-     * @since 0.3.0
-     *
-     * @param string $slug Theme slug.
-     * @param WP_Theme $theme Optional. Theme instance.
-     * @return ThemeBuilder
+     * Create the theme.
+     * @return Theme
      */
-    public function fromSource(string $slug, ?WP_Theme $theme = null): self
+    #[Override]
+    public function build(): Theme
     {
-        if ($theme === null) {
-            $theme = wp_get_theme($slug);
-        }
+        return new Theme(...$this->arguments, load_releases: $this->getReleaseLoader());
+    }
+
+    /**
+     * Use the details of an installed theme.
+     * @param string $slug Theme slug.
+     * @param WP_Theme|null $theme Optional theme.
+     * @return static
+     */
+    public function fromSource(string $slug, ?WP_Theme $theme = null): static
+    {
+        $theme ??= wp_get_theme($slug);
 
         return $this
-            ->setAuthor($theme->get('Author'))
-            ->setAuthorUrl($theme->get('AuthorURI'))
-            ->setDescription($theme->get('Description'))
-            ->setDirectory(get_theme_root() . '/' . $slug)
-            ->setName($theme->get('Name'))
-            ->setHomepage($theme->get('ThemeURI'))
+            ->setAuthor((string)$theme->get('Author'))
+            ->setAuthorUrl((string)$theme->get('AuthorURI'))
+            ->setDescription((string)$theme->get('Description'))
+            // Themes can be in directories other plugins register.
+            ->setDirectory($theme->get_stylesheet_directory())
+            ->setName((string)$theme->get('Name'))
+            ->setHomepage((string)$theme->get('ThemeURI'))
             ->setInstalled(true)
-            ->setInstalledVersion($theme->get('Version'))
+            ->setInstalledVersion((string)$theme->get('Version'))
             ->setSlug($slug)
-            ->setType('theme')
+            ->setType(Package::TYPE_THEME)
             ->addInitialReleases();
     }
 }

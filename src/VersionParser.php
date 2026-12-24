@@ -1,34 +1,21 @@
 <?php
-/**
- * VersionParser interface
- *
- * @package TheFrosty\SatisPress
- * @license GPL-2.0-or-later
- * @since 0.3.0
- */
 
 declare(strict_types=1);
 
 namespace TheFrosty\SatisPress;
 
 /**
- * Version parser interface.
- *
+ * Turns versions into a form Composer can compare.
  * @package TheFrosty\SatisPress
- * @since 0.3.0
  */
 interface VersionParser
 {
     /**
-     * Normalizes a version string to be able to perform comparisons on it.
-     *
-     * @since 0.3.0
-     *
-     * @throws \UnexpectedValueException Thrown when given an invalid version string.
-     *
-     * @param string $version Version string.
-     * @param string $full_version Optional complete version string to give more context.
-     * @return string Normalized version string.
+     * Normalize a version.
+     * @param string $version Version.
+     * @param string|null $full_version Optional complete version, for error messages.
+     * @return string
+     * @throws \UnexpectedValueException If the version isn't valid.
      */
     public function normalize(string $version, ?string $full_version = null): string;
 }

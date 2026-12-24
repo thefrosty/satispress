@@ -6,7 +6,6 @@ namespace TheFrosty\Tests\SatisPress\PackageType;
 use Psr\Log\NullLogger;
 use TheFrosty\SatisPress\Archiver;
 use TheFrosty\SatisPress\PackageType\PackageBuilder;
-use TheFrosty\SatisPress\PackageType\Plugin;
 use TheFrosty\SatisPress\PackageType\PluginBuilder;
 use TheFrosty\SatisPress\Release;
 use TheFrosty\SatisPress\ReleaseManager;
@@ -34,9 +33,8 @@ class PluginReleasesTest extends TestCase
         $archiver = new Archiver(new NullLogger());
         $storage = new LocalStorage(SATISPRESS_TESTS_DIR . '/fixtures/wp-content/uploads/satispress/packages');
         $manager = new ReleaseManager($storage, $archiver);
-        $package = new Plugin();
 
-        $this->builder = new PluginBuilder($package, $manager)
+        $this->builder = new PluginBuilder($manager)
             ->setBasename('basic/basic.php')
             ->setSlug('basic');
     }

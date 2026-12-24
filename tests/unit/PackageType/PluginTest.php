@@ -33,9 +33,8 @@ class PluginTest extends TestCase
         $archiver = new Archiver(new NullLogger());
         $storage = new LocalStorage(SATISPRESS_TESTS_DIR . '/fixtures/wp-content/uploads/satispress/packages');
         $manager = new ReleaseManager($storage, $archiver);
-        $package = new Plugin();
 
-        $this->builder = new PluginBuilder($package, $manager);
+        $this->builder = new PluginBuilder($manager);
     }
 
     public function testGetPluginFromSource(): void

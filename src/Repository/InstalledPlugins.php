@@ -1,81 +1,40 @@
 <?php
-/**
- * Installed plugins repository.
- *
- * @package TheFrosty\SatisPress
- * @license GPL-2.0-or-later
- * @since 0.3.0
- */
 
 declare(strict_types=1);
 
 namespace TheFrosty\SatisPress\Repository;
 
+use Override;
+use TheFrosty\SatisPress\Package;
 use TheFrosty\SatisPress\PackageFactory;
-use TheFrosty\SatisPress\PackageType\Plugin;
 use function get_plugins;
-use function ksort;
 
 /**
- * Installed plugins repository class.
- *
- * @since 0.3.0
+ * The installed plugins.
+ * @package TheFrosty\SatisPress\Repository
  */
-class InstalledPlugins extends AbstractRepository implements PackageRepository
+final class InstalledPlugins extends AbstractRepository
 {
     /**
-     * Package factory.
-     *
-     * @var PackageFactory
-     */
-    protected PackageFactory $factory;
-
-    /**
-     * Create a repository.
-     *
-     * @since 0.3.0
-     *
+     * InstalledPlugins constructor.
      * @param PackageFactory $factory Package factory.
      */
-    public function __construct(PackageFactory $factory)
+    public function __construct(private readonly PackageFactory $factory)
     {
-        $this->factory = $factory;
     }
 
-    /**
-     * Retrieve all installed plugins.
-     *
-     * @since 0.3.0
-     *
-     * @return Package[]
-     */
+    #[Override]
     public function all(): array
     {
-        $items = [];
+        $packages = [];
 
         foreach (get_plugins() as $plugin_file => $plugin_data) {
-            $package = $this->build($plugin_file, $plugin_data);
-            $items[] = $package;
+            $packages[] = $this->factory
+                ->create(Package::TYPE_PLUGIN)
+                ->fromSource($plugin_file, $plugin_data)
+                ->build();
         }
 
-        ksort($items);
-
-        return $items;
-    }
-
-    /**
-     * Build a plugin.
-     *
-     * @since 0.3.0
-     *
-     * @param string $plugin_file Relative path to a plugin file.
-     * @param array $plugin_data Plugin data.
-     * @return Plugin|Package
-     */
-    protected function build(string $plugin_file, array $plugin_data): Plugin
-    {
-        return $this->factory->create('plugin')
-            ->fromSource($plugin_file, $plugin_data)
-            ->build();
+        return $packages;
     }
 }

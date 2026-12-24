@@ -1,120 +1,107 @@
 <?php
+
 declare(strict_types=1);
 
 namespace TheFrosty\Tests\SatisPress\PackageType;
 
+use Closure;
+use TheFrosty\SatisPress\Exception\InvalidReleaseVersion;
 use TheFrosty\SatisPress\Exception\PackageNotInstalled;
 use TheFrosty\SatisPress\Package;
 use TheFrosty\SatisPress\PackageType\BasePackage;
 use TheFrosty\Tests\SatisPress\TestCase;
+use function array_keys;
+use function array_map;
+use function strval;
 
+/**
+ * Tests a package's details and how it loads its releases.
+ * @package TheFrosty\Tests\SatisPress\PackageType
+ */
 class PackageTest extends TestCase
 {
-    protected BasePackage $package;
-
-    public function setUp(): void
+    public function testDetails(): void
     {
-        parent::setUp();
+        $package = $this->getPackage();
 
-        $this->package = new class extends BasePackage {
-            public function __set($name, $value): void
-            {
-                $this->$name = $value;
-            }
-        };
+        $this->assertSame('Basic', $package->getName());
+        $this->assertSame('basic', $package->getSlug());
+        $this->assertSame(Package::TYPE_PLUGIN, $package->getType());
+        $this->assertSame('Cedaro', $package->getAuthor());
+        $this->assertSame('https://www.cedaro.com/', $package->getAuthorUrl());
+        $this->assertSame('A package description.', $package->getDescription());
+        $this->assertSame('https://example.com/basic/', $package->getHomepage());
+        $this->assertSame('/plugins/basic/', $package->getDirectory());
+        $this->assertSame('/plugins/basic/basic.php', $package->getPath('/basic.php'));
+        $this->assertTrue($package->isInstalled());
+        $this->assertSame('1.0', $package->getInstalledVersion());
     }
 
-    public function testImplementsPackageInterface(): void
+    public function testReleasesAreLoadedOnceAndOnlyWhenNeeded(): void
     {
-        $this->assertInstanceOf(Package::class, $this->package);
+        $loaded = 0;
+        $package = $this->getPackage(static function () use (&$loaded): array {
+            ++$loaded;
+
+            return ['1.0' => ''];
+        });
+
+        $package->getSlug();
+        $package->isInstalled();
+        $this->assertSame(0, $loaded);
+
+        $this->assertTrue($package->hasReleases());
+        $this->assertSame('1.0', $package->getLatestVersion());
+        $this->assertSame(1, $loaded);
     }
 
-    public function testAuthor(): void
+    public function testReleasesAreSortedNewestFirst(): void
     {
-        $expected = 'Cedaro';
-        $this->package->author = $expected;
+        // PHP turns the "2" key into an integer.
+        $package = $this->getPackage(static fn(): array => ['1.9' => '', '2' => '', '1.10' => '', '2.1' => '', '2.1-beta1' => '']);
 
-        $this->assertSame($expected, $this->package->getAuthor());
+        $this->assertSame(['2.1', '2.1-beta1', '2', '1.10', '1.9'], array_map(strval(...), array_keys($package->getReleases())));
+        $this->assertSame('2', $package->getRelease('2')->getVersion());
+        $this->assertTrue($package->isUpdateAvailable());
     }
 
-    public function testAuthorUrl(): void
+    public function testLatestDownloadUrl(): void
     {
-        $expected = 'https://www.cedaro.com/';
-        $this->package->author_url = $expected;
-
-        $this->assertSame($expected, $this->package->getAuthorUrl());
+        $this->assertSame('http://example.org/satispress/basic/latest', $this->getPackage()->getLatestDownloadUrl());
     }
 
-    public function testDescription(): void
+    public function testUnknownReleaseThrowsException(): void
     {
-        $expected = 'A package description.';
-        $this->package->description = $expected;
-
-        $this->assertSame($expected, $this->package->getDescription());
+        $this->expectException(InvalidReleaseVersion::class);
+        $this->getPackage()->getRelease('9.0');
     }
 
-    public function testDirectory(): void
+    public function testPackageWithoutReleasesHasNoLatestRelease(): void
     {
-        $expected = __DIR__ . '/';
-        $this->package->directory = $expected;
-
-        $this->assertSame($expected, $this->package->getDirectory());
+        $this->expectException(InvalidReleaseVersion::class);
+        $this->getPackage()->getLatestRelease();
     }
 
-    public function testHomepage(): void
-    {
-        $expected = 'https://www.cedaro.com/';
-        $this->package->homepage = $expected;
-
-        $this->assertSame($expected, $this->package->getHomepage());
-    }
-
-    public function testIsInstalled(): void
-    {
-        $this->assertFalse($this->package->isInstalled());
-
-        $this->package->is_installed = true;
-        $this->assertTrue($this->package->isInstalled());
-    }
-
-    public function testInstalledVersion(): void
-    {
-        $expected = '1.0.0';
-        $this->package->is_installed = true;
-        $this->package->installed_version = $expected;
-
-        $this->assertSame($expected, $this->package->getInstalledVersion());
-    }
-
-    public function testGetInstalledVersionThrowsExceptionWhenPluginNotInstalled(): void
+    public function testInstalledVersionOfAPackageThatIsNotInstalledThrowsException(): void
     {
         $this->expectException(PackageNotInstalled::class);
-
-        $this->package->installed_version = '1.0.0';
-        $this->package->getInstalledVersion();
+        new BasePackage(name: 'Basic')->getInstalledVersion();
     }
 
-    public function testName(): void
+    private function getPackage(?Closure $load_releases = null): BasePackage
     {
-        $expected = 'SatisPress';
-        $this->package->name = $expected;
-
-        $this->assertSame($expected, $this->package->getName());
-    }
-
-    public function testSlug(): void
-    {
-        $expected = 'satispress';
-        $this->package->slug = $expected;
-
-        $this->assertSame($expected, $this->package->getSlug());
-    }
-
-    public function testType(): void
-    {
-        $expected = 'plugin';
-        $this->package->type = $expected;
-
-        $this->assertSame($expected, $this->package->getType());
+        return new BasePackage(
+            name: 'Basic',
+            slug: 'basic',
+            type: Package::TYPE_PLUGIN,
+            author: 'Cedaro',
+            author_url: 'https://www.cedaro.com/',
+            description: 'A package description.',
+            homepage: 'https://example.com/basic/',
+            directory: '/plugins/basic/',
+            is_installed: true,
+            installed_version: '1.0',
+            load_releases: $load_releases
+        );
     }
 }

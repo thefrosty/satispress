@@ -1,78 +1,41 @@
 <?php
-/**
- * Installed themes repository.
- *
- * @package TheFrosty\SatisPress
- * @license GPL-2.0-or-later
- * @since 0.3.0
- */
 
 declare(strict_types=1);
 
 namespace TheFrosty\SatisPress\Repository;
 
+use Override;
+use TheFrosty\SatisPress\Package;
 use TheFrosty\SatisPress\PackageFactory;
-use TheFrosty\SatisPress\PackageType\Theme;
-use WP_Theme;
 use function wp_get_themes;
 
 /**
- * Installed themes repository class.
- *
- * @since 0.3.0
+ * The installed themes.
+ * @package TheFrosty\SatisPress\Repository
  */
-class InstalledThemes extends AbstractRepository implements PackageRepository
+final class InstalledThemes extends AbstractRepository
 {
     /**
-     * Package factory.
-     *
-     * @var PackageFactory
-     */
-    protected PackageFactory $factory;
-
-    /**
-     * Create a repository.
-     *
-     * @since 0.3.0
-     *
+     * InstalledThemes constructor.
      * @param PackageFactory $factory Package factory.
      */
-    public function __construct(PackageFactory $factory)
+    public function __construct(private readonly PackageFactory $factory)
     {
-        $this->factory = $factory;
     }
 
-    /**
-     * Retrieve all installed themes.
-     *
-     * @since 0.3.0
-     *
-     * @return Package[]
-     */
+    #[Override]
     public function all(): array
     {
-        $items = [];
+        $packages = [];
 
         foreach (wp_get_themes() as $slug => $theme) {
-            $items[] = $this->build($slug, $theme);
+            // PHP turns a directory name such as "2020" into an integer key.
+            $packages[] = $this->factory
+                ->create(Package::TYPE_THEME)
+                ->fromSource((string)$slug, $theme)
+                ->build();
         }
 
-        return $items;
-    }
-
-    /**
-     * Build a theme.
-     *
-     * @since 0.3.0
-     *
-     * @param string $slug Theme slug.
-     * @param WP_Theme $theme WP theme instance.
-     * @return Theme|Package
-     */
-    protected function build(string $slug, WP_Theme $theme): Theme
-    {
-        return $this->factory->create('theme')
-            ->fromSource($slug, $theme)
-            ->build();
+        return $packages;
     }
 }

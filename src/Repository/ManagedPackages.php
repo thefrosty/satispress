@@ -1,85 +1,41 @@
 <?php
-/**
- * Managed packages repository.
- *
- * @package TheFrosty\SatisPress
- * @license GPL-2.0-or-later
- * @since 3.0.0
- */
 
 declare(strict_types=1);
 
 namespace TheFrosty\SatisPress\Repository;
 
+use Override;
 use TheFrosty\SatisPress\Package;
 use TheFrosty\SatisPress\PackageFactory;
+use function array_map;
 
 /**
- * Managed packages repository class.
- *
- * @since 3.0.0
+ * Adds the archived releases to another repository's packages.
+ * @package TheFrosty\SatisPress\Repository
  */
-class ManagedPackages extends AbstractRepository implements PackageRepository
+final class ManagedPackages extends AbstractRepository
 {
     /**
-     * Package factory.
-     *
-     * @var PackageFactory
-     */
-    protected PackageFactory $factory;
-
-    /**
-     * Package repository.
-     *
-     * @var PackageRepository
-     */
-    protected PackageRepository $repository;
-
-    /**
-     * Create a repository.
-     *
-     * @since 3.0.0
-     *
-     * @param PackageRepository $repository Package repository.
+     * ManagedPackages constructor.
+     * @param PackageRepository $repository Repository with the packages SatisPress manages.
      * @param PackageFactory $factory Package factory.
      */
-    public function __construct(PackageRepository $repository, PackageFactory $factory)
-    {
-        $this->factory = $factory;
-        $this->repository = $repository;
+    public function __construct(
+        private readonly PackageRepository $repository,
+        private readonly PackageFactory $factory
+    ) {
     }
 
-    /**
-     * Retrieve all packages in the repository.
-     *
-     * @since 3.0.0
-     *
-     * @return Package[]
-     */
+    #[Override]
     public function all(): array
     {
-        $items = [];
-
-        foreach ($this->repository->all() as $package) {
-            $items[] = $this->build($package);
-        }
-
-        return $items;
-    }
-
-    /**
-     * Add cached releases to a package.
-     *
-     * @since 3.0.0
-     *
-     * @param Package $package Package.
-     * @return Package
-     */
-    protected function build(Package $package): Package
-    {
-        return $this->factory->create($package->getType())
-            ->withPackage($package)
-            ->addCachedReleases()
-            ->build();
+        return array_map(
+            fn(Package $package): Package => $this->factory
+                ->create($package->getType())
+                ->withPackage($package)
+                ->addCachedReleases()
+                ->build(),
+            $this->repository->all()
+        );
     }
 }

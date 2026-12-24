@@ -1,38 +1,24 @@
 <?php
-/**
- * URL redactor.
- *
- * @package TheFrosty\SatisPress
- * @license GPL-2.0-or-later
- * @since 4.0.1
- */
 
 declare(strict_types=1);
 
 namespace TheFrosty\SatisPress;
 
+use SensitiveParameter;
 use function wp_parse_url;
 
 /**
- * URL redactor class.
- *
- * @since 4.0.1
+ * Makes URLs safe to log.
+ * @package TheFrosty\SatisPress
  */
 final class UrlRedactor
 {
     /**
-     * Retrieve a version of a URL that's safe to write to logs.
-     *
-     * Package download URLs often carry license keys, signed tokens or
-     * credentials in the query string or user info, so only the scheme, host,
-     * port and path are kept.
-     *
-     * @since 4.0.1
-     *
+     * Remove the parts of a URL that can have credentials or license keys: the user, query string and fragment.
      * @param string $url URL.
-     * @return string
+     * @return string Scheme, host, port and path, or an empty string if it isn't a URL.
      */
-    public static function redact(string $url): string
+    public static function redact(#[SensitiveParameter] string $url): string
     {
         $parts = wp_parse_url($url);
 
@@ -40,12 +26,8 @@ final class UrlRedactor
             return '';
         }
 
-        $redacted = ( $parts['scheme'] ?? 'https' ) . '://' . $parts['host'];
+        $port = empty($parts['port']) ? '' : ':' . $parts['port'];
 
-        if (!empty($parts['port'])) {
-            $redacted .= ':' . $parts['port'];
-        }
-
-        return $redacted . ( $parts['path'] ?? '' );
+        return ($parts['scheme'] ?? 'https') . '://' . $parts['host'] . $port . ($parts['path'] ?? '');
     }
 }

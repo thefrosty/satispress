@@ -36,7 +36,7 @@ interface Server
      * @since 0.3.0
      *
      * @param Request $request Request instance.
-     * @throws AuthenticationException If authentications fails.
+     * @throws \TheFrosty\SatisPress\Exception\AuthenticationException If authentications fails.
      * @return int A user ID.
      */
     public function authenticate(Request $request): int;
