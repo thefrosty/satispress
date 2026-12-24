@@ -2,27 +2,27 @@
 /**
  * Composer v2 package metadata endpoint.
  *
- * @package SatisPress
+ * @package TheFrosty\SatisPress
  * @license GPL-2.0-or-later
  * @since 4.0.0
  */
 
 declare(strict_types=1);
 
-namespace SatisPress\Route;
+namespace TheFrosty\SatisPress\Route;
 
 use Composer\MetadataMinifier\MetadataMinifier;
 use DateTimeImmutable;
-use SatisPress\Capabilities;
-use SatisPress\Exception\HttpException;
-use SatisPress\HTTP\Request;
-use SatisPress\HTTP\Response;
-use SatisPress\HTTP\ResponseBody\JsonBody;
-use SatisPress\HTTP\ResponseBody\NullBody;
-use SatisPress\Package;
-use SatisPress\ReleaseManager;
-use SatisPress\Repository\PackageRepository;
-use SatisPress\Transformer\ComposerRepositoryTransformer;
+use TheFrosty\SatisPress\Capabilities;
+use TheFrosty\SatisPress\Exception\HttpException;
+use TheFrosty\SatisPress\HTTP\Request;
+use TheFrosty\SatisPress\HTTP\Response;
+use TheFrosty\SatisPress\HTTP\ResponseBody\JsonBody;
+use TheFrosty\SatisPress\HTTP\ResponseBody\NullBody;
+use TheFrosty\SatisPress\Package;
+use TheFrosty\SatisPress\ReleaseManager;
+use TheFrosty\SatisPress\Repository\PackageRepository;
+use TheFrosty\SatisPress\Transformer\ComposerRepositoryTransformer;
 use WP_Http as HTTP;
 use function add_query_arg;
 use function current_user_can;

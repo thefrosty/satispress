@@ -1,16 +1,16 @@
 <?php
 declare(strict_types=1);
 
-namespace SatisPress\Test\Unit\Provider;
+namespace TheFrosty\Tests\SatisPress\Unit\Provider;
 
 use Brain\Monkey\Actions;
 use Brain\Monkey\Filters;
 use Brain\Monkey\Functions;
 use Psr\Log\NullLogger;
-use SatisPress\Provider\ArchiveCleanup;
-use SatisPress\Provider\Upgrade;
-use SatisPress\Storage\Local;
-use SatisPress\Test\Unit\TestCase;
+use TheFrosty\SatisPress\Provider\ArchiveCleanup;
+use TheFrosty\SatisPress\Provider\Upgrade;
+use TheFrosty\SatisPress\Storage\Local;
+use TheFrosty\Tests\SatisPress\Unit\TestCase;
 use function array_diff;
 use function is_dir;
 use function ltrim;

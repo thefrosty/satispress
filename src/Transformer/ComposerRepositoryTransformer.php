@@ -2,24 +2,24 @@
 /**
  * Composer repository transformer.
  *
- * @package SatisPress
+ * @package TheFrosty\SatisPress
  * @license GPL-2.0-or-later
  * @since 0.3.0
  */
 
 declare(strict_types=1);
 
-namespace SatisPress\Transformer;
+namespace TheFrosty\SatisPress\Transformer;
 
 use DateTimeInterface;
 use Psr\Log\LoggerInterface;
-use SatisPress\Exception\FileNotFound;
-use SatisPress\Exception\SatispressException;
-use SatisPress\Package;
-use SatisPress\ReleaseManager;
-use SatisPress\Repository\PackageRepository;
-use SatisPress\Route\Metadata;
-use SatisPress\VersionParser;
+use TheFrosty\SatisPress\Exception\FileNotFound;
+use TheFrosty\SatisPress\Exception\SatispressException;
+use TheFrosty\SatisPress\Package;
+use TheFrosty\SatisPress\ReleaseManager;
+use TheFrosty\SatisPress\Repository\PackageRepository;
+use TheFrosty\SatisPress\Route\Metadata;
+use TheFrosty\SatisPress\VersionParser;
 use UnexpectedValueException;
 use function array_values;
 use function esc_url;

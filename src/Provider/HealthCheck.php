@@ -2,18 +2,18 @@
 /**
  * Health check provider.
  *
- * @package SatisPress
+ * @package TheFrosty\SatisPress
  * @license GPL-2.0-or-later
  * @since 0.7.1
  */
 
 declare(strict_types=1);
 
-namespace SatisPress\Provider;
+namespace TheFrosty\SatisPress\Provider;
 
 use Cedaro\WP\Plugin\AbstractHookProvider;
 use RuntimeException;
-use SatisPress\HTTP\Request;
+use TheFrosty\SatisPress\HTTP\Request;
 use Throwable;
 use UnexpectedValueException;
 use WP_Http as HTTP;

@@ -1,10 +1,10 @@
 <?php
 declare(strict_types=1);
 
-namespace SatisPress\Test\Unit;
+namespace TheFrosty\Tests\SatisPress\Unit;
 
 use PHPUnit\Framework\Attributes\DataProvider;
-use function SatisPress\sanitize_version;
+use function TheFrosty\SatisPress\sanitize_version;
 
 class SanitizeVersionTest extends TestCase
 {

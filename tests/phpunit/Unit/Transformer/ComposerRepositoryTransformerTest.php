@@ -1,19 +1,19 @@
 <?php
 declare(strict_types=1);
 
-namespace SatisPress\Test\Unit\Transformer;
+namespace TheFrosty\Tests\SatisPress\Unit\Transformer;
 
 use Brain\Monkey\Functions;
 use DateTimeImmutable;
 use Psr\Log\NullLogger;
-use SatisPress\Package;
-use SatisPress\Release;
-use SatisPress\ReleaseManager;
-use SatisPress\Repository\PackageRepository;
-use SatisPress\Test\Unit\TestCase;
-use SatisPress\Transformer\ComposerRepositoryTransformer;
-use SatisPress\Transformer\PackageTransformer;
-use SatisPress\VersionParser;
+use TheFrosty\SatisPress\Package;
+use TheFrosty\SatisPress\Release;
+use TheFrosty\SatisPress\ReleaseManager;
+use TheFrosty\SatisPress\Repository\PackageRepository;
+use TheFrosty\SatisPress\Transformer\ComposerRepositoryTransformer;
+use TheFrosty\SatisPress\Transformer\PackageTransformer;
+use TheFrosty\SatisPress\VersionParser;
+use TheFrosty\Tests\SatisPress\Unit\TestCase;
 use function array_is_list;
 
 class ComposerRepositoryTransformerTest extends TestCase

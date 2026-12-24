@@ -1,12 +1,12 @@
 <?php
 declare(strict_types=1);
 
-namespace SatisPress\Test\Unit\PackageType;
+namespace TheFrosty\Tests\SatisPress\Unit\PackageType;
 
-use SatisPress\Exception\PackageNotInstalled;
-use SatisPress\Package;
-use SatisPress\PackageType\BasePackage;
-use SatisPress\Test\Unit\TestCase;
+use TheFrosty\SatisPress\Exception\PackageNotInstalled;
+use TheFrosty\SatisPress\Package;
+use TheFrosty\SatisPress\PackageType\BasePackage;
+use TheFrosty\Tests\SatisPress\Unit\TestCase;
 
 class PackageTest extends TestCase
 {

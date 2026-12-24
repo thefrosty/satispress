@@ -2,16 +2,16 @@
 /**
  * Cached storage adapter.
  *
- * @package SatisPress
+ * @package TheFrosty\SatisPress
  * @license GPL-2.0-or-later
  * @since 3.0.0
  */
 
 declare(strict_types=1);
 
-namespace SatisPress\Storage;
+namespace TheFrosty\SatisPress\Storage;
 
-use SatisPress\HTTP\Response;
+use TheFrosty\SatisPress\HTTP\Response;
 use function delete_transient;
 use function get_transient;
 use function is_array;
@@ -72,7 +72,7 @@ class CachedStorage implements Storage
      *
      * @param string $algorithm Algorithm.
      * @param string $file Relative file path.
-     * @throws \SatisPress\Exception\FileNotFound If the file doesn't exist.
+     * @throws \TheFrosty\SatisPress\Exception\FileNotFound If the file doesn't exist.
      * @return string
      */
     public function checksum(string $algorithm, string $file): string
@@ -148,7 +148,7 @@ class CachedStorage implements Storage
      * @since 4.0.0
      *
      * @param string $file Relative file or directory path.
-     * @throws \SatisPress\Exception\FileNotFound If the file doesn't exist.
+     * @throws \TheFrosty\SatisPress\Exception\FileNotFound If the file doesn't exist.
      * @return int Unix timestamp.
      */
     public function modified_time(string $file): int

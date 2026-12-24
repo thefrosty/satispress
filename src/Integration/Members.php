@@ -2,17 +2,17 @@
 /**
  * Members plugin integration.
  *
- * @package SatisPress
+ * @package TheFrosty\SatisPress
  * @license GPL-2.0-or-later
  * @since 0.3.0
  */
 
 declare(strict_types=1);
 
-namespace SatisPress\Integration;
+namespace TheFrosty\SatisPress\Integration;
 
 use Cedaro\WP\Plugin\AbstractHookProvider;
-use SatisPress\Capabilities;
+use TheFrosty\SatisPress\Capabilities;
 use function add_action;
 use function esc_html__;
 use function members_register_cap;

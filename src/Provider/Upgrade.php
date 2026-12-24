@@ -2,24 +2,24 @@
 /**
  * Upgrade routines.
  *
- * @package SatisPress
+ * @package TheFrosty\SatisPress
  * @license GPL-2.0-or-later
  * @since 0.3.0
  */
 
 declare(strict_types=1);
 
-namespace SatisPress\Provider;
+namespace TheFrosty\SatisPress\Provider;
 
 use Cedaro\WP\Plugin\AbstractHookProvider;
 use Psr\Log\LoggerInterface;
-use SatisPress\Capabilities;
-use SatisPress\Exception\SatispressException;
-use SatisPress\Htaccess;
-use SatisPress\ReleaseManager;
-use SatisPress\Repository\PackageRepository;
-use SatisPress\Storage\Local;
-use SatisPress\Storage\Storage;
+use TheFrosty\SatisPress\Capabilities;
+use TheFrosty\SatisPress\Exception\SatispressException;
+use TheFrosty\SatisPress\Htaccess;
+use TheFrosty\SatisPress\ReleaseManager;
+use TheFrosty\SatisPress\Repository\PackageRepository;
+use TheFrosty\SatisPress\Storage\Local;
+use TheFrosty\SatisPress\Storage\Storage;
 use function add_action;
 use function basename;
 use function dirname;
@@ -33,7 +33,7 @@ use function update_option;
 use function version_compare;
 use function wp_mkdir_p;
 use function wp_upload_dir;
-use const SatisPress\VERSION;
+use const TheFrosty\SatisPress\VERSION;
 
 /**
  * Class for upgrade routines.

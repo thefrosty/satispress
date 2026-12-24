@@ -2,16 +2,16 @@
 /**
  * Artifact validator interface.
  *
- * @package SatisPress
+ * @package TheFrosty\SatisPress
  * @license GPL-2.0-or-later
  * @since 0.7.0
  */
 
 declare(strict_types=1);
 
-namespace SatisPress\Validator;
+namespace TheFrosty\SatisPress\Validator;
 
-use SatisPress\Release;
+use TheFrosty\SatisPress\Release;
 
 /**
  * Artifact validator interface.

@@ -1,12 +1,12 @@
 <?php
 declare(strict_types=1);
 
-namespace SatisPress\Test\Unit\Provider;
+namespace TheFrosty\Tests\SatisPress\Unit\Provider;
 
 use Brain\Monkey\Filters;
 use Cedaro\WP\Plugin\PluginInterface;
-use SatisPress\Provider\AddPluginIcons;
-use SatisPress\Test\Unit\TestCase;
+use TheFrosty\SatisPress\Provider\AddPluginIcons;
+use TheFrosty\Tests\SatisPress\Unit\TestCase;
 use function has_filter;
 
 class AddPluginIconsTest extends TestCase

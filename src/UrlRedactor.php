@@ -2,14 +2,14 @@
 /**
  * URL redactor.
  *
- * @package SatisPress
+ * @package TheFrosty\SatisPress
  * @license GPL-2.0-or-later
  * @since 4.0.1
  */
 
 declare(strict_types=1);
 
-namespace SatisPress;
+namespace TheFrosty\SatisPress;
 
 use function wp_parse_url;
 

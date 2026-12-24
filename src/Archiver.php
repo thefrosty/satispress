@@ -6,25 +6,25 @@
  * the absolute path to the artifact. Code making use of this class should move
  * or delete the artifacts as necessary.
  *
- * @package SatisPress
+ * @package TheFrosty\SatisPress
  * @license GPL-2.0-or-later
  * @since 0.3.0
  */
 
 declare(strict_types=1);
 
-namespace SatisPress;
+namespace TheFrosty\SatisPress;
 
 use LogicException;
 use PclZip;
 use Pimple\ServiceIterator;
 use Psr\Log\LoggerInterface;
-use SatisPress\Exception\FileDownloadFailed;
-use SatisPress\Exception\FileOperationFailed;
-use SatisPress\Exception\InvalidPackageArtifact;
-use SatisPress\Exception\PackageNotInstalled;
-use SatisPress\PackageType\Plugin;
-use SatisPress\Validator\ArtifactValidator;
+use TheFrosty\SatisPress\Exception\FileDownloadFailed;
+use TheFrosty\SatisPress\Exception\FileOperationFailed;
+use TheFrosty\SatisPress\Exception\InvalidPackageArtifact;
+use TheFrosty\SatisPress\Exception\PackageNotInstalled;
+use TheFrosty\SatisPress\PackageType\Plugin;
+use TheFrosty\SatisPress\Validator\ArtifactValidator;
 use Throwable;
 use function apply_filters;
 use function dirname;
@@ -187,7 +187,7 @@ class Archiver
 
             foreach ($this->validators as $validator) {
                 if (!$validator instanceof ArtifactValidator) {
-                    throw new LogicException('Artifact validators must implement \SatisPress\Validator\ArtifactValidator.');
+                    throw new LogicException('Artifact validators must implement \TheFrosty\SatisPress\Validator\ArtifactValidator.');
                 }
 
                 if (!$validator->validate($tmpfname, $release)) {

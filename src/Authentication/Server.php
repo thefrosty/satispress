@@ -2,16 +2,16 @@
 /**
  * Authentication server interface.
  *
- * @package SatisPress
+ * @package TheFrosty\SatisPress
  * @license GPL-2.0-or-later
  * @since 0.3.0
  */
 
 declare(strict_types=1);
 
-namespace SatisPress\Authentication;
+namespace TheFrosty\SatisPress\Authentication;
 
-use SatisPress\HTTP\Request;
+use TheFrosty\SatisPress\HTTP\Request;
 
 /**
  * Authentication server interface.

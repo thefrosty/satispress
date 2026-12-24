@@ -1,16 +1,16 @@
 <?php
 declare(strict_types=1);
 
-namespace SatisPress\Test\Unit\Provider;
+namespace TheFrosty\Tests\SatisPress\Unit\Provider;
 
 use Brain\Monkey\Functions;
 use Psr\Log\NullLogger;
-use SatisPress\Htaccess;
-use SatisPress\Provider\Upgrade;
-use SatisPress\ReleaseManager;
-use SatisPress\Repository\PackageRepository;
-use SatisPress\Storage\Local;
-use SatisPress\Test\Unit\TestCase;
+use TheFrosty\SatisPress\Htaccess;
+use TheFrosty\SatisPress\Provider\Upgrade;
+use TheFrosty\SatisPress\ReleaseManager;
+use TheFrosty\SatisPress\Repository\PackageRepository;
+use TheFrosty\SatisPress\Storage\Local;
+use TheFrosty\Tests\SatisPress\Unit\TestCase;
 use function define;
 use function defined;
 use function file_put_contents;
@@ -33,8 +33,8 @@ class UpgradeTest extends TestCase
     {
         parent::setUp();
 
-        if (!defined('SatisPress\VERSION')) {
-            define('SatisPress\VERSION', '4.0.0');
+        if (!defined('TheFrosty\SatisPress\VERSION')) {
+            define('TheFrosty\SatisPress\VERSION', '4.0.0');
         }
 
         $this->directory = sys_get_temp_dir() . '/satispress-upgrade-' . uniqid();

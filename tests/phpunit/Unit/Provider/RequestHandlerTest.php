@@ -1,16 +1,16 @@
 <?php
 declare(strict_types=1);
 
-namespace SatisPress\Test\Unit\Provider;
+namespace TheFrosty\Tests\SatisPress\Unit\Provider;
 
 use Brain\Monkey\Filters;
 use PHPUnit\Framework\Attributes\DataProvider;
 use ReflectionClass;
 use RuntimeException;
-use SatisPress\Exception\AuthenticationException;
-use SatisPress\Exception\HttpException;
-use SatisPress\Provider\RequestHandler;
-use SatisPress\Test\Unit\TestCase;
+use TheFrosty\SatisPress\Exception\AuthenticationException;
+use TheFrosty\SatisPress\Exception\HttpException;
+use TheFrosty\SatisPress\Provider\RequestHandler;
+use TheFrosty\Tests\SatisPress\Unit\TestCase;
 use Throwable;
 
 class RequestHandlerTest extends TestCase

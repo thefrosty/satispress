@@ -1,12 +1,12 @@
 <?php
 declare(strict_types=1);
 
-namespace SatisPress\Test\Unit\Provider;
+namespace TheFrosty\Tests\SatisPress\Unit\Provider;
 
 use Brain\Monkey\Functions;
 use Mockery;
-use SatisPress\Provider\RewriteRules;
-use SatisPress\Test\Unit\TestCase;
+use TheFrosty\SatisPress\Provider\RewriteRules;
+use TheFrosty\Tests\SatisPress\Unit\TestCase;
 use function define;
 use function defined;
 use function time;

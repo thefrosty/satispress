@@ -2,23 +2,23 @@
 /**
  * Packages REST controller.
  *
- * @package SatisPress
+ * @package TheFrosty\SatisPress
  * @license GPL-2.0-or-later
  * @since 1.0.0
  */
 
 declare(strict_types=1);
 
-namespace SatisPress\REST;
+namespace TheFrosty\SatisPress\REST;
 
-use SatisPress\Capabilities;
-use SatisPress\Exception\FileNotFound;
-use SatisPress\Package;
-use SatisPress\PackageFactory;
-use SatisPress\PackageType\Plugin;
-use SatisPress\PackageType\Theme;
-use SatisPress\Repository\PackageRepository;
-use SatisPress\Transformer\PackageTransformer;
+use TheFrosty\SatisPress\Capabilities;
+use TheFrosty\SatisPress\Exception\FileNotFound;
+use TheFrosty\SatisPress\Package;
+use TheFrosty\SatisPress\PackageFactory;
+use TheFrosty\SatisPress\PackageType\Plugin;
+use TheFrosty\SatisPress\PackageType\Theme;
+use TheFrosty\SatisPress\Repository\PackageRepository;
+use TheFrosty\SatisPress\Transformer\PackageTransformer;
 use WP_Error;
 use WP_REST_Controller;
 use WP_REST_Request;

@@ -1,11 +1,11 @@
 <?php
 declare(strict_types=1);
 
-namespace SatisPress\Test\Integration\Repository;
+namespace TheFrosty\Tests\SatisPress\Integration\Repository;
 
-use SatisPress\PackageType\Plugin;
-use SatisPress\Test\Integration\TestCase;
-use function SatisPress\plugin;
+use TheFrosty\SatisPress\PackageType\Plugin;
+use TheFrosty\Tests\SatisPress\Integration\TestCase;
+use function TheFrosty\SatisPress\plugin;
 
 class InstalledPluginsTest extends TestCase
 {

@@ -2,14 +2,14 @@
 /**
  * Plugin update checker.
  *
- * @package SatisPress
+ * @package TheFrosty\SatisPress
  * @license GPL-2.0-or-later
  * @since 4.0.0
  */
 
 declare(strict_types=1);
 
-namespace SatisPress\Provider;
+namespace TheFrosty\SatisPress\Provider;
 
 use Cedaro\WP\Plugin\AbstractHookProvider;
 use YahnisElsts\PluginUpdateChecker\v6\PucFactory;

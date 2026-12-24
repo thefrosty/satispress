@@ -2,19 +2,19 @@
 /**
  * Archive cleanup provider.
  *
- * @package SatisPress
+ * @package TheFrosty\SatisPress
  * @license GPL-2.0-or-later
  * @since 4.1.0
  */
 
 declare(strict_types=1);
 
-namespace SatisPress\Provider;
+namespace TheFrosty\SatisPress\Provider;
 
 use Cedaro\WP\Plugin\AbstractHookProvider;
 use DirectoryIterator;
 use Psr\Log\LoggerInterface;
-use SatisPress\Storage\Local;
+use TheFrosty\SatisPress\Storage\Local;
 use function add_action;
 use function apply_filters;
 use function array_diff;

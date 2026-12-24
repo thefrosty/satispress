@@ -2,18 +2,18 @@
 /**
  * API Key authentication server.
  *
- * @package SatisPress
+ * @package TheFrosty\SatisPress
  * @license GPL-2.0-or-later
  * @since 0.3.0
  */
 
 declare(strict_types=1);
 
-namespace SatisPress\Authentication\ApiKey;
+namespace TheFrosty\SatisPress\Authentication\ApiKey;
 
-use SatisPress\Authentication\Server as ServerInterface;
-use SatisPress\Exception\AuthenticationException;
-use SatisPress\HTTP\Request;
+use TheFrosty\SatisPress\Authentication\Server as ServerInterface;
+use TheFrosty\SatisPress\Exception\AuthenticationException;
+use TheFrosty\SatisPress\HTTP\Request;
 use function is_wp_error;
 use function stripos;
 use function time;

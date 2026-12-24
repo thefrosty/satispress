@@ -1,16 +1,16 @@
 <?php
 declare(strict_types=1);
 
-namespace SatisPress\Test\Unit\Release;
+namespace TheFrosty\Tests\SatisPress\Unit\Release;
 
 use DateTimeInterface;
-use SatisPress\Archiver;
-use SatisPress\Exception\FileNotFound;
-use SatisPress\Package;
-use SatisPress\Release;
-use SatisPress\ReleaseManager;
-use SatisPress\Storage\Storage;
-use SatisPress\Test\Unit\TestCase;
+use TheFrosty\SatisPress\Archiver;
+use TheFrosty\SatisPress\Exception\FileNotFound;
+use TheFrosty\SatisPress\Package;
+use TheFrosty\SatisPress\Release;
+use TheFrosty\SatisPress\ReleaseManager;
+use TheFrosty\SatisPress\Storage\Storage;
+use TheFrosty\Tests\SatisPress\Unit\TestCase;
 
 class ReleaseManagerTest extends TestCase
 {

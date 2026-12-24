@@ -2,18 +2,18 @@
 /**
  * Local storage adapter.
  *
- * @package SatisPress
+ * @package TheFrosty\SatisPress
  * @license GPL-2.0-or-later
  * @since 0.3.0
  */
 
 declare(strict_types=1);
 
-namespace SatisPress\Storage;
+namespace TheFrosty\SatisPress\Storage;
 
 use DirectoryIterator;
-use SatisPress\Exception\FileNotFound;
-use SatisPress\HTTP\Response;
+use TheFrosty\SatisPress\Exception\FileNotFound;
+use TheFrosty\SatisPress\HTTP\Response;
 use function dirname;
 use function file_exists;
 use function filemtime;

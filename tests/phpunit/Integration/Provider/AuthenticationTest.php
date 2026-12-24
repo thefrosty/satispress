@@ -1,15 +1,15 @@
 <?php
 declare(strict_types=1);
 
-namespace SatisPress\Test\Integration\Provider;
+namespace TheFrosty\Tests\SatisPress\Integration\Provider;
 
 use Override;
 use Pimple\ServiceIterator;
 use ReflectionClass;
-use SatisPress\Capabilities as Caps;
-use SatisPress\HTTP\Request;
-use SatisPress\Provider\Authentication;
-use SatisPress\Test\Integration\TestCase;
+use TheFrosty\SatisPress\Capabilities as Caps;
+use TheFrosty\SatisPress\HTTP\Request;
+use TheFrosty\SatisPress\Provider\Authentication;
+use TheFrosty\Tests\SatisPress\Integration\TestCase;
 use WP_Error;
 use WPDieException;
 use function add_filter;
@@ -20,8 +20,8 @@ use function Patchwork\always;
 use function Patchwork\redefine;
 use function Patchwork\restore;
 use function remove_filter;
-use function SatisPress\get_packages_permalink;
-use function SatisPress\plugin;
+use function TheFrosty\SatisPress\get_packages_permalink;
+use function TheFrosty\SatisPress\plugin;
 use function wp_get_current_user;
 use function wp_set_current_user;
 

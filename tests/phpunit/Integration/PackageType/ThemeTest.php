@@ -1,15 +1,15 @@
 <?php
 declare(strict_types=1);
 
-namespace SatisPress\Test\Integration\PackageType;
+namespace TheFrosty\Tests\SatisPress\Integration\PackageType;
 
-use SatisPress\PackageFactory;
-use SatisPress\PackageType\Theme;
-use SatisPress\Test\Unit\TestCase;
+use TheFrosty\SatisPress\PackageFactory;
+use TheFrosty\SatisPress\PackageType\Theme;
+use TheFrosty\Tests\SatisPress\Unit\TestCase;
 use function delete_site_transient;
 use function get_theme_root;
 use function register_theme_directory;
-use function SatisPress\plugin;
+use function TheFrosty\SatisPress\plugin;
 use const SATISPRESS_TESTS_DIR;
 
 class ThemeTest extends TestCase

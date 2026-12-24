@@ -2,21 +2,21 @@
 /**
  * Package factory.
  *
- * @package SatisPress
+ * @package TheFrosty\SatisPress
  * @license GPL-2.0-or-later
  * @since 0.3.0
  */
 
 declare(strict_types=1);
 
-namespace SatisPress;
+namespace TheFrosty\SatisPress;
 
-use SatisPress\PackageType\BasePackage;
-use SatisPress\PackageType\PackageBuilder;
-use SatisPress\PackageType\Plugin;
-use SatisPress\PackageType\PluginBuilder;
-use SatisPress\PackageType\Theme;
-use SatisPress\PackageType\ThemeBuilder;
+use TheFrosty\SatisPress\PackageType\BasePackage;
+use TheFrosty\SatisPress\PackageType\PackageBuilder;
+use TheFrosty\SatisPress\PackageType\Plugin;
+use TheFrosty\SatisPress\PackageType\PluginBuilder;
+use TheFrosty\SatisPress\PackageType\Theme;
+use TheFrosty\SatisPress\PackageType\ThemeBuilder;
 
 /**
  * Factory for creating package builders.

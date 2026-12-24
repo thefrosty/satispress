@@ -98,7 +98,7 @@ add_filter( 'map_meta_cap', function( $caps, $cap, $user_id, $args ) {
 	if ( 'satispress_view_package' === $cap || 'satispress_download_package' === $cap ) {
 		$package = $args[0] ?? null;
 
-		if ( $package instanceof \SatisPress\Package && ! my_user_can_access( $user_id, $package->get_slug() ) ) {
+		if ( $package instanceof \TheFrosty\SatisPress\Package && ! my_user_can_access( $user_id, $package->get_slug() ) ) {
 			return [ 'do_not_allow' ];
 		}
 	}

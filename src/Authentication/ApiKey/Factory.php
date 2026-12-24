@@ -2,18 +2,18 @@
 /**
  * API Key factory.
  *
- * @package SatisPress
+ * @package TheFrosty\SatisPress
  * @license GPL-2.0-or-later
  * @since 0.3.0
  */
 
 declare(strict_types=1);
 
-namespace SatisPress\Authentication\ApiKey;
+namespace TheFrosty\SatisPress\Authentication\ApiKey;
 
 use SensitiveParameter;
 use WP_User;
-use function SatisPress\generate_random_string;
+use function TheFrosty\SatisPress\generate_random_string;
 use function time;
 
 /**

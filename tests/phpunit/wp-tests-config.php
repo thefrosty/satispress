@@ -5,7 +5,7 @@
  * Used by wp-phpunit/wp-phpunit through the WP_PHPUNIT__TESTS_CONFIG
  * environment variable set in phpunit.xml.dist.
  *
- * @package SatisPress
+ * @package TheFrosty\SatisPress
  */
 
 declare(strict_types=1);

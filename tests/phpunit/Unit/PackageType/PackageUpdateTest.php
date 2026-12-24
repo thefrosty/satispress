@@ -1,17 +1,17 @@
 <?php
 declare(strict_types=1);
 
-namespace SatisPress\Test\Unit\PackageType;
+namespace TheFrosty\Tests\SatisPress\Unit\PackageType;
 
 use Brain\Monkey\Functions;
 use PHPUnit\Framework\Attributes\DataProvider;
-use SatisPress\Package;
-use SatisPress\PackageType\Plugin;
-use SatisPress\PackageType\PluginBuilder;
-use SatisPress\PackageType\Theme;
-use SatisPress\PackageType\ThemeBuilder;
-use SatisPress\ReleaseManager;
-use SatisPress\Test\Unit\TestCase;
+use TheFrosty\SatisPress\Package;
+use TheFrosty\SatisPress\PackageType\Plugin;
+use TheFrosty\SatisPress\PackageType\PluginBuilder;
+use TheFrosty\SatisPress\PackageType\Theme;
+use TheFrosty\SatisPress\PackageType\ThemeBuilder;
+use TheFrosty\SatisPress\ReleaseManager;
+use TheFrosty\Tests\SatisPress\Unit\TestCase;
 use function array_keys;
 
 class PackageUpdateTest extends TestCase

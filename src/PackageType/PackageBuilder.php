@@ -2,21 +2,21 @@
 /**
  * Package builder.
  *
- * @package SatisPress
+ * @package TheFrosty\SatisPress
  * @license GPL-2.0-or-later
  * @since 0.3.0
  */
 
 declare(strict_types=1);
 
-namespace SatisPress\PackageType;
+namespace TheFrosty\SatisPress\PackageType;
 
 use ReflectionClass;
 use ReflectionException;
-use SatisPress\Package;
-use SatisPress\Release;
-use SatisPress\ReleaseManager;
-use SatisPress\VersionSanitizer;
+use TheFrosty\SatisPress\Package;
+use TheFrosty\SatisPress\Release;
+use TheFrosty\SatisPress\ReleaseManager;
+use TheFrosty\SatisPress\VersionSanitizer;
 use function get_site_transient;
 use function is_array;
 use function is_object;

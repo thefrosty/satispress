@@ -2,16 +2,16 @@
 /**
  * Storage interface.
  *
- * @package SatisPress
+ * @package TheFrosty\SatisPress
  * @license GPL-2.0-or-later
  * @since 0.3.0
  */
 
 declare(strict_types=1);
 
-namespace SatisPress\Storage;
+namespace TheFrosty\SatisPress\Storage;
 
-use SatisPress\HTTP\Response;
+use TheFrosty\SatisPress\HTTP\Response;
 
 /**
  * Storage interface.
@@ -67,7 +67,7 @@ interface Storage
      * @since 4.0.0
      *
      * @param string $file Relative file or directory path.
-     * @throws \SatisPress\Exception\FileNotFound If the file doesn't exist.
+     * @throws \TheFrosty\SatisPress\Exception\FileNotFound If the file doesn't exist.
      * @return int Unix timestamp.
      */
     public function modified_time(string $file): int;

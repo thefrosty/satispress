@@ -4,17 +4,17 @@
  *
  * Prevents access if all authentication methods have failed.
  *
- * @package SatisPress
+ * @package TheFrosty\SatisPress
  * @license GPL-2.0-or-later
  * @since 0.3.0
  */
 
 declare(strict_types=1);
 
-namespace SatisPress\Authentication;
+namespace TheFrosty\SatisPress\Authentication;
 
-use SatisPress\Exception\AuthenticationException;
-use SatisPress\HTTP\Request;
+use TheFrosty\SatisPress\Exception\AuthenticationException;
+use TheFrosty\SatisPress\HTTP\Request;
 
 /**
  * Unauthorized authentication server class.

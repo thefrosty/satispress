@@ -2,18 +2,18 @@
 /**
  * Zip artifact validator.
  *
- * @package SatisPress
+ * @package TheFrosty\SatisPress
  * @license GPL-2.0-or-later
  * @since 0.7.0
  */
 
 declare(strict_types=1);
 
-namespace SatisPress\Validator;
+namespace TheFrosty\SatisPress\Validator;
 
 use PclZip;
-use SatisPress\Exception\InvalidPackageArtifact;
-use SatisPress\Release;
+use TheFrosty\SatisPress\Exception\InvalidPackageArtifact;
+use TheFrosty\SatisPress\Release;
 
 /**
  * Zip artifact validator class.

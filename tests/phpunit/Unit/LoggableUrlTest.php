@@ -1,11 +1,11 @@
 <?php
 declare(strict_types=1);
 
-namespace SatisPress\Test\Unit;
+namespace TheFrosty\Tests\SatisPress\Unit;
 
 use Brain\Monkey\Functions;
 use PHPUnit\Framework\Attributes\DataProvider;
-use function SatisPress\get_loggable_url;
+use function TheFrosty\SatisPress\get_loggable_url;
 
 class LoggableUrlTest extends TestCase
 {

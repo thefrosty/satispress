@@ -1,14 +1,14 @@
 <?php
 declare(strict_types=1);
 
-namespace SatisPress\Test\Unit\Storage;
+namespace TheFrosty\Tests\SatisPress\Unit\Storage;
 
 use Brain\Monkey\Functions;
 use Mockery;
-use SatisPress\Exception\FileNotFound;
-use SatisPress\Storage\CachedStorage;
-use SatisPress\Storage\Storage;
-use SatisPress\Test\Unit\TestCase;
+use TheFrosty\SatisPress\Exception\FileNotFound;
+use TheFrosty\SatisPress\Storage\CachedStorage;
+use TheFrosty\SatisPress\Storage\Storage;
+use TheFrosty\Tests\SatisPress\Unit\TestCase;
 use function md5;
 
 class CachedStorageTest extends TestCase

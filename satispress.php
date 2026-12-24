@@ -2,7 +2,7 @@
 /**
  * SatisPress
  *
- * @package SatisPress
+ * @package TheFrosty\SatisPress
  * @author Brady Vercher <brady@blazersix.com>
  * @license GPL-2.0-or-later
  *
@@ -27,7 +27,7 @@
 
 declare(strict_types=1);
 
-namespace SatisPress;
+namespace TheFrosty\SatisPress;
 
 use function add_action;
 use function defined;

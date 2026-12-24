@@ -1,11 +1,11 @@
 <?php
 declare(strict_types=1);
 
-namespace SatisPress\Test\Unit\Storage;
+namespace TheFrosty\Tests\SatisPress\Unit\Storage;
 
-use SatisPress\Exception\FileNotFound;
-use SatisPress\Storage\Local;
-use SatisPress\Test\Unit\TestCase;
+use TheFrosty\SatisPress\Exception\FileNotFound;
+use TheFrosty\SatisPress\Storage\Local;
+use TheFrosty\Tests\SatisPress\Unit\TestCase;
 use function clearstatcache;
 use function file_put_contents;
 use function filemtime;
