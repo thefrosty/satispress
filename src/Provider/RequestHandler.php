@@ -24,6 +24,7 @@ use function add_action;
 use function apply_filters;
 use function defined;
 use function header;
+use function headers_sent;
 use function is_wp_error;
 use function preg_replace;
 use function sprintf;
@@ -173,6 +174,10 @@ class RequestHandler extends AbstractHookProvider
      */
     protected function sendHeaders(array $headers): void
     {
+        if (headers_sent()) {
+            return;
+        }
+
         foreach ($headers as $name => $value) {
             $this->sendHeader($name, $value);
         }

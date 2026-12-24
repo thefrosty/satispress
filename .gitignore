@@ -9,4 +9,3 @@
 phpcs-report.xml
 /.phpunit.result.cache
 /tests/.phpunit.cache
-/phpunit.xml

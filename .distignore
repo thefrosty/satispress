@@ -18,5 +18,5 @@ CLAUDE.md
 package.json
 package-lock.json
 phpcs-ruleset.xml
-phpunit.xml.dist
+phpunit.xml
 rector.php
