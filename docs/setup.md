@@ -32,6 +32,14 @@ To keep archives of deleted plugins and themes, turn the cleanup off:
 add_filter( 'satispress_delete_orphaned_archives', '__return_false' );
 ```
 
+Plugins that add packages from somewhere other than installed plugins and themes should keep those packages' archives with the `satispress_is_orphaned_package` filter:
+
+```php
+add_filter( 'satispress_is_orphaned_package', function( $is_orphaned, $slug ) {
+	return in_array( $slug, my_package_slugs(), true ) ? false : $is_orphaned;
+}, 10, 2 );
+```
+
 ## Create an API Key
 
 Cached packages are automatically protected, so you'll need to create an API key on the **Access** tab to access them from Composer.
