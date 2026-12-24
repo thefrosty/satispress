@@ -10,11 +10,20 @@ use TheFrosty\WpUtilities\Plugin\PluginInterface;
 use TheFrosty\WpUtilities\WpAdmin\DisablePluginAutoUpdates;
 use function add_filter;
 use function apply_filters;
+use function array_map;
+use function dirname;
+use function is_array;
+use function is_object;
 use function mkdir;
+use function str_ends_with;
 use function touch;
+use function uniqid;
+use function wp_json_encode;
 
 class UpdateCheckerTest extends TestCase
 {
+    private const string NEW_VERSION = '99.0.0';
+
     protected string $directory;
 
     public function setUp(): void
@@ -63,6 +72,20 @@ class UpdateCheckerTest extends TestCase
         $this->assertTrue($this->getUpdateChecker()->isEnabled());
     }
 
+    public function testDoesNotOfferReleaseWithoutZip(): void
+    {
+        $this->assertNull($this->getOfferedDownload([]));
+        $this->assertNull($this->getOfferedDownload(['satispress-' . self::NEW_VERSION . '.zip']));
+    }
+
+    public function testOffersZipOfRelease(): void
+    {
+        $this->assertSame(
+            'https://github.com/satispress.zip',
+            $this->getOfferedDownload(['satispress-' . self::NEW_VERSION . '.zip', 'satispress.zip'])
+        );
+    }
+
     public function testExplainsThatComposerInstallsHaveNoAutoUpdates(): void
     {
         $update_checker = $this->getUpdateChecker();
@@ -74,6 +97,59 @@ class UpdateCheckerTest extends TestCase
             apply_filters($filter, 'Default', $update_checker->getPlugin())
         );
         $this->assertSame('Default', apply_filters($filter, 'Default', new Plugin()));
+    }
+
+    /**
+     * Check for updates, with a new release on GitHub that has these files.
+     * @param string[] $files File names.
+     * @return string|null URL of the file that would be installed.
+     */
+    protected function getOfferedDownload(array $files): ?string
+    {
+        $release = [
+            'tag_name' => self::NEW_VERSION,
+            'zipball_url' => 'https://api.github.com/source.zip',
+            'created_at' => '2026-12-24T00:00:00Z',
+            'assets' => array_map(static fn(string $file): array => [
+                'name' => $file,
+                'browser_download_url' => 'https://github.com/' . $file,
+                'download_count' => 0,
+            ], $files),
+        ];
+        add_filter('satispress_enable_update_checker', '__return_true');
+        add_filter('pre_http_request', static function (mixed $response, array $args, string $url) use ($release): array {
+            $body = match (true) {
+                str_ends_with($url, '/releases/latest') => $release,
+                str_ends_with($url, '/tags') => [['name' => $release['tag_name']] + $release],
+                default => null,
+            };
+
+            return [
+                'headers' => [],
+                'body' => (string)wp_json_encode($body),
+                'response' => ['code' => $body === null ? 404 : 200, 'message' => ''],
+                'cookies' => [],
+                'filename' => null,
+            ];
+        }, 10, 3);
+
+        $slug = uniqid('satispress-');
+        $update_checker = new UpdateChecker();
+        $plugin = $this->getPlugin()->setSlug($slug)->setFile(dirname(__DIR__, 3) . '/satispress.php');
+        $update_checker->setPlugin($plugin);
+        $update_checker->addHooks();
+
+        foreach ($GLOBALS['wp_filter']['site_transient_update_plugins']->callbacks as $callbacks) {
+            foreach ($callbacks as $callback) {
+                $object = is_array($callback['function']) ? $callback['function'][0] : null;
+
+                if (is_object($object) && ($object->slug ?? null) === $slug) {
+                    return $object->requestUpdate()?->download_url;
+                }
+            }
+        }
+
+        $this->fail('No update checker was added.');
     }
 
     protected function addBundledVendor(): void

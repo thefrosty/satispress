@@ -72,6 +72,11 @@
       "TheFrosty\\Tests\\SatisPress\\": "tests/unit"
     }
   },
+  "extra": {
+    "branch-alias": {
+      "dev-develop": "5.x-dev"
+    }
+  },
   "scripts": {
     "eslint": "bash ./vendor/bin/eslint.sh",
     "install-codestandards": "Dealerdirect\\Composer\\Plugin\\Installers\\PHPCodeSniffer\\Plugin::run",
