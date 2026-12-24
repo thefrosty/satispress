@@ -76,7 +76,9 @@ class UpgradeTest extends TestCase
         $user = self::factory()->user->create_and_get();
         add_user_meta($user->ID, Repository::LEGACY_META_PREFIX . 'token', ['name' => 'Server']);
 
-        $this->getUpgrade($this->createStub(Htaccess::class))->maybeUpgrade();
+        $htaccess = $this->createStub(Htaccess::class);
+        $htaccess->method('getFile')->willReturn($this->directory . '/.htaccess');
+        $this->getUpgrade($htaccess)->maybeUpgrade();
 
         $this->assertSame('', get_user_meta($user->ID, Repository::LEGACY_META_PREFIX . 'token', true));
         $this->assertSame(
