@@ -7,7 +7,9 @@ use TheFrosty\SatisPress\Provider\UpdateChecker;
 use TheFrosty\Tests\SatisPress\TestCase;
 use TheFrosty\WpUtilities\Plugin\Plugin;
 use TheFrosty\WpUtilities\Plugin\PluginInterface;
+use TheFrosty\WpUtilities\WpAdmin\DisablePluginAutoUpdates;
 use function add_filter;
+use function apply_filters;
 use function mkdir;
 use function touch;
 
@@ -59,6 +61,19 @@ class UpdateCheckerTest extends TestCase
         add_filter('satispress_enable_update_checker', '__return_true');
 
         $this->assertTrue($this->getUpdateChecker()->isEnabled());
+    }
+
+    public function testExplainsThatComposerInstallsHaveNoAutoUpdates(): void
+    {
+        $update_checker = $this->getUpdateChecker();
+        $update_checker->addHooks();
+        $filter = DisablePluginAutoUpdates::TAG_SETTING_TEXT;
+
+        $this->assertSame(
+            'Updates are managed with Composer.',
+            apply_filters($filter, 'Default', $update_checker->getPlugin())
+        );
+        $this->assertSame('Default', apply_filters($filter, 'Default', new Plugin()));
     }
 
     protected function addBundledVendor(): void

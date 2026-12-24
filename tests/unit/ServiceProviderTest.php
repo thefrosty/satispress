@@ -32,7 +32,7 @@ class ServiceProviderTest extends TestCase
     {
         $constants = new ReflectionClass(Bootstrap::class)->getConstants();
 
-        foreach (['LOAD_PROVIDERS', 'PROVIDERS', 'ADMIN_PROVIDERS', 'INTEGRATIONS'] as $group) {
+        foreach (['LOAD_PROVIDERS', 'PROVIDERS', 'ADMIN_PROVIDERS', 'COMPOSER_PROVIDERS', 'INTEGRATIONS'] as $group) {
             foreach ($constants[$group] as $class) {
                 yield $class => [$class];
             }

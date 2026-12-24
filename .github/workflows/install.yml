@@ -1,0 +1,173 @@
+name: Install
+
+# Installs SatisPress on a new site from the release zip and with Composer, and updates the last 4.x release. Then
+# Composer installs a plugin from the site. The zip install also runs the browser tests in tests/e2e.
+on:
+  pull_request:
+    paths-ignore:
+      - '**.md'
+      - 'docs/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Cancels all previous workflow runs for the same branch that have not yet completed.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  install:
+    name: ${{ matrix.name }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - install: zip
+            name: Release zip and browser tests
+          - install: composer
+            name: Composer
+          - install: update
+            name: Update from 4.x
+    env:
+      CI_DIR: ${{ github.workspace }}/repo/tests/ci
+      DB_NAME: wordpress
+      SITE_DIR: ${{ github.workspace }}/site
+      WP_DIR: ${{ github.workspace }}/site/wordpress
+      WP_URL: http://127.0.0.1:8080
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          path: repo
+
+      # The runner's own MySQL (8.4 on ubuntu-latest, root/root), in place of a service container.
+      - name: Start MySQL
+        run: |
+          sudo systemctl start mysql.service
+          for _ in $(seq 1 30); do mysqladmin ping --host=127.0.0.1 --user=root --password=root --silent 2>/dev/null && break; sleep 1; done
+          mysqladmin create "$DB_NAME" --host=127.0.0.1 --user=root --password=root
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          coverage: none
+          extensions: curl, mysqli, zip
+          tools: composer:v2, wp-cli
+        env:
+          COMPOSER_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Ensure WP-CLI
+        run: |
+          # setup-php's wp-cli download occasionally fails; fall back to the official phar.
+          if ! command -v wp > /dev/null; then
+            curl -sSfL --retry 5 --retry-all-errors -o wp-cli.phar \
+              https://raw.githubusercontent.com/wp-cli/builds/gh-pages/phar/wp-cli.phar
+            sudo install -m 0755 wp-cli.phar /usr/local/bin/wp
+          fi
+
+      - name: Create the site
+        run: $CI_DIR/create-site.sh
+
+      - name: Build the zip
+        if: matrix.install != 'composer'
+        run: repo/.github/scripts/build.sh
+
+      - name: Install the zip
+        if: matrix.install == 'zip'
+        run: |
+          cd "$WP_DIR"
+          wp plugin install "$GITHUB_WORKSPACE/repo/build/satispress.zip" --activate
+
+      # Like Packagist: `git archive` leaves out what .gitattributes says, and the package's details come from the
+      # repository, with a version.
+      - name: Install with Composer
+        if: matrix.install == 'composer'
+        run: |
+          mkdir dist
+          git -C repo archive --format=tar HEAD | tar -x -C dist
+          test ! -e dist/vendor
+          jq '. + {version: "dev-ci"}' repo/composer.json > dist/composer.json
+          cd "$SITE_DIR"
+          cat > composer.json <<JSON
+          {
+            "name": "ci/site",
+            "repositories": [{"type": "path", "url": "$GITHUB_WORKSPACE/dist", "options": {"symlink": false}}],
+            "require": {"composer/installers": "^2.0", "thefrosty/satispress": "dev-ci"},
+            "extra": {"installer-paths": {"wordpress/wp-content/plugins/{\$name}/": ["type:wordpress-plugin"]}},
+            "config": {"allow-plugins": {"composer/installers": true}}
+          }
+          JSON
+          composer install --no-interaction --no-progress --no-dev
+          test ! -e "$WP_DIR/wp-content/plugins/satispress/vendor"
+          cd "$WP_DIR"
+          wp plugin activate satispress
+
+      - name: Install the last 4.x release
+        if: matrix.install == 'update'
+        run: |
+          tag=$(gh api repos/thefrosty/satispress/releases --jq '[.[].tag_name | select(startswith("4."))][0]')
+          gh release download "$tag" --repo thefrosty/satispress --pattern satispress.zip
+          # SatisPress 4's zip has no directory, so WP-CLI would make up a name for it.
+          unzip -q satispress.zip -d "$WP_DIR/wp-content/plugins/satispress"
+          cd "$WP_DIR"
+          wp plugin activate satispress
+          wp plugin list --name=satispress --fields=version,status
+        env:
+          GH_TOKEN: ${{ github.token }}
+
+      - name: Serve a plugin and create an API key
+        run: |
+          cd "$WP_DIR"
+          wp option update satispress_plugins '["basic/basic.php"]' --format=json
+          echo "API_KEY=$(wp eval-file "$CI_DIR/create-api-key.php")" >> "$GITHUB_ENV"
+
+      - name: Update
+        if: matrix.install == 'update'
+        run: |
+          cd "$WP_DIR"
+          wp plugin install "$GITHUB_WORKSPACE/repo/build/satispress.zip" --force
+          wp plugin list --name=satispress --fields=version,status
+          # The web server checks every two seconds whether a file has changed.
+          sleep 3
+
+      - name: Install a plugin from the site with Composer
+        run: $CI_DIR/check-composer.sh "$API_KEY"
+
+      - name: Check that the API key is only stored as a hash
+        run: |
+          cd "$WP_DIR"
+          ! wp db query "SELECT meta_key FROM wp_usermeta" | grep "$API_KEY"
+
+      - name: Check the WP-CLI commands
+        run: |
+          cd "$WP_DIR"
+          wp satispress warm
+          wp satispress status
+
+      - name: Check where updates come from
+        run: |
+          cd "$WP_DIR"
+          wp eval-file "$CI_DIR/check-updates.php" ${{ matrix.install == 'composer' && 'composer' || 'zip' }}
+
+      - name: Run the browser tests
+        if: matrix.install == 'zip'
+        uses: thefrosty/wp-utilities-dev/actions/playwright@main
+        with:
+          working-directory: repo/tests/e2e
+          base-url: ${{ env.WP_URL }}
+
+      - name: Check for PHP errors
+        if: always()
+        run: |
+          log="$WP_DIR/wp-content/debug.log"
+          [ -f "$log" ] || exit 0
+          cat "$log"
+          if grep -qE 'PHP (Fatal|Parse) error|Uncaught|plugins/satispress/' "$log"; then
+            echo "::error::PHP errors were logged"
+            exit 1
+          fi

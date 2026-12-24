@@ -6,7 +6,9 @@ namespace TheFrosty\SatisPress\Provider;
 
 use TheFrosty\WpUtilities\Plugin\AbstractHookProvider;
 use TheFrosty\WpUtilities\Utils\Composer;
+use TheFrosty\WpUtilities\WpAdmin\DisablePluginAutoUpdates;
 use YahnisElsts\PluginUpdateChecker\v6\PucFactory;
+use function __;
 use function apply_filters;
 use function array_any;
 use function class_exists;
@@ -48,6 +50,8 @@ class UpdateChecker extends AbstractHookProvider
      */
     public function addHooks(): void
     {
+        $this->addFilter(DisablePluginAutoUpdates::TAG_SETTING_TEXT, [$this, 'filterAutoUpdatesText'], 10, 2);
+
         if (!$this->isEnabled()) {
             return;
         }
@@ -75,5 +79,16 @@ class UpdateChecker extends AbstractHookProvider
             !array_any(static::GIT_UPDATER_CLASSES, static fn(string $class): bool => class_exists($class, false));
 
         return (bool)apply_filters(self::FILTER_ENABLED, $is_enabled);
+    }
+
+    /**
+     * Explain why the Plugins screen has no auto-updates link for Composer installs.
+     * @param mixed $text Text. Every plugin that uses wp-utilities runs this filter.
+     * @param mixed $plugin Plugin the text is for.
+     * @return mixed
+     */
+    protected function filterAutoUpdatesText(mixed $text, mixed $plugin = null): mixed
+    {
+        return $plugin === $this->getPlugin() ? __('Updates are managed with Composer.', 'satispress') : $text;
     }
 }

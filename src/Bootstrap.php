@@ -26,7 +26,10 @@ use TheFrosty\SatisPress\Screen\Settings;
 use TheFrosty\WpUtilities\Plugin\Plugin;
 use TheFrosty\WpUtilities\Plugin\PluginFactory;
 use TheFrosty\WpUtilities\Plugin\Provider\I18n;
+use TheFrosty\WpUtilities\Utils\Composer;
 use TheFrosty\WpUtilities\WpAdmin\AddPluginIcons;
+use TheFrosty\WpUtilities\WpAdmin\DisablePluginAutoUpdates;
+use TheFrosty\WpUtilities\WpAdmin\DisablePluginUpdateCheck;
 use WP_CLI;
 use function add_action;
 use function defined;
@@ -67,6 +70,14 @@ final class Bootstrap
         AdminAssets::class,
         EditUser::class,
         Settings::class,
+    ];
+
+    /**
+     * Hook providers for Composer installs, which are updated with Composer and not by WordPress.
+     */
+    private const array COMPOSER_PROVIDERS = [
+        DisablePluginAutoUpdates::class,
+        DisablePluginUpdateCheck::class,
     ];
 
     /**
@@ -138,6 +149,10 @@ final class Bootstrap
 
         if (is_admin()) {
             self::addProviders($plugin, self::ADMIN_PROVIDERS);
+        }
+
+        if (Composer::isComposerInstall($plugin)) {
+            self::addProviders($plugin, self::COMPOSER_PROVIDERS);
         }
 
         foreach (self::INTEGRATIONS as $function => $provider) {
