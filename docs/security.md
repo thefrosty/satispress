@@ -35,9 +35,13 @@ $ curl https://example.com/satispress/packages.json \
 
 SatisPress only stores a SHA-256 hash of each API Key, so someone who reads the database, or a backup of it, can't use the keys. That's also why a key is only shown once, when it's created. The list of keys shows the last four characters to help you tell them apart.
 
-If you lose a key, revoke it and create a new one.
+If you lose a key, [replace it](#replacing-keys).
 
-SatisPress 4 and earlier stored the keys themselves. The first request after updating to SatisPress 5 replaces them with their hashes. Clients can keep using the same keys, but you can't look them up in the dashboard anymore. Backups from before the update still have the keys, so consider replacing them if others can read those backups.
+SatisPress 4 and earlier stored the keys themselves. The first request after updating to SatisPress 5 replaces them with their hashes. Clients can keep using the same keys, but you can't look them up in the dashboard anymore. Backups from before the update still have the keys, so consider [replacing them](#replacing-keys) if others can read those backups.
+
+### Replacing Keys
+
+Replacing a key gives you a new one with the same name, for the same user. The current key stops working right away, so anything that uses it loses access until you change it.
 
 ### Revoking Keys
 

@@ -36,6 +36,14 @@ interface ApiKeyRepository
     public function findForUser(WP_User $user): array;
 
     /**
+     * Store a new API key in place of another one, which stops working at the same time.
+     * @param ApiKey $api_key API key to replace.
+     * @param ApiKey $replacement New API key for the same user.
+     * @return ApiKey|null The new API key, or null if the other one was already revoked.
+     */
+    public function replace(ApiKey $api_key, ApiKey $replacement): ?ApiKey;
+
+    /**
      * Delete an API key.
      * @param ApiKey $api_key API key.
      */

@@ -45,6 +45,21 @@ const store = createReduxStore(STORE_KEY, {
       return { ...apiKey, token }
     },
 
+    /**
+     * Replace an API key with a new one. The result has the key itself, which the store doesn't keep.
+     */
+    replaceApiKey: (id, userId) => async ({ dispatch, select }) => {
+      const { token, ...apiKey } = await apiFetch({
+        path: `${ROUTE}/${id}/replace`,
+        method: 'POST',
+        data: { user: userId }
+      })
+
+      dispatch.setApiKeys(userId, select.getApiKeys(userId).map((current) => current.id === id ? apiKey : current))
+
+      return { ...apiKey, token }
+    },
+
     revokeApiKey: (id, userId) => async ({ dispatch, select }) => {
       await apiFetch({
         path: `${ROUTE}/${id}?user=${userId}`,

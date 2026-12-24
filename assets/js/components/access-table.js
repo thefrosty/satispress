@@ -4,7 +4,7 @@ const { Button, __experimentalConfirmDialog: ConfirmDialog, VisuallyHidden } = c
 const { Fragment, useState } = element
 const { __, sprintf } = i18n
 
-function AccessTableRow ({ apiKey, onRevoke }) {
+function AccessTableRow ({ apiKey, onReplace, onRevoke }) {
   return html`
     <tr>
       <th scope="row">${apiKey.name}</th>
@@ -21,6 +21,16 @@ function AccessTableRow ({ apiKey, onRevoke }) {
       <td className="column-actions">
         <${Button}
           variant="tertiary"
+          aria-label=${
+            /* translators: %s: API key name */
+            sprintf(__('Replace "%s"', 'satispress'), apiKey.name)
+          }
+          onClick=${() => onReplace(apiKey)}
+        >
+          ${__('Replace', 'satispress')}
+        </${Button}>
+        <${Button}
+          variant="tertiary"
           isDestructive
           aria-label=${
             /* translators: %s: API key name */
@@ -35,7 +45,8 @@ function AccessTableRow ({ apiKey, onRevoke }) {
   `
 }
 
-function AccessTable ({ apiKeys, onRevoke }) {
+function AccessTable ({ apiKeys, onReplace, onRevoke }) {
+  const [replacing, setReplacing] = useState(null)
   const [revoking, setRevoking] = useState(null)
 
   if (!apiKeys.length) {
@@ -59,11 +70,31 @@ function AccessTable ({ apiKeys, onRevoke }) {
           </thead>
           <tbody>
             ${apiKeys.map((apiKey) => html`
-              <${AccessTableRow} key=${apiKey.id} apiKey=${apiKey} onRevoke=${setRevoking} />
+              <${AccessTableRow}
+                key=${apiKey.id}
+                apiKey=${apiKey}
+                onReplace=${setReplacing}
+                onRevoke=${setRevoking}
+              />
             `)}
           </tbody>
         </table>
       </div>
+      <${ConfirmDialog}
+        isOpen=${replacing !== null}
+        contentLabel=${__('Replace the API key', 'satispress')}
+        confirmButtonText=${__('Replace', 'satispress')}
+        onCancel=${() => setReplacing(null)}
+        onConfirm=${() => {
+          onReplace(replacing)
+          setReplacing(null)
+        }}
+      >
+        ${
+          /* translators: %s: API key name */
+          sprintf(__('Replace "%s" with a new API key? Anything that uses the current one loses access until you change it.', 'satispress'), replacing?.name)
+        }
+      </${ConfirmDialog}>
       <${ConfirmDialog}
         isOpen=${revoking !== null}
         contentLabel=${__('Revoke the API key', 'satispress')}

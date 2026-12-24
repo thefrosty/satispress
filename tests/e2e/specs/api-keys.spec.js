@@ -55,6 +55,32 @@ test('an API key is shown once, and works until it is revoked', async ({ page, p
   expect((await composer.get(PACKAGES_PATH)).status()).toBe(401)
 })
 
+test('a lost API key can be replaced', async ({ page, playwright, baseURL }) => {
+  const getStatus = async (username) => {
+    const composer = await playwright.request.newContext({ baseURL, httpCredentials: { password: PASSWORD, send: 'always', username } })
+    return (await composer.get(PACKAGES_PATH)).status()
+  }
+
+  await openTab(page, 'Access')
+  const { name, token } = await createApiKey(page)
+  await page.getByRole('button', { name: 'Done' }).click()
+  await expect(page.getByRole('textbox', { exact: true, name: 'Name' })).toBeFocused()
+
+  await page.getByRole('button', { name: `Replace "${name}"` }).click()
+  await expectAccessible(page, '[role=dialog]')
+  await page.getByRole('dialog', { name: 'Replace the API key' }).getByRole('button', { name: 'Replace' }).click()
+
+  const field = page.getByRole('textbox', { name: `API key for "${name}"` })
+  await expect(field).toBeFocused()
+  const replacement = await field.inputValue()
+  expect(replacement).toMatch(TOKEN)
+  await expect(page.getByRole('rowheader', { name })).toHaveCount(1)
+  expect(await getStatus(replacement)).toBe(200)
+  expect(await getStatus(token)).toBe(401)
+
+  await revokeApiKey(page, name)
+})
+
 test('a user can be found and selected with the keyboard', async ({ page }) => {
   await openTab(page, 'Access')
   const username = `editor${Date.now()}`

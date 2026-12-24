@@ -45,6 +45,14 @@ class ApiKeysControllerTest extends TestCase
         self::delete_user(self::$subscriber_id);
     }
 
+    public static function dataChanges(): array
+    {
+        return [
+            'delete' => ['DELETE', ''],
+            'replace' => ['POST', '/replace'],
+        ];
+    }
+
     public static function dataEmptyNames(): array
     {
         return [
@@ -60,6 +68,7 @@ class ApiKeysControllerTest extends TestCase
             'list' => ['GET', '', []],
             'create' => ['POST', '', ['name' => 'Laptop']],
             'delete' => ['DELETE', '/' . ApiKey::createId('unknown'), []],
+            'replace' => ['POST', '/' . ApiKey::createId('unknown') . '/replace', []],
         ];
     }
 
@@ -95,13 +104,36 @@ class ApiKeysControllerTest extends TestCase
         $this->assertNull(self::getContainer()->get(ServiceProvider::API_KEY_REPOSITORY)->findByToken($created['token']));
     }
 
-    public function testKeyIsOnlyDeletedForItsUser(): void
+    public function testReplacedKeyHasTheSameNameAndUser(): void
+    {
+        $created = $this->request('POST', '', ['user' => self::$subscriber_id, 'name' => 'Laptop'])->get_data();
+        $path = '/' . $created['id'] . '/replace';
+        $response = $this->request('POST', $path, ['user' => self::$subscriber_id]);
+        $replacement = $response->get_data();
+        $repository = self::getContainer()->get(ServiceProvider::API_KEY_REPOSITORY);
+
+        $this->assertSame(WP_Http::CREATED, $response->get_status());
+        $this->assertSame('Laptop', $replacement['name']);
+        $this->assertSame(self::$subscriber_id, $replacement['user']);
+        $this->assertSame($replacement['id'], $repository->findByToken($replacement['token'])?->getId());
+        $this->assertNull($repository->findByToken($created['token']));
+        $this->assertSame(
+            WP_Http::NOT_FOUND,
+            $this->request('POST', $path, ['user' => self::$subscriber_id])->get_status()
+        );
+    }
+
+    #[DataProvider('dataChanges')]
+    public function testKeyIsOnlyChangedForItsUser(string $method, string $path): void
     {
         $created = $this->request('POST', '', ['user' => self::$admin_id, 'name' => 'Laptop'])->get_data();
-        $response = $this->request('DELETE', '/' . $created['id'], ['user' => self::$subscriber_id]);
+        $response = $this->request($method, '/' . $created['id'] . $path, ['user' => self::$subscriber_id]);
 
         $this->assertSame(WP_Http::NOT_FOUND, $response->get_status());
-        $this->assertCount(1, $this->request('GET', '', ['user' => self::$admin_id])->get_data());
+        $this->assertSame(
+            [$created['id']],
+            array_column($this->request('GET', '', ['user' => self::$admin_id])->get_data(), 'id')
+        );
     }
 
     #[DataProvider('dataEmptyNames')]

@@ -32,7 +32,8 @@ use function trim;
 /**
  * REST API routes for users' API keys.
  *
- * Only the response that creates a key has the key itself. The others have an ID and its last four characters.
+ * Only the response that creates or replaces a key has the key itself. The others have an ID and its last four
+ * characters.
  * @package TheFrosty\SatisPress\REST
  */
 class ApiKeysController extends WP_REST_Controller
@@ -78,26 +79,40 @@ class ApiKeysController extends WP_REST_Controller
             'schema' => [$this, 'get_public_item_schema'],
         ]);
 
-        register_rest_route($this->namespace, "/{$this->rest_base}/(?P<id>" . ApiKey::ID_PATTERN . ')', [
+        $item_route = "/{$this->rest_base}/(?P<id>" . ApiKey::ID_PATTERN . ')';
+        $item_args = [
+            'id' => [
+                'description' => __('The API key ID.', 'satispress'),
+                'type' => 'string',
+                'pattern' => '^' . ApiKey::ID_PATTERN . '$',
+                'required' => true,
+            ],
+            'user' => [
+                'description' => __('The ID of the user the API key belongs to.', 'satispress'),
+                'type' => 'integer',
+                'required' => true,
+            ],
+        ];
+
+        register_rest_route($this->namespace, $item_route, [
             [
                 'methods' => WP_REST_Server::DELETABLE,
                 'callback' => [$this, 'delete_item'],
                 'permission_callback' => [$this, 'delete_item_permissions_check'],
                 'show_in_index' => false,
             ],
-            'args' => [
-                'id' => [
-                    'description' => __('The API key ID.', 'satispress'),
-                    'type' => 'string',
-                    'pattern' => '^' . ApiKey::ID_PATTERN . '$',
-                    'required' => true,
-                ],
-                'user' => [
-                    'description' => __('The ID of the user the API key belongs to.', 'satispress'),
-                    'type' => 'integer',
-                    'required' => true,
-                ],
+            'args' => $item_args,
+            'schema' => [$this, 'get_public_item_schema'],
+        ]);
+
+        register_rest_route($this->namespace, $item_route . '/replace', [
+            [
+                'methods' => WP_REST_Server::CREATABLE,
+                'callback' => [$this, 'replaceItem'],
+                'permission_callback' => [$this, 'checkReplacePermission'],
+                'show_in_index' => false,
             ],
+            'args' => $item_args,
             'schema' => [$this, 'get_public_item_schema'],
         ]);
     }
@@ -177,11 +192,7 @@ class ApiKeysController extends WP_REST_Controller
             ])
         );
 
-        $request->set_param('context', 'edit');
-        $response = $this->prepare_item_for_response($api_key, $request);
-        $response->set_status(WP_Http::CREATED);
-
-        return $response;
+        return $this->createCreatedResponse($api_key, $request);
     }
 
     /**
@@ -210,11 +221,7 @@ class ApiKeysController extends WP_REST_Controller
         $api_key = $this->repository->findForUserById($this->getUser($request), $request['id']);
 
         if ($api_key === null) {
-            return new WP_Error(
-                'rest_resource_invalid_id',
-                __('Invalid API key ID.', 'satispress'),
-                ['status' => WP_Http::NOT_FOUND]
-            );
+            return $this->createNotFoundError();
         }
 
         $this->repository->revoke($api_key);
@@ -224,6 +231,42 @@ class ApiKeysController extends WP_REST_Controller
             'deleted' => true,
             'previous' => $this->prepare_item_for_response($api_key, $request)->get_data(),
         ]);
+    }
+
+    /**
+     * Check whether the current user can replace an API key.
+     * @param WP_REST_Request $request Request.
+     * @return bool|WP_Error
+     */
+    public function checkReplacePermission(WP_REST_Request $request): bool|WP_Error
+    {
+        return $this->checkPermission(
+            $request,
+            'rest_cannot_edit',
+            __('Sorry, you are not allowed to replace API keys for this user.', 'satispress')
+        );
+    }
+
+    /**
+     * Replace an API key with a new one that has the same name.
+     * @param WP_REST_Request $request Request.
+     * @return WP_REST_Response|WP_Error
+     */
+    public function replaceItem(WP_REST_Request $request): WP_REST_Response|WP_Error
+    {
+        $user = $this->getUser($request);
+        $api_key = $this->repository->findForUserById($user, $request['id']);
+        $replacement = $api_key === null ? null : $this->repository->replace(
+            $api_key,
+            $this->factory->create($user, [
+                ApiKey::DATA_NAME => $api_key->getName(),
+                ApiKey::DATA_CREATED_BY => get_current_user_id(),
+            ])
+        );
+
+        return $replacement === null
+            ? $this->createNotFoundError()
+            : $this->createCreatedResponse($replacement, $request);
     }
 
     /**
@@ -351,6 +394,34 @@ class ApiKeysController extends WP_REST_Controller
         }
 
         return current_user_can('edit_user', $user->ID) ? true : $forbidden;
+    }
+
+    /**
+     * Create the response for a new API key, which is the only one that has the key itself.
+     * @param ApiKey $api_key API key.
+     * @param WP_REST_Request $request Request.
+     * @return WP_REST_Response
+     */
+    private function createCreatedResponse(ApiKey $api_key, WP_REST_Request $request): WP_REST_Response
+    {
+        $request->set_param('context', 'edit');
+        $response = $this->prepare_item_for_response($api_key, $request);
+        $response->set_status(WP_Http::CREATED);
+
+        return $response;
+    }
+
+    /**
+     * Create the error for an API key that doesn't exist.
+     * @return WP_Error
+     */
+    private function createNotFoundError(): WP_Error
+    {
+        return new WP_Error(
+            'rest_resource_invalid_id',
+            __('Invalid API key ID.', 'satispress'),
+            ['status' => WP_Http::NOT_FOUND]
+        );
     }
 
     /**

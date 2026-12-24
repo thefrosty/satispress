@@ -46,7 +46,7 @@ A key has the same access as the user it belongs to. To create one for someone e
 
 See the documentation on [Security](security.md) for more information.
 
-![Access tab with a list of API keys. Each one shows its last four characters, when it was last used and a Revoke button](images/api-keys.png)
+![Access tab with a list of API keys. Each one shows its last four characters, when it was last used, and Replace and Revoke buttons](images/api-keys.png)
 
 ## Configure Composer
 
