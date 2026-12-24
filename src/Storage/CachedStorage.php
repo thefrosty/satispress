@@ -7,13 +7,12 @@ namespace TheFrosty\SatisPress\Storage;
 use Override;
 use TheFrosty\SatisPress\Exception\FileNotFound;
 use TheFrosty\SatisPress\HTTP\Response;
+use TheFrosty\WpUtilities\Api\TransientsTrait;
 use function basename;
 use function delete_transient;
 use function dirname;
-use function get_transient;
 use function is_array;
 use function md5;
-use function set_transient;
 
 /**
  * Remembers another storage's checksums, since hashing a large archive for every request is slow.
@@ -23,8 +22,11 @@ use function set_transient;
  * outside SatisPress, such as by a backup or a deployment.
  * @package TheFrosty\SatisPress\Storage
  */
-final readonly class CachedStorage implements Storage
+final class CachedStorage implements Storage
 {
+
+    use TransientsTrait;
+
     public const string TRANSIENT_PREFIX = 'satispress_checksums_';
 
     private const string KEY_CHECKSUMS = 'checksums';
@@ -37,8 +39,8 @@ final readonly class CachedStorage implements Storage
      * @param int $cache_ttl Number of seconds to keep checksums.
      */
     public function __construct(
-        private Storage $storage,
-        private int $cache_ttl
+        private readonly Storage $storage,
+        private readonly int $cache_ttl
     ) {
     }
 
@@ -53,7 +55,7 @@ final readonly class CachedStorage implements Storage
             throw $exception;
         }
 
-        $cache = $this->getCache($file);
+        $cache = $this->getEntries($file);
         $entry = $cache[basename($file)] ?? null;
 
         if (($entry[self::KEY_MODIFIED_TIME] ?? null) !== $modified_time) {
@@ -63,7 +65,7 @@ final readonly class CachedStorage implements Storage
         if (!isset($entry[self::KEY_CHECKSUMS][$algorithm])) {
             $entry[self::KEY_CHECKSUMS][$algorithm] = $this->storage->checksum($algorithm, $file);
             $cache[basename($file)] = $entry;
-            $this->setCache($file, $cache);
+            $this->setEntries($file, $cache);
         }
 
         return $entry[self::KEY_CHECKSUMS][$algorithm];
@@ -120,9 +122,9 @@ final readonly class CachedStorage implements Storage
      * @param string $file File path.
      * @return array<string, array> Entries keyed by file name.
      */
-    private function getCache(string $file): array
+    private function getEntries(string $file): array
     {
-        $cache = get_transient($this->getTransientName($file));
+        $cache = $this->getTransient($this->getTransientName($file));
 
         return is_array($cache) ? $cache : [];
     }
@@ -132,7 +134,7 @@ final readonly class CachedStorage implements Storage
      * @param string $file File path.
      * @param array<string, array> $cache Entries keyed by file name.
      */
-    private function setCache(string $file, array $cache): void
+    private function setEntries(string $file, array $cache): void
     {
         if ($cache === []) {
             delete_transient($this->getTransientName($file));
@@ -140,7 +142,7 @@ final readonly class CachedStorage implements Storage
             return;
         }
 
-        set_transient($this->getTransientName($file), $cache, $this->cache_ttl);
+        $this->setTransient($this->getTransientName($file), $cache, $this->cache_ttl);
     }
 
     /**
@@ -149,11 +151,11 @@ final readonly class CachedStorage implements Storage
      */
     private function forget(string $file): void
     {
-        $cache = $this->getCache($file);
+        $cache = $this->getEntries($file);
 
         if (isset($cache[basename($file)])) {
             unset($cache[basename($file)]);
-            $this->setCache($file, $cache);
+            $this->setEntries($file, $cache);
         }
     }
 

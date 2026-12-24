@@ -4,15 +4,14 @@ declare(strict_types=1);
 
 namespace TheFrosty\SatisPress\Provider;
 
+use TheFrosty\WpUtilities\Api\TransientsTrait;
 use TheFrosty\WpUtilities\Plugin\AbstractHookProvider;
 use WP_Rewrite;
 use function add_rewrite_rule;
 use function flush_rewrite_rules;
 use function get_option;
-use function get_transient;
 use function is_array;
 use function is_network_admin;
-use function set_transient;
 use function time;
 use function update_option;
 use const HOUR_IN_SECONDS;
@@ -23,6 +22,9 @@ use const HOUR_IN_SECONDS;
  */
 class RewriteRules extends AbstractHookProvider
 {
+
+    use TransientsTrait;
+
     /**
      * Matches the URLs of the archives.
      */
@@ -159,11 +161,11 @@ class RewriteRules extends AbstractHookProvider
             return false;
         }
 
-        if (get_transient(self::MISSING_RULES_TRANSIENT) !== false) {
+        if ($this->getTransient(self::MISSING_RULES_TRANSIENT) !== false) {
             return false;
         }
 
-        set_transient(self::MISSING_RULES_TRANSIENT, time(), HOUR_IN_SECONDS);
+        $this->setTransient(self::MISSING_RULES_TRANSIENT, time(), HOUR_IN_SECONDS);
 
         return true;
     }
