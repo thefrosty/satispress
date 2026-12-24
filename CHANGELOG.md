@@ -12,6 +12,7 @@ SatisPress is now built on [thefrosty/wp-utilities](https://github.com/thefrosty
 * `wp satispress warm` archives and hashes releases ahead of time, and `wp satispress status` lists the managed packages. See [WP-CLI](docs/cli.md).
 * The Plugins screen says that updates are managed with Composer for Composer installs, and WordPress doesn't update them automatically.
 * API keys have to be confirmed before they're revoked.
+* The user field for API keys searches by name, username and email address, so it works on sites with many users.
 
 ### Changed
 

@@ -157,8 +157,61 @@
   margin-top: 23px;
 }
 
+.satispress-user-search {
+  flex: 1 1 16em;
+  max-width: 40em;
+  position: relative;
+}
+
+.satispress-user-search__results {
+  background: #fff;
+  border: 1px solid #8c8f94;
+  box-shadow: 0 3px 5px rgba(0, 0, 0, 0.2);
+  left: 0;
+  overflow-wrap: anywhere;
+  position: absolute;
+  right: 0;
+  /* Below the field, and over its help text. */
+  top: 64px;
+  z-index: 1;
+}
+
+.satispress-user-search__results ul {
+  margin: 0;
+  max-height: 260px;
+  overflow-y: auto;
+}
+
+.satispress-user-search__results li {
+  cursor: pointer;
+  margin: 0;
+  padding: 8px 12px;
+}
+
+.satispress-user-search__results li span {
+  display: block;
+  font-size: 12px;
+}
+
+.satispress-user-search__results li:hover {
+  background: #f0f0f1;
+}
+
+.satispress-user-search__results li[aria-selected="true"] {
+  background: var(--wp-admin-theme-color, #2271b1);
+  color: #fff;
+}
+
+.satispress-user-search__results p {
+  border-top: 1px solid #dcdcde;
+  margin: 0;
+  padding: 8px 12px;
+}
+
 .satispress-table-scroll {
   overflow-x: auto;
+  /* Without this, the text for screen readers in the table makes the page wider on phones. */
+  position: relative;
 }
 
 .satispress-api-key-table td,

@@ -56,7 +56,7 @@ class AdminAssets extends AbstractHookProvider
         ],
         '@satispress/components/api-key-form' => [
             'assets/js/components/api-key-form.js',
-            ['@satispress/utils'],
+            ['@satispress/components/user-search', '@satispress/utils'],
         ],
         '@satispress/components/copy-field' => [
             'assets/js/components/copy-field.js',
@@ -77,6 +77,10 @@ class AdminAssets extends AbstractHookProvider
         '@satispress/components/release' => [
             'assets/js/components/release.js',
             ['@satispress/components/copy-field', '@satispress/utils'],
+        ],
+        '@satispress/components/user-search' => [
+            'assets/js/components/user-search.js',
+            ['@satispress/utils'],
         ],
         '@satispress/data/access' => [
             'assets/js/data/access.js',

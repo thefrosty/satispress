@@ -55,6 +55,46 @@ test('an API key is shown once, and works until it is revoked', async ({ page, p
   expect((await composer.get(PACKAGES_PATH)).status()).toBe(401)
 })
 
+test('a user can be found and selected with the keyboard', async ({ page }) => {
+  await openTab(page, 'Access')
+  const username = `editor${Date.now()}`
+  const label = `Zoë Tester (${username})`
+  const userId = await page.evaluate(async (username) => {
+    const { id } = await window.wp.apiFetch({
+      data: { email: `${username}@example.com`, name: 'Zoë Tester', password: username, roles: ['administrator'], username },
+      method: 'POST',
+      path: '/wp/v2/users'
+    })
+    return id
+  }, username)
+
+  const field = page.getByRole('combobox', { name: 'User' })
+  await expect(field).toHaveValue('admin')
+  await field.focus()
+  await page.keyboard.press('ArrowDown')
+  await expect(page.getByRole('option', { name: /^admin/ })).toHaveAttribute('aria-selected', 'true')
+  await expectAccessible(page, '.satispress-access')
+
+  // The Enter key only selects someone once the results are there.
+  await page.keyboard.type(`${username}@example.com`)
+  await page.keyboard.press('Enter')
+  await expect(page.getByRole('option')).toHaveCount(1)
+  await page.keyboard.press('Enter')
+  await expect(field).toHaveValue(label)
+  await expect(page.getByText('There are no API keys for this user yet.')).toBeVisible()
+
+  await page.keyboard.type('nobody has this name')
+  await expect(page.getByText('No users found.', { exact: true }).last()).toBeVisible()
+  await expectAccessible(page, '.satispress-access')
+  await page.keyboard.press('Escape')
+  await expect(field).toHaveValue(label)
+
+  await page.evaluate((id) => window.wp.apiFetch({
+    method: 'DELETE',
+    path: `/wp/v2/users/${id}?force=true&reassign=false`
+  }), userId)
+})
+
 test('API keys can be managed on the profile screen @desktop-only', async ({ page }) => {
   await page.goto('/wp-admin/profile.php')
   await expectAccessible(page, '.satispress-access')
