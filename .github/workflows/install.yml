@@ -74,14 +74,19 @@ jobs:
         run: $CI_DIR/create-site.sh
 
       - name: Build the zip
+        id: zip
         if: matrix.install != 'composer'
-        run: repo/.github/scripts/build.sh
+        uses: thefrosty/wp-utilities-dev/actions/publish-plugin@main
+        with:
+          working-directory: repo
 
       - name: Install the zip
         if: matrix.install == 'zip'
         run: |
           cd "$WP_DIR"
-          wp plugin install "$GITHUB_WORKSPACE/repo/build/satispress.zip" --activate
+          wp plugin install "$ZIP" --activate
+        env:
+          ZIP: ${{ steps.zip.outputs.file }}
 
       # Like Packagist: `git archive` leaves out what .gitattributes says, and the package's details come from the
       # repository, with a version.
@@ -130,10 +135,12 @@ jobs:
         if: matrix.install == 'update'
         run: |
           cd "$WP_DIR"
-          wp plugin install "$GITHUB_WORKSPACE/repo/build/satispress.zip" --force
+          wp plugin install "$ZIP" --force
           wp plugin list --name=satispress --fields=version,status
           # The web server checks every two seconds whether a file has changed.
           sleep 3
+        env:
+          ZIP: ${{ steps.zip.outputs.file }}
 
       - name: Install a plugin from the site with Composer
         run: $CI_DIR/check-composer.sh "$API_KEY"

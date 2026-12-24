@@ -1,55 +1,24 @@
-name: Generate Installable Plugin and Upload as Release Asset
+name: Publish
 
-# When a release is published, this builds the plugin with its production dependencies (.github/scripts/build.sh) and
-# adds it to the release as satispress.zip, which is what the update checker installs.
+# Builds the plugin's zip, with its production dependencies, and attaches it to the release, where the update checker finds it. Run
+# it by hand to get the zip as a workflow artifact, without a release.
 on:
   release:
     types: [ published ]
+  workflow_dispatch:
 
 permissions:
   contents: write
 
 jobs:
-  build:
-    name: Build and Upload Release
+  publish:
+    name: Build the zip and attach it to the release
     runs-on: ubuntu-latest
-    env:
-      TAG_NAME: ${{ github.event.release.tag_name }}
-
     steps:
       - name: Checkout
         uses: actions/checkout@v7
 
-      # A release with another version than the plugin's would offer the same update again after installing it.
-      - name: Check the version
-        run: |
-          version=$(sed -n 's/^ \* Version: //p' satispress.php)
-          constant=$(sed -n "s/^const VERSION = '\(.*\)';$/\1/p" satispress.php)
-          if [ "$version" != "${TAG_NAME#v}" ] || [ "$constant" != "${TAG_NAME#v}" ]; then
-            echo "::error::The release is $TAG_NAME, but satispress.php has $version and $constant."
-            exit 1
-          fi
-          echo "RELEASE_VERSION=$version" >> "$GITHUB_ENV"
-
-      - name: Setup PHP
-        uses: shivammathur/setup-php@v2
+      - name: Build and publish the zip
+        uses: thefrosty/wp-utilities-dev/actions/publish-plugin@main
         with:
-          php-version: '8.4'
-          coverage: none
-          tools: composer:v2
-        env:
-          COMPOSER_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-
-      - name: Build the zip
-        run: .github/scripts/build.sh
-
-      # Git Updater looks for an asset with the version in its name.
-      - name: Duplicate the zip for Git Updater
-        run: cp build/satispress.zip "build/satispress-$RELEASE_VERSION.zip"
-
-      - name: Upload to the release
-        uses: softprops/action-gh-release@v3
-        with:
-          files: |
-            build/satispress.zip
-            build/satispress-${{ env.RELEASE_VERSION }}.zip
+          versioned-copy: 'true' # For Git Updater.
