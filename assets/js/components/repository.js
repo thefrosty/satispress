@@ -1,5 +1,5 @@
-import { components, html, i18n } from '../utils/index.js';
-import PackageTable from './package-table.js';
+import { components, html, i18n } from '@satispress/utils';
+import PackageTable from '@satispress/components/package-table';
 
 const { Button, Placeholder } = components;
 const { __ } = i18n;

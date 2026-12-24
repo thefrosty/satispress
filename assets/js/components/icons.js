@@ -1,4 +1,4 @@
-import { html } from '../utils/index.js';
+import { html } from '@satispress/utils';
 
 export const closeSmallIcon = html`
 	<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">

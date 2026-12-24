@@ -1,141 +1,66 @@
 <?php
-/**
- * API Key authentication server.
- *
- * @package TheFrosty\SatisPress
- * @license GPL-2.0-or-later
- * @since 0.3.0
- */
 
 declare(strict_types=1);
 
 namespace TheFrosty\SatisPress\Authentication\ApiKey;
 
+use Override;
 use TheFrosty\SatisPress\Authentication\Server as ServerInterface;
 use TheFrosty\SatisPress\Exception\AuthenticationException;
 use TheFrosty\SatisPress\HTTP\Request;
-use function is_wp_error;
 use function stripos;
 use function time;
 use const MINUTE_IN_SECONDS;
 
 /**
- * API Key authentication server class.
- *
- * @since 0.3.0
+ * Authenticates requests that have an API key as the username of Basic authentication, and `satispress` as the
+ * password.
+ * @package TheFrosty\SatisPress\Authentication\ApiKey
  */
-class Server implements ServerInterface
+final readonly class Server implements ServerInterface
 {
     /**
-     * API Key repository.
-     *
-     * @var ApiKeyRepository
+     * Password that tells SatisPress the username is an API key.
      */
-    protected ApiKeyRepository $repository;
+    public const string PASSWORD = 'satispress';
 
     /**
-     * Constructor method.
-     *
-     * @since 0.3.0
-     *
-     * @param ApiKeyRepository $repository API Key repository.
+     * Server constructor.
+     * @param ApiKeyRepository $repository API key repository.
      */
-    public function __construct(ApiKeyRepository $repository)
+    public function __construct(private ApiKeyRepository $repository)
     {
-        $this->repository = $repository;
     }
 
-    /**
-     * Check if the server should handle the current request.
-     *
-     * @since 0.4.0
-     *
-     * @param Request $request Request instance.
-     * @return bool
-     */
+    #[Override]
     public function checkScheme(Request $request): bool
     {
-        $header = $request->get_header('authorization');
-
-        // Bail if the authorization header doesn't exist.
-        if ($header === null || stripos((string)$header, 'basic ') !== 0) {
-            return false;
-        }
-
-        // The password field isn't used for API Key authentication.
-        $realm = $request->get_header('PHP_AUTH_PW');
-
-        // Bail if this isn't a SatisPress authentication request.
-        return $realm === 'satispress';
+        return stripos((string)$request->get_header('authorization'), 'basic ') === 0 &&
+            $request->get_header('PHP_AUTH_PW') === self::PASSWORD;
     }
 
-    /**
-     * Handle authentication.
-     *
-     * @since 0.3.0
-     *
-     * @param Request $request Request instance.
-     * @throws AuthenticationException If authentication fails.
-     * @return int A user ID.
-     */
+    #[Override]
     public function authenticate(Request $request): int
     {
-        $api_key_id = $request->get_header('PHP_AUTH_USER');
+        $token = $request->get_header('PHP_AUTH_USER');
 
-        // Bail if an API Key wasn't provided.
-        if ($api_key_id === null) {
+        if ($token === null) {
             throw AuthenticationException::forMissingAuthorizationHeader();
         }
 
-        $api_key = $this->repository->findByToken($api_key_id);
+        $api_key = $this->repository->findByToken($token);
 
-        // Bail if the API Key doesn't exist.
-        if ($api_key === null) {
+        if ($api_key === null || !$api_key->getUser()->exists()) {
             throw AuthenticationException::forInvalidCredentials();
         }
 
-        $user = $api_key->getUser();
+        $now = time();
 
-        // Bail if the user couldn't be determined.
-        if (!$this->validateUser($user)) {
-            throw AuthenticationException::forInvalidCredentials();
+        // Composer sends many requests at once, so don't write to the database for each one.
+        if ($now - $api_key->getLastUsed() >= MINUTE_IN_SECONDS) {
+            $this->repository->update($api_key->withLastUsed($now));
         }
 
-        $this->maybeUpdateLastUsedTime($api_key);
-
-        return $user->ID;
-    }
-
-    /**
-     * Update the last used time if it's been more than a minute.
-     *
-     * @since 0.3.0
-     *
-     * @param ApiKey $api_key API Key.
-     */
-    protected function maybeUpdateLastUsedTime(ApiKey $api_key): void
-    {
-        $timestamp = time();
-        $last_used = $api_key['last_used'] ?? 0;
-
-        if ($timestamp - $last_used < MINUTE_IN_SECONDS) {
-            return;
-        }
-
-        $api_key['last_used'] = $timestamp;
-        $this->repository->save($api_key);
-    }
-
-    /**
-     * Whether a user is valid.
-     *
-     * @since 0.3.0
-     *
-     * @param mixed $user WordPress user instance.
-     * @return bool
-     */
-    protected function validateUser(mixed $user): bool
-    {
-        return !empty($user) && !is_wp_error($user) && $user->exists();
+        return $api_key->getUser()->ID;
     }
 }

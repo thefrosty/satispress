@@ -1,4 +1,4 @@
-import { components, element, html, i18n } from '../utils/index.js';
+import { components, element, html, i18n } from '@satispress/utils';
 
 const { Button, TextControl } = components;
 const { createElement, createInterpolateElement } = element;

@@ -20,11 +20,11 @@ use TheFrosty\SatisPress\Transformer\ComposerPackageTransformer;
 use TheFrosty\SatisPress\Transformer\ComposerRepositoryTransformer;
 use TheFrosty\WpUtilities\Plugin\DefaultServiceProvider;
 use TheFrosty\WpUtilities\WpAdmin\AddPluginIcons;
+use wpdb;
 use function apply_filters;
 use function array_merge;
 use function constant;
 use function defined;
-use function delete_option;
 use function dirname;
 use function filemtime;
 use function get_option;
@@ -59,6 +59,8 @@ class ServiceProvider extends DefaultServiceProvider
     public const string AUTHENTICATION_SERVERS = 'authentication.servers';
 
     public const string AUTHENTICATION_UNAUTHORIZED = 'authentication.unauthorized';
+
+    public const string DATABASE = 'database';
 
     public const string HTACCESS = 'htaccess.handler';
 
@@ -121,6 +123,11 @@ class ServiceProvider extends DefaultServiceProvider
     public const string VERSION_PARSER = 'version.parser';
 
     /**
+     * Option with the name of the working directory in the uploads directory.
+     */
+    public const string WORKING_DIRECTORY_OPTION_NAME = 'satispress_working_directory';
+
+    /**
      * Length of the random part of the working directory's name.
      */
     private const int WORKING_DIRECTORY_SUFFIX_LENGTH = 12;
@@ -164,7 +171,7 @@ class ServiceProvider extends DefaultServiceProvider
             self::API_KEY_FACTORY => static fn(): ApiKey\Factory => new ApiKey\Factory(),
             self::API_KEY_REPOSITORY => static fn(
                 ContainerInterface $container
-            ): ApiKey\ApiKeyRepository => new ApiKey\Repository($container->get(self::API_KEY_FACTORY)),
+            ): ApiKey\ApiKeyRepository => new ApiKey\Repository($container->get(self::DATABASE)),
             self::AUTHENTICATION_API_KEY => static fn(ContainerInterface $container): ApiKey\Server => new ApiKey\Server(
                 $container->get(self::API_KEY_REPOSITORY)
             ),
@@ -239,14 +246,11 @@ class ServiceProvider extends DefaultServiceProvider
                 $container->get(self::RELEASE_MANAGER),
                 $container->get(self::STORAGE_LOCAL),
                 $container->get(self::HTACCESS),
+                $container->get(self::API_KEY_REPOSITORY),
                 $container->get(self::LOGGER)
             ),
             Screen\EditUser::class => static fn(ContainerInterface $container): Screen\EditUser => new Screen\EditUser(
-                $container->get(self::API_KEY_REPOSITORY),
                 $container->get(self::HTTP_REQUEST)
-            ),
-            Screen\Settings::class => static fn(ContainerInterface $container): Screen\Settings => new Screen\Settings(
-                $container->get(self::API_KEY_REPOSITORY)
             ),
         ];
     }
@@ -433,6 +437,11 @@ class ServiceProvider extends DefaultServiceProvider
     private function getStorageDefinitions(): array
     {
         return [
+            self::DATABASE => static function (): wpdb {
+                global $wpdb;
+
+                return $wpdb;
+            },
             self::HTACCESS => static fn(ContainerInterface $container): Htaccess => new Htaccess(
                 $container->get(self::STORAGE_WORKING_DIRECTORY)
             ),
@@ -456,24 +465,15 @@ class ServiceProvider extends DefaultServiceProvider
                 return trailingslashit((string)apply_filters('satispress_working_directory', $path));
             },
             self::STORAGE_WORKING_DIRECTORY_NAME => static function (): string {
-                $directory = get_option('satispress_working_directory');
+                $directory = (string)get_option(self::WORKING_DIRECTORY_OPTION_NAME);
 
-                if (!empty($directory)) {
-                    return (string)$directory;
-                }
-
-                // SatisPress used another option name before 0.7.0.
-                $directory = get_option('satispress_cache_directory');
-                delete_option('satispress_cache_directory');
-
-                if (empty($directory)) {
+                if ($directory === '') {
                     // A random name makes the directory hard to guess.
                     $directory = sprintf('satispress-%s', RandomString::generate(self::WORKING_DIRECTORY_SUFFIX_LENGTH));
+                    update_option(self::WORKING_DIRECTORY_OPTION_NAME, $directory);
                 }
 
-                update_option('satispress_working_directory', $directory);
-
-                return (string)$directory;
+                return $directory;
             },
         ];
     }

@@ -1,130 +1,97 @@
 <?php
-/**
- * API Key.
- *
- * @package TheFrosty\SatisPress
- * @license GPL-2.0-or-later
- * @since 0.3.0
- */
 
 declare(strict_types=1);
 
 namespace TheFrosty\SatisPress\Authentication\ApiKey;
 
-use ArrayAccess;
-use DateTime;
-use DateTimeZone;
 use SensitiveParameter;
 use WP_User;
+use function array_replace;
 use function get_option;
-use function in_array;
-use function method_exists;
-use function str_replace;
-use function ucwords;
+use function hash;
+use function substr;
+use function wp_date;
 
 /**
- * API Key class.
+ * An API key.
  *
- * @since 0.3.0
+ * Only a hash of the key is stored, so the key itself is known when it's created and never again.
+ * @package TheFrosty\SatisPress\Authentication\ApiKey
  */
-final class ApiKey implements ArrayAccess
+final readonly class ApiKey
 {
+    public const string DATA_CREATED = 'created';
+
+    public const string DATA_CREATED_BY = 'created_by';
+
+    public const string DATA_LAST_FOUR = 'last_four';
+
+    public const string DATA_LAST_USED = 'last_used';
+
+    public const string DATA_NAME = 'name';
+
     /**
-     * API key length.
+     * Matches an ID.
+     */
+    public const string ID_PATTERN = '[a-f0-9]{64}';
+
+    /**
+     * Number of characters in a key.
      */
     public const int TOKEN_LENGTH = 32;
 
-    /**
-     * API key data.
-     *
-     * @var array
-     */
-    private array $data;
+    private const string HASH_ALGORITHM = 'sha256';
+
+    private const int LAST_FOUR_LENGTH = 4;
 
     /**
-     * User associated with the API key.
-     *
-     * @var WP_User
-     */
-    private WP_User $user;
-
-    /**
-     * Initialize an API key.
-     *
-     * @since 0.3.0
-     *
-     * @param WP_User $user WordPress user.
-     * @param string $token API key token.
-     * @param array $data Optional. Additional data associated with the key.
+     * ApiKey constructor.
+     * @param WP_User $user User the key belongs to.
+     * @param string $id Hash of the key, which identifies it without revealing it.
+     * @param array $data Details stored with the key. See this class' `DATA_*` constants.
+     * @param string|null $token The key itself, if it was just created.
      */
     public function __construct(
-        WP_User $user,
-        #[SensitiveParameter] private readonly string $token,
-        ?array $data = null
+        private WP_User $user,
+        private string $id,
+        private array $data = [],
+        #[SensitiveParameter] private ?string $token = null
     ) {
-        $this->user = $user;
-        $this->data = $data ?? [];
     }
 
     /**
-     * Retrieve the data associated with the API key.
+     * Get the ID of a key.
      *
-     * @since 0.3.0
-     *
-     * @return array
-     */
-    public function getData(): array
-    {
-        return $this->data;
-    }
-
-    /**
-     * Retrieve and format a date field.
-     *
-     * @since 0.3.0
-     *
-     * @param string $name Field name.
-     * @param string $format Optional. Date format.
-     * @return mixed
-     */
-    public function getDate(string $name, ?string $format = null): mixed
-    {
-        if (empty($this->data[ $name ])) {
-            return '';
-        }
-
-        return $this->formatDate($this->data[ $name ], $format);
-    }
-
-    /**
-     * Retrieve the API Key name.
-     *
-     * @since 0.3.0
-     *
+     * A fast hash is enough, because keys are long random strings that can't be guessed.
+     * @param string $token Key.
      * @return string
      */
-    public function getName(): string
+    public static function createId(#[SensitiveParameter] string $token): string
     {
-        return $this->data['name'] ?? '';
+        return hash(self::HASH_ALGORITHM, $token);
     }
 
     /**
-     * Retrieve the API Key token.
-     *
-     * @since 0.3.0
-     *
+     * Get the end of a key, which helps people recognize it.
+     * @param string $token Key.
      * @return string
      */
-    public function getToken(): string
+    public static function createLastFour(#[SensitiveParameter] string $token): string
     {
-        return $this->token;
+        return substr($token, -self::LAST_FOUR_LENGTH);
     }
 
     /**
-     * Retrieve the user associated with the API Key.
-     *
-     * @since 0.3.0
-     *
+     * Get the ID.
+     * @return string
+     */
+    public function getId(): string
+    {
+        return $this->id;
+    }
+
+    /**
+     * Get the user the key belongs to.
      * @return WP_User
      */
     public function getUser(): WP_User
@@ -133,132 +100,100 @@ final class ApiKey implements ArrayAccess
     }
 
     /**
-     * Convert the API Key to an array.
-     *
-     * @since 0.3.0
-     *
+     * Get the key itself.
+     * @return string|null Null unless the key was just created.
+     */
+    public function getToken(): ?string
+    {
+        return $this->token;
+    }
+
+    /**
+     * Get the details stored with the key.
      * @return array
+     */
+    public function getData(): array
+    {
+        return $this->data;
+    }
+
+    /**
+     * Get the name.
+     * @return string
+     */
+    public function getName(): string
+    {
+        return (string)($this->data[self::DATA_NAME] ?? '');
+    }
+
+    /**
+     * Get the last four characters of the key.
+     * @return string
+     */
+    public function getLastFour(): string
+    {
+        return (string)($this->data[self::DATA_LAST_FOUR] ?? '');
+    }
+
+    /**
+     * Get the time the key was created.
+     * @return int Unix timestamp, or 0 if it's unknown.
+     */
+    public function getCreated(): int
+    {
+        return (int)($this->data[self::DATA_CREATED] ?? 0);
+    }
+
+    /**
+     * Get the time the key was last used.
+     * @return int Unix timestamp, or 0 if it was never used.
+     */
+    public function getLastUsed(): int
+    {
+        return (int)($this->data[self::DATA_LAST_USED] ?? 0);
+    }
+
+    /**
+     * Get a copy of the key with another last used time.
+     * @param int $timestamp Unix timestamp.
+     * @return self
+     */
+    public function withLastUsed(int $timestamp): self
+    {
+        return new self(
+            $this->user,
+            $this->id,
+            array_replace($this->data, [self::DATA_LAST_USED => $timestamp]),
+            $this->token
+        );
+    }
+
+    /**
+     * Get the details to show, with dates in the site's format and time zone.
+     * @return array<string, int|string>
      */
     public function toArray(): array
     {
-        return [
-            'created' => $this->getDate('created'),
-            'last_used' => $this->getDate('last_used'),
+        $details = [
+            'id' => $this->id,
             'name' => $this->getName(),
-            'token' => $this->getToken(),
-            'user' => $this->getUser()->ID,
-            'user_login' => $this->getUser()->user_login,
+            'last_four' => $this->getLastFour(),
+            'created' => $this->formatDate($this->getCreated()),
+            'last_used' => $this->formatDate($this->getLastUsed()),
+            'user' => $this->user->ID,
+            'user_login' => $this->user->user_login,
         ];
-    }
 
-    /**
-     * Whether a field exists.
-     *
-     * @since 0.3.0
-     *
-     * @param string $name Field name.
-     * @return bool
-     */
-    public function offsetExists($name): bool
-    {
-        return isset($this->data[ $name ]);
-    }
-
-    /**
-     * Retrieve a field value.
-     *
-     * @since 0.3.0
-     *
-     * @param string $name Field name.
-     * @return mixed
-     */
-    public function offsetGet($name): mixed
-    {
-        $method = 'get' . str_replace('_', '', ucwords($name, '_'));
-
-        if (method_exists($this, $method)) {
-            return $this->$method();
-        }
-
-        return $this->data[ $name ] ?? null;
-    }
-
-    /**
-     * Set a field value.
-     *
-     * @since 0.3.0
-     *
-     * @param string $name Field name.
-     * @param array $value Field value.
-     */
-    public function offsetSet($name, $value): void
-    {
-        if (!$this->isProtectedField($name)) {
-            $this->data[ $name ] = $value;
-        }
-    }
-
-    /**
-     * Remove a field.
-     *
-     * @since 0.3.0
-     *
-     * @param string $name Field name.
-     */
-    public function offsetUnset($name): void
-    {
-        if (!$this->isProtectedField($name)) {
-            unset($this->data[ $name ]);
-        }
+        return $this->token === null ? $details : $details + ['token' => $this->token];
     }
 
     /**
      * Format a date.
-     *
-     * @since 0.3.0
-     *
      * @param int $timestamp Unix timestamp.
-     * @param string $format Optional. Date format.
-     * @return string
+     * @return string Empty if there's no date.
      */
-    private function formatDate(int $timestamp, ?string $format = null): string
+    private function formatDate(int $timestamp): string
     {
-        $format = $format ?: get_option('date_format');
-        $timezone_id = get_option('timezone_string');
-        $datetime = new DateTime();
-
-        // Handle manual offsets, like "UTC+2".
-        if (empty($timezone_id)) {
-            $offset = (int)get_option('gmt_offset', 0);
-            if (0 <= $offset) {
-                $formatted_offset = '+' . (string)$offset;
-            } else {
-                $formatted_offset = (string)$offset;
-            }
-            $timezone_id = str_replace(
-                ['.25', '.5', '.75'],
-                [':15', ':30', ':45'],
-                $formatted_offset
-            );
-        }
-
-        $datetime->setTimezone(new DateTimeZone($timezone_id));
-        $datetime->setTimestamp($timestamp);
-
-        return $datetime->format($format);
-    }
-
-    /**
-     * Whether a field is protected.
-     *
-     * @since 0.3.0
-     *
-     * @param string $name Field name.
-     * @return bool
-     */
-    private function isProtectedField(string $name): bool
-    {
-        $protected = ['created', 'created_by'];
-        return in_array($name, $protected, true);
+        return $timestamp === 0 ? '' : (string)wp_date(get_option('date_format'), $timestamp);
     }
 }

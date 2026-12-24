@@ -1,5 +1,5 @@
-import { components, data, element, html, i18n } from '../utils/index.js';
-import { closeSmallIcon } from './icons.js';
+import { components, data, element, html, i18n } from '@satispress/utils';
+import { closeSmallIcon } from '@satispress/components/icons';
 
 const { Button, CheckboxControl, Panel, PanelHeader, TabPanel, TextControl } = components;
 const { useSelect } = data;

@@ -1,9 +1,9 @@
-import { components, data, element, html, i18n } from './utils/index.js';
-import Repository from './components/repository.js';
-import PackageSelector from './components/package-selector.js';
-import Sidebar from './components/sidebar.js';
-import { closeSmallIcon } from './components/icons.js';
-import './data/packages.js';
+import { components, data, element, html, i18n } from '@satispress/utils';
+import Repository from '@satispress/components/repository';
+import PackageSelector from '@satispress/components/package-selector';
+import Sidebar from '@satispress/components/sidebar';
+import { closeSmallIcon } from '@satispress/components/icons';
+import '@satispress/data/packages';
 
 const { Button } = components;
 const { dispatch, useSelect } = data;

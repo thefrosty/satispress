@@ -11,8 +11,8 @@ declare(strict_types=1);
 
 namespace TheFrosty\SatisPress\Screen;
 
-use TheFrosty\SatisPress\Authentication\ApiKey\ApiKeyRepository;
 use TheFrosty\SatisPress\Capabilities;
+use TheFrosty\SatisPress\Provider\AdminAssets;
 use TheFrosty\SatisPress\Provider\HealthCheck;
 use TheFrosty\SatisPress\Route\Composer;
 use function add_settings_field;
@@ -35,8 +35,8 @@ use function preg_replace;
 use function register_setting;
 use function sprintf;
 use function wp_enqueue_script;
+use function wp_enqueue_script_module;
 use function wp_enqueue_style;
-use function wp_localize_script;
 
 /**
  * Settings screen provider class.
@@ -45,23 +45,6 @@ use function wp_localize_script;
  */
 class Settings extends AbstractScreen
 {
-    /**
-     * API Key repository.
-     *
-     * @var ApiKeyRepository
-     */
-    protected ApiKeyRepository $api_keys;
-
-    /**
-     * Create the setting screen.
-     *
-     * @param ApiKeyRepository $api_keys API Key repository.
-     */
-    public function __construct(ApiKeyRepository $api_keys)
-    {
-        $this->api_keys = $api_keys;
-    }
-
     /**
      * Register hooks.
      *
@@ -198,19 +181,11 @@ class Settings extends AbstractScreen
      */
     protected function enqueueAssets(): void
     {
-        wp_enqueue_script('satispress-admin');
-        wp_enqueue_style('satispress-admin');
-        wp_enqueue_script('satispress-access');
-        wp_enqueue_script('satispress-repository');
-
-        wp_localize_script(
-            'satispress-access',
-            '_satispressAccessData',
-            [
-                'capabilities' => Capabilities::DOWNLOAD_PACKAGES,
-                'editedUserId' => get_current_user_id(),
-            ]
-        );
+        wp_enqueue_script(AdminAssets::ADMIN_SCRIPT);
+        wp_enqueue_style(AdminAssets::ADMIN_STYLE);
+        wp_enqueue_script(AdminAssets::REPOSITORY_PACKAGES);
+        wp_enqueue_script_module(AdminAssets::REPOSITORY_MODULE);
+        $this->enqueueApiKeyManager(get_current_user_id(), true);
 
         $preload_paths = [
             '/satispress/v1/packages',
@@ -221,8 +196,8 @@ class Settings extends AbstractScreen
                 $preload_paths,
                 [
                     '/satispress/v1/apikeys?user=' . get_current_user_id(),
-                    '/satispress/v1/plugins?_fields=slug,name,type',
-                    '/satispress/v1/themes?_fields=slug,name,type',
+                    '/satispress/v1/plugins?_fields=slug,name,type,author',
+                    '/satispress/v1/themes?_fields=slug,name,type,author',
                 ]
             );
         }

@@ -1,4 +1,4 @@
-import { element, html } from '../utils/index.js';
+import { element, html } from '@satispress/utils';
 
 const { createPortal } = element;
 

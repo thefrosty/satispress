@@ -61,7 +61,7 @@ abstract class AbstractRepository implements PackageRepository
 
         return static fn(Package $package): bool => array_all(
             $args,
-            static fn(string $value, string $name): bool => $value === match ($name) {
+            static fn(mixed $value, string $name): bool => $value === match ($name) {
                 'basename' => $package instanceof Plugin ? $package->getBasename() : null,
                 'name' => $package->getName(),
                 'slug' => $package->getSlug(),
