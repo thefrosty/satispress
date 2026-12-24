@@ -22,8 +22,7 @@ use function wp_set_script_module_translations;
 class AdminAssets extends AbstractHookProvider
 {
     /**
-     * Module with the API key manager. Its WordPress packages load with the script that has the same handle as the
-     * `ACCESS_PACKAGES` constant's value.
+     * Module with the API key manager.
      */
     final public const string ACCESS_MODULE = '@satispress/access';
 
@@ -31,11 +30,6 @@ class AdminAssets extends AbstractHookProvider
      * Handle of the WordPress packages the API key manager uses.
      */
     final public const string ACCESS_PACKAGES = 'satispress-access-packages';
-
-    /**
-     * Handle of the admin script.
-     */
-    final public const string ADMIN_SCRIPT = 'satispress-admin';
 
     /**
      * Handle of the admin stylesheet.
@@ -68,37 +62,21 @@ class AdminAssets extends AbstractHookProvider
             'assets/js/components/copy-field.js',
             ['@satispress/utils'],
         ],
-        '@satispress/components/icons' => [
-            'assets/js/components/icons.js',
-            ['@satispress/utils'],
-        ],
         '@satispress/components/new-api-key' => [
             'assets/js/components/new-api-key.js',
             ['@satispress/components/copy-field', '@satispress/utils'],
         ],
-        '@satispress/components/package-selector' => [
-            'assets/js/components/package-selector.js',
-            ['@satispress/components/icons', '@satispress/utils'],
+        '@satispress/components/package' => [
+            'assets/js/components/package.js',
+            ['@satispress/components/release', '@satispress/utils'],
         ],
-        '@satispress/components/package-table' => [
-            'assets/js/components/package-table.js',
-            ['@satispress/components/releases', '@satispress/utils'],
+        '@satispress/components/package-manager' => [
+            'assets/js/components/package-manager.js',
+            ['@satispress/data/packages', '@satispress/utils'],
         ],
-        '@satispress/components/release-actions' => [
-            'assets/js/components/release-actions.js',
-            ['@satispress/utils'],
-        ],
-        '@satispress/components/releases' => [
-            'assets/js/components/releases.js',
-            ['@satispress/components/release-actions', '@satispress/utils'],
-        ],
-        '@satispress/components/repository' => [
-            'assets/js/components/repository.js',
-            ['@satispress/components/package-table', '@satispress/utils'],
-        ],
-        '@satispress/components/sidebar' => [
-            'assets/js/components/sidebar.js',
-            ['@satispress/utils'],
+        '@satispress/components/release' => [
+            'assets/js/components/release.js',
+            ['@satispress/components/copy-field', '@satispress/utils'],
         ],
         '@satispress/data/access' => [
             'assets/js/data/access.js',
@@ -115,13 +93,15 @@ class AdminAssets extends AbstractHookProvider
         self::REPOSITORY_MODULE => [
             'assets/js/repository.js',
             [
-                '@satispress/components/icons',
-                '@satispress/components/package-selector',
-                '@satispress/components/repository',
-                '@satispress/components/sidebar',
+                '@satispress/components/package',
+                '@satispress/components/package-manager',
                 '@satispress/data/packages',
                 '@satispress/utils',
             ],
+        ],
+        self::SETTINGS_MODULE => [
+            'assets/js/settings.js',
+            ['@satispress/utils'],
         ],
         '@satispress/utils' => [
             'assets/js/utils/index.js',
@@ -138,6 +118,11 @@ class AdminAssets extends AbstractHookProvider
      * Handle of the WordPress packages the package manager uses.
      */
     final public const string REPOSITORY_PACKAGES = 'satispress-repository-packages';
+
+    /**
+     * Module with the settings screen's tabs and copy buttons.
+     */
+    final public const string SETTINGS_MODULE = '@satispress/settings';
 
     /**
      * Add class hooks.
@@ -175,14 +160,6 @@ class AdminAssets extends AbstractHookProvider
             'wp-element',
             'wp-i18n',
         ], null, true);
-
-        wp_register_script(
-            self::ADMIN_SCRIPT,
-            $this->getPlugin()->getUrl('assets/js/admin.js'),
-            ['jquery'],
-            $this->getVersion('assets/js/admin.js'),
-            true
-        );
 
         wp_register_style(
             self::ADMIN_STYLE,

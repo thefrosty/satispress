@@ -3,10 +3,9 @@
 declare(strict_types=1);
 
 /**
- * Settings screen: the Access tab.
+ * The settings screen's Access tab.
  * @package TheFrosty\SatisPress
  */
-
 
 ?>
 <p>

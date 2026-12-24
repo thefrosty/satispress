@@ -2,7 +2,7 @@
 
 At _Settings &rarr; SatisPress &rarr; Settings_, you'll find the settings page:
 
-![Screenshot of the SatisPress Settings page](images/settings.png)
+![Settings tab with a field for the vendor](images/settings.png)
 
 ## Vendor
 

@@ -280,7 +280,8 @@ class ServiceProvider extends DefaultServiceProvider
                 $container->get(self::HTTP_REQUEST)
             ),
             Screen\Settings::class => static fn(ContainerInterface $container): Screen\Settings => new Screen\Settings(
-                $container->get(Provider\HealthCheck::class)
+                $container->get(Provider\HealthCheck::class),
+                $container->get(self::VIEW)
             ),
         ];
     }
