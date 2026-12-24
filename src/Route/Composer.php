@@ -20,8 +20,11 @@ use TheFrosty\SatisPress\Package;
 use TheFrosty\SatisPress\Repository\PackageRepository;
 use TheFrosty\SatisPress\Transformer\PackageRepositoryTransformer;
 use WP_Http as HTTP;
+use function add_query_arg;
 use function current_user_can;
 use function get_option;
+use function home_url;
+use function network_home_url;
 
 /**
  * Class for rendering packages.json for Composer.
@@ -59,6 +62,26 @@ class Composer implements Route
     {
         $this->repository = $repository;
         $this->transformer = $transformer;
+    }
+
+    /**
+     * Get the URL of the repository, as used in a project's `composer.json`.
+     * @return string
+     */
+    public static function getRepositoryUrl(): string
+    {
+        return empty(get_option('permalink_structure')) ? self::getUrl() : network_home_url('/satispress/');
+    }
+
+    /**
+     * Get the URL of `packages.json`.
+     * @return string
+     */
+    public static function getUrl(): string
+    {
+        return empty(get_option('permalink_structure')) ?
+            add_query_arg('satispress_route', 'composer', home_url('/')) :
+            network_home_url('/satispress/packages.json');
     }
 
     /**

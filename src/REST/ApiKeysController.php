@@ -9,6 +9,9 @@
 
 declare(strict_types=1);
 
+// WP_REST_Controller names these methods.
+// phpcs:disable PSR1.Methods.CamelCapsMethodName.NotCamelCaps
+
 namespace TheFrosty\SatisPress\REST;
 
 use TheFrosty\SatisPress\Authentication\ApiKey\ApiKeyRepository;

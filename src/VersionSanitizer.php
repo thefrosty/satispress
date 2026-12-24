@@ -19,9 +19,6 @@ use function trim;
 /**
  * Version sanitizer class.
  *
- * Lives in a class rather than src/functions.php so code loaded during a
- * SatisPress upgrade can use it. See tests/phpunit/Unit/UpgradeSafetyTest.php.
- *
  * @since 4.0.1
  */
 final class VersionSanitizer

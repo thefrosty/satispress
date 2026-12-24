@@ -14,7 +14,7 @@ namespace TheFrosty\SatisPress\Screen;
 use TheFrosty\SatisPress\Authentication\ApiKey\ApiKeyRepository;
 use TheFrosty\SatisPress\Capabilities;
 use TheFrosty\SatisPress\Provider\HealthCheck;
-use TheFrosty\WpUtilities\Plugin\AbstractHookProvider;
+use TheFrosty\SatisPress\Route\Composer;
 use function add_settings_field;
 use function add_settings_section;
 use function add_submenu_page;
@@ -25,7 +25,6 @@ use function current_user_can;
 use function esc_attr;
 use function esc_attr__;
 use function esc_html__;
-use function esc_url;
 use function get_current_user_id;
 use function get_option;
 use function is_array;
@@ -35,8 +34,6 @@ use function menu_page_url;
 use function preg_replace;
 use function register_setting;
 use function sprintf;
-use function TheFrosty\SatisPress\get_packages_permalink;
-use function TheFrosty\SatisPress\preload_rest_data;
 use function wp_enqueue_script;
 use function wp_enqueue_style;
 use function wp_localize_script;
@@ -46,7 +43,7 @@ use function wp_localize_script;
  *
  * @since 0.2.0
  */
-class Settings extends AbstractHookProvider
+class Settings extends AbstractScreen
 {
     /**
      * API Key repository.
@@ -113,7 +110,8 @@ class Settings extends AbstractHookProvider
     {
         // The view uses these variables.
 		// phpcs:disable SlevomatCodingStandard.Variables.UnusedVariable.UnusedVariable
-        $permalink = esc_url(get_packages_permalink());
+        $permalink = Composer::getUrl();
+        $repository_url = Composer::getRepositoryUrl();
 
         $tabs = [
             'repository' => [
@@ -229,7 +227,7 @@ class Settings extends AbstractHookProvider
             );
         }
 
-        preload_rest_data($preload_paths);
+        $this->preloadRestData($preload_paths);
     }
 
     /**

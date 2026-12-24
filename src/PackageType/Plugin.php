@@ -12,7 +12,9 @@ declare(strict_types=1);
 namespace TheFrosty\SatisPress\PackageType;
 
 use Override;
+use function is_string;
 use function str_contains;
+use function str_ends_with;
 
 /**
  * Plugin package class.
@@ -29,6 +31,16 @@ final class Plugin extends BasePackage
      * @var string
      */
     protected string $basename = '';
+
+    /**
+     * Whether a value is a plugin file, such as `basic/basic.php`, rather than a slug.
+     * @param mixed $value Plugin file or slug.
+     * @return bool
+     */
+    public static function isPluginFile(mixed $value): bool
+    {
+        return is_string($value) && str_ends_with($value, '.php');
+    }
 
     /**
      * Retrieve the relative path to the main plugin file from the plugins

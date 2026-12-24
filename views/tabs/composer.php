@@ -38,7 +38,7 @@ use function printf;
     "repositories": {
         "satispress": {
             "type": "composer",
-            "url": "<?php echo esc_url(get_packages_permalink(['base' => true])); ?>"
+            "url": "<?php echo esc_url($repository_url); ?>"
         }
     }
 }</code></pre>
@@ -56,7 +56,7 @@ printf(
         type="text"
         class="satispress-cli-field large-text"
         readonly
-        value="composer config repositories.satispress composer <?php echo esc_url(get_packages_permalink(['base' => true])); ?>"
+        value="composer config repositories.satispress composer <?php echo esc_url($repository_url); ?>"
         onclick="this.select();"
     >
 </p>

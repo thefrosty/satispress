@@ -65,10 +65,7 @@
   "autoload": {
     "psr-4": {
       "TheFrosty\\SatisPress\\": "src"
-    },
-    "files": [
-      "src/functions.php"
-    ]
+    }
   },
   "autoload-dev": {
     "psr-4": {

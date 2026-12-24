@@ -45,6 +45,8 @@ Sites and Composer clients depend on these, so 5.x keeps them:
 
 While WordPress replaces SatisPress' files, the request keeps running the old version's code but autoloads classes from the new files. Code that runs after the files are replaced must not load a class that the other version doesn't have. `PackageArchiver` stops archiving for the rest of the request once SatisPress has replaced itself.
 
+Keep code in autoloaded classes. A file of functions stays in memory in its old version during an upgrade, so new classes can't rely on it.
+
 ## Commands
 
 ```bash

@@ -4,9 +4,9 @@ declare(strict_types=1);
 namespace TheFrosty\Tests\SatisPress;
 
 use PHPUnit\Framework\Attributes\DataProvider;
-use function TheFrosty\SatisPress\sanitize_version;
+use TheFrosty\SatisPress\VersionSanitizer;
 
-class SanitizeVersionTest extends TestCase
+class VersionSanitizerTest extends TestCase
 {
     public static function versionProvider(): array
     {
@@ -28,6 +28,6 @@ class SanitizeVersionTest extends TestCase
     #[DataProvider('versionProvider')]
     public function testSanitizeVersion(string $version, string $expected): void
     {
-        $this->assertSame($expected, sanitize_version($version));
+        $this->assertSame($expected, VersionSanitizer::sanitize($version));
     }
 }

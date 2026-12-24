@@ -9,6 +9,7 @@ use TheFrosty\SatisPress\Capabilities as Caps;
 use TheFrosty\SatisPress\Container\ServiceLocator;
 use TheFrosty\SatisPress\HTTP\Request;
 use TheFrosty\SatisPress\Provider\Authentication;
+use TheFrosty\SatisPress\Route\Composer;
 use TheFrosty\Tests\SatisPress\TestCase;
 use WP_Error;
 use WPDieException;
@@ -17,7 +18,6 @@ use function apply_filters;
 use function base64_encode;
 use function current_user_can;
 use function remove_filter;
-use function TheFrosty\SatisPress\get_packages_permalink;
 use function wp_get_current_user;
 use function wp_set_current_user;
 
@@ -93,7 +93,7 @@ class AuthenticationTest extends TestCase
         $this->assertSame(0, $user->ID);
 
         $this->expectException(WPDieException::class);
-        $this->go_to(get_packages_permalink());
+        $this->go_to(Composer::getUrl());
     }
 
     public function testAuthenticationFailsWithInvalidRealm(): void
@@ -108,7 +108,7 @@ class AuthenticationTest extends TestCase
         $this->assertSame(0, $user->ID);
 
         $this->expectException(WPDieException::class);
-        $this->go_to(get_packages_permalink());
+        $this->go_to(Composer::getUrl());
     }
 
     public function testAuthenticationFailsWithMissingKey(): void
@@ -122,7 +122,7 @@ class AuthenticationTest extends TestCase
         $this->assertSame(0, $user->ID);
 
         $this->expectException(WPDieException::class);
-        $this->go_to(get_packages_permalink());
+        $this->go_to(Composer::getUrl());
     }
 
     public function testAuthenticationFailsWithInvalidKey(): void
@@ -137,7 +137,7 @@ class AuthenticationTest extends TestCase
         $this->assertSame(0, $user->ID);
 
         $this->expectException(WPDieException::class);
-        $this->go_to(get_packages_permalink());
+        $this->go_to(Composer::getUrl());
     }
 
     public function testGetErrorsReturnsNonNullValue(): void

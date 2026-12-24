@@ -4,9 +4,9 @@ declare(strict_types=1);
 namespace TheFrosty\Tests\SatisPress;
 
 use PHPUnit\Framework\Attributes\DataProvider;
-use function TheFrosty\SatisPress\get_loggable_url;
+use TheFrosty\SatisPress\UrlRedactor;
 
-class LoggableUrlTest extends TestCase
+class UrlRedactorTest extends TestCase
 {
     public static function urlProvider(): array
     {
@@ -34,8 +34,8 @@ class LoggableUrlTest extends TestCase
     }
 
     #[DataProvider('urlProvider')]
-    public function testLoggableUrl(string $url, string $expected): void
+    public function testRedactsSecrets(string $url, string $expected): void
     {
-        $this->assertSame($expected, get_loggable_url($url));
+        $this->assertSame($expected, UrlRedactor::redact($url));
     }
 }
