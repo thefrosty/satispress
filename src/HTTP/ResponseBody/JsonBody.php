@@ -1,38 +1,29 @@
 <?php
-/**
- * JSON response body.
- *
- * @package SatisPress
- * @license GPL-2.0-or-later
- * @since 0.3.0
- */
 
-declare ( strict_types = 1 );
+declare(strict_types=1);
 
-namespace SatisPress\HTTP\ResponseBody;
+namespace TheFrosty\SatisPress\HTTP\ResponseBody;
+
+use Override;
+use function wp_json_encode;
 
 /**
- * JSON response body class.
- *
- * @since 0.3.0
+ * A JSON body.
+ * @package TheFrosty\SatisPress\HTTP\ResponseBody
  */
-class JsonBody implements ResponseBody {
-	/**
-	 * Create a JSON response body.
-	 *
-	 * @since 0.3.0
-	 *
-	 * @param mixed $data Response data.
-	 */
-	public function __construct( protected mixed $data ) {
-	}
+final readonly class JsonBody implements ResponseBody
+{
+    /**
+     * JsonBody constructor.
+     * @param mixed $data Data to encode.
+     */
+    public function __construct(private mixed $data)
+    {
+    }
 
-	/**
-	 * Emit the data as a JSON-serialized string.
-	 *
-	 * @since 0.3.0
-	 */
-	public function emit() {
-		echo wp_json_encode( $this->data );
-	}
+    #[Override]
+    public function emit(): void
+    {
+        echo \wp_json_encode($this->data);
+    }
 }

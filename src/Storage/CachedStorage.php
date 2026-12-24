@@ -1,189 +1,171 @@
 <?php
+
+declare(strict_types=1);
+
+namespace TheFrosty\SatisPress\Storage;
+
+use Override;
+use TheFrosty\SatisPress\Exception\FileNotFound;
+use TheFrosty\SatisPress\HTTP\Response;
+use TheFrosty\WpUtilities\Api\TransientsTrait;
+use function basename;
+use function delete_transient;
+use function dirname;
+use function is_array;
+use function md5;
+
 /**
- * Cached storage adapter.
+ * Remembers another storage's checksums, since hashing a large archive for every request is slow.
  *
- * @package SatisPress
- * @license GPL-2.0-or-later
- * @since 3.0.0
+ * A directory's checksums are kept together, so a package needs one lookup no matter how many releases it has. A
+ * checksum is only used while the file's modified time is the same, so it's also correct after a file is replaced
+ * outside SatisPress, such as by a backup or a deployment.
+ * @package TheFrosty\SatisPress\Storage
  */
+final class CachedStorage implements Storage
+{
 
-declare ( strict_types = 1 );
+    use TransientsTrait;
 
-namespace SatisPress\Storage;
+    public const string TRANSIENT_PREFIX = 'satispress_checksums_';
 
-use SatisPress\HTTP\Response;
+    private const string KEY_CHECKSUMS = 'checksums';
 
-/**
- * Cached storage adapter class.
- *
- * Decorates another storage adapter and caches checksums using the
- * transients API to avoid hashing artifacts on every request.
- *
- * Checksums for each file are stored together in a single transient, keyed
- * by algorithm, so they can be invalidated when the file changes. Writes go
- * through move(), so the cache is invalidated there and in delete().
- *
- * @since 3.0.0
- */
-class CachedStorage implements Storage {
-	/**
-	 * Prefix for checksum transients.
-	 *
-	 * @var string
-	 */
-	const TRANSIENT_PREFIX = 'satispress_checksums_';
+    private const string KEY_MODIFIED_TIME = 'modified_time';
 
-	/**
-	 * Cache time to live in seconds.
-	 *
-	 * @var int
-	 */
-	protected $cache_ttl;
+    /**
+     * CachedStorage constructor.
+     * @param Storage $storage Storage to cache.
+     * @param int $cache_ttl Number of seconds to keep checksums.
+     */
+    public function __construct(
+        private readonly Storage $storage,
+        private readonly int $cache_ttl
+    ) {
+    }
 
-	/**
-	 * Decorated storage adapter.
-	 *
-	 * @var Storage
-	 */
-	protected $storage;
+    #[Override]
+    public function checksum(string $algorithm, string $file): string
+    {
+        try {
+            $modified_time = $this->storage->modifiedTime($file);
+        } catch (FileNotFound $exception) {
+            $this->forget($file);
 
-	/**
-	 * Constructor.
-	 *
-	 * @since 3.0.0
-	 *
-	 * @param Storage $storage   Storage adapter to decorate.
-	 * @param int     $cache_ttl Cache time to live in seconds.
-	 */
-	public function __construct( Storage $storage, int $cache_ttl ) {
-		$this->storage   = $storage;
-		$this->cache_ttl = $cache_ttl;
-	}
+            throw $exception;
+        }
 
-	/**
-	 * Retrieve the hash value of the contents of a file.
-	 *
-	 * @since 3.0.0
-	 *
-	 * @param string $algorithm Algorithm.
-	 * @param string $file      Relative file path.
-	 * @throws \SatisPress\Exception\FileNotFound If the file doesn't exist.
-	 * @return string
-	 */
-	public function checksum( string $algorithm, string $file ): string {
-		$transient = $this->get_transient_name( $file );
+        $cache = $this->getEntries($file);
+        $entry = $cache[basename($file)] ?? null;
 
-		// Clear stale checksums if the file no longer exists and let the
-		// decorated adapter handle the missing file.
-		if ( ! $this->exists( $file ) ) {
-			delete_transient( $transient );
-			return $this->storage->checksum( $algorithm, $file );
-		}
+        if (($entry[self::KEY_MODIFIED_TIME] ?? null) !== $modified_time) {
+            $entry = [self::KEY_CHECKSUMS => [], self::KEY_MODIFIED_TIME => $modified_time];
+        }
 
-		$checksums = get_transient( $transient );
+        if (!isset($entry[self::KEY_CHECKSUMS][$algorithm])) {
+            $entry[self::KEY_CHECKSUMS][$algorithm] = $this->storage->checksum($algorithm, $file);
+            $cache[basename($file)] = $entry;
+            $this->setEntries($file, $cache);
+        }
 
-		if ( is_array( $checksums ) && isset( $checksums[ $algorithm ] ) ) {
-			return $checksums[ $algorithm ];
-		}
+        return $entry[self::KEY_CHECKSUMS][$algorithm];
+    }
 
-		$checksum = $this->storage->checksum( $algorithm, $file );
+    #[Override]
+    public function delete(string $file): bool
+    {
+        $this->forget($file);
 
-		$checksums               = is_array( $checksums ) ? $checksums : [];
-		$checksums[ $algorithm ] = $checksum;
+        return $this->storage->delete($file);
+    }
 
-		set_transient( $transient, $checksums, $this->cache_ttl );
+    #[Override]
+    public function exists(string $file): bool
+    {
+        return $this->storage->exists($file);
+    }
 
-		return $checksum;
-	}
+    #[Override]
+    public function listDirectories(): array
+    {
+        return $this->storage->listDirectories();
+    }
 
-	/**
-	 * Delete a file.
-	 *
-	 * @since 3.0.0
-	 *
-	 * @param string $file Relative file path.
-	 * @return bool
-	 */
-	public function delete( string $file ): bool {
-		delete_transient( $this->get_transient_name( $file ) );
-		return $this->storage->delete( $file );
-	}
+    #[Override]
+    public function listFiles(string $path): array
+    {
+        return $this->storage->listFiles($path);
+    }
 
-	/**
-	 * Whether a file exists.
-	 *
-	 * @since 3.0.0
-	 *
-	 * @param string $file Relative file path.
-	 * @return bool
-	 */
-	public function exists( string $file ): bool {
-		return $this->storage->exists( $file );
-	}
+    #[Override]
+    public function modifiedTime(string $file): int
+    {
+        return $this->storage->modifiedTime($file);
+    }
 
-	/**
-	 * List files.
-	 *
-	 * @since 3.0.0
-	 *
-	 * @param string $path Relative path.
-	 * @return array Array of relative file paths.
-	 */
-	public function list_files( string $path ): array {
-		return $this->storage->list_files( $path );
-	}
+    #[Override]
+    public function move(string $source, string $destination): bool
+    {
+        $this->forget($destination);
 
-	/**
-	 * Retrieve the time a file or directory was last modified.
-	 *
-	 * @since 4.0.0
-	 *
-	 * @param string $file Relative file or directory path.
-	 * @throws \SatisPress\Exception\FileNotFound If the file doesn't exist.
-	 * @return int Unix timestamp.
-	 */
-	public function modified_time( string $file ): int {
-		return $this->storage->modified_time( $file );
-	}
+        return $this->storage->move($source, $destination);
+    }
 
-	/**
-	 * Move a file.
-	 *
-	 * @since 3.0.0
-	 *
-	 * @param string $source      Absolute path to a file on the local file system.
-	 * @param string $destination Relative destination path; includes the file name.
-	 * @return bool
-	 */
-	public function move( string $source, string $destination ): bool {
-		delete_transient( $this->get_transient_name( $destination ) );
-		return $this->storage->move( $source, $destination );
-	}
+    #[Override]
+    public function send(string $file): Response
+    {
+        return $this->storage->send($file);
+    }
 
-	/**
-	 * Send a file for client download.
-	 *
-	 * @since 3.0.0
-	 *
-	 * @param string $file Relative file path.
-	 * @return Response
-	 */
-	public function send( string $file ): Response {
-		return $this->storage->send( $file );
-	}
+    /**
+     * Get what's cached for the files in a file's directory.
+     * @param string $file File path.
+     * @return array<string, array> Entries keyed by file name.
+     */
+    private function getEntries(string $file): array
+    {
+        $cache = $this->getTransient($this->getTransientName($file));
 
-	/**
-	 * Retrieve the name of the transient for caching a file's checksums.
-	 *
-	 * The file path is hashed to keep the name within the transient name
-	 * length limit.
-	 *
-	 * @since 3.0.0
-	 *
-	 * @param string $file Relative file path.
-	 * @return string
-	 */
-	protected function get_transient_name( string $file ): string {
-		return self::TRANSIENT_PREFIX . md5( $file );
-	}
+        return is_array($cache) ? $cache : [];
+    }
+
+    /**
+     * Cache the entries for the files in a file's directory.
+     * @param string $file File path.
+     * @param array<string, array> $cache Entries keyed by file name.
+     */
+    private function setEntries(string $file, array $cache): void
+    {
+        if ($cache === []) {
+            delete_transient($this->getTransientName($file));
+
+            return;
+        }
+
+        $this->setTransient($this->getTransientName($file), $cache, $this->cache_ttl);
+    }
+
+    /**
+     * Forget a file's checksums.
+     * @param string $file File path.
+     */
+    private function forget(string $file): void
+    {
+        $cache = $this->getEntries($file);
+
+        if (isset($cache[basename($file)])) {
+            unset($cache[basename($file)]);
+            $this->setEntries($file, $cache);
+        }
+    }
+
+    /**
+     * Get the name of the transient for a file's directory.
+     * @param string $file File path.
+     * @return string
+     */
+    private function getTransientName(string $file): string
+    {
+        return self::TRANSIENT_PREFIX . md5(dirname($file));
+    }
 }

@@ -1,81 +1,62 @@
 <?php
-/**
- * Version sanitizer.
- *
- * @package SatisPress
- * @license GPL-2.0-or-later
- * @since 4.0.1
- */
 
-declare ( strict_types = 1 );
+declare(strict_types=1);
 
-namespace SatisPress;
+namespace TheFrosty\SatisPress;
 
 use Composer\Semver\VersionParser;
 use UnexpectedValueException;
+use function preg_match;
+use function trim;
 
 /**
- * Version sanitizer class.
- *
- * Lives in a class rather than src/functions.php so code loaded during a
- * SatisPress upgrade can use it. See tests/phpunit/Unit/UpgradeSafetyTest.php.
- *
- * @since 4.0.1
+ * Cleans up versions that Composer can't parse.
+ * @package TheFrosty\SatisPress
  */
-final class VersionSanitizer {
-	/**
-	 * Regex for the leading version number in a version string.
-	 *
-	 * @var string
-	 */
-	public const string LEADING_VERSION_REGEX = '/^v?\d+(?:\.\d+)*(?:-?(?:alpha|beta|rc|patch|pl|p)\.?\d*)?/i';
+final class VersionSanitizer
+{
+    /**
+     * Matches a version at the start of a string, such as "2.7" in "2.7 | built on 11.12.2020 11:47".
+     */
+    public const string LEADING_VERSION_REGEX = '/^v?\d+(?:\.\d+)*(?:-?(?:alpha|beta|rc|patch|pl|p)\.?\d*)?/i';
 
-	/**
-	 * Sanitize a plugin or theme version for use as a Composer version.
-	 *
-	 * Some vendors put extra text in the version header, like
-	 * "2.7 | built on 11.12.2020 11:47". Composer can't parse those, so the
-	 * release would be left out of packages.json. Versions Composer accepts
-	 * are returned unchanged (trimmed); otherwise the leading version number
-	 * is used.
-	 *
-	 * @since 4.0.1
-	 *
-	 * @param string $version Version string.
-	 * @return string
-	 */
-	public static function sanitize( string $version ): string {
-		$version = trim( $version );
+    /**
+     * Get the valid part of a version.
+     * @param string $version Version.
+     * @return string The version at the start of the string if only that is valid, otherwise the trimmed string.
+     */
+    public static function sanitize(string $version): string
+    {
+        $version = trim($version);
 
-		if ( ! self::is_valid( $version )
-			&& preg_match( self::LEADING_VERSION_REGEX, $version, $matches )
-			&& self::is_valid( $matches[0] )
-		) {
-			return $matches[0];
-		}
+        if (
+            !self::isValid($version) &&
+            preg_match(self::LEADING_VERSION_REGEX, $version, $matches) === 1 &&
+            self::isValid($matches[0])
+        ) {
+            return $matches[0];
+        }
 
-		return $version;
-	}
+        return $version;
+    }
 
-	/**
-	 * Whether Composer can parse a version string.
-	 *
-	 * @since 4.0.1
-	 *
-	 * @param string $version Version string.
-	 * @return bool
-	 */
-	public static function is_valid( string $version ): bool {
-		if ( '' === $version ) {
-			return false;
-		}
+    /**
+     * Whether Composer can parse a version.
+     * @param string $version Version.
+     * @return bool
+     */
+    public static function isValid(string $version): bool
+    {
+        if ($version === '') {
+            return false;
+        }
 
-		try {
-			( new VersionParser() )->normalize( $version );
-		} catch ( UnexpectedValueException ) {
-			return false;
-		}
+        try {
+            new VersionParser()->normalize($version);
+        } catch (UnexpectedValueException) {
+            return false;
+        }
 
-		return true;
-	}
+        return true;
+    }
 }

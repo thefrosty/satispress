@@ -1,224 +1,166 @@
 <?php
-/**
- * Composer v2 package metadata endpoint.
- *
- * @package SatisPress
- * @license GPL-2.0-or-later
- * @since 4.0.0
- */
 
-declare ( strict_types = 1 );
+declare(strict_types=1);
 
-namespace SatisPress\Route;
+namespace TheFrosty\SatisPress\Route;
 
 use Composer\MetadataMinifier\MetadataMinifier;
 use DateTimeImmutable;
-use SatisPress\Capabilities;
-use SatisPress\Exception\HttpException;
-use SatisPress\HTTP\Request;
-use SatisPress\HTTP\Response;
-use SatisPress\HTTP\ResponseBody\JsonBody;
-use SatisPress\HTTP\ResponseBody\NullBody;
-use SatisPress\Package;
-use SatisPress\ReleaseManager;
-use SatisPress\Repository\PackageRepository;
-use SatisPress\Transformer\ComposerRepositoryTransformer;
-use WP_Http as HTTP;
+use Override;
+use TheFrosty\SatisPress\Capabilities;
+use TheFrosty\SatisPress\Exception\HttpException;
+use TheFrosty\SatisPress\HTTP\Request;
+use TheFrosty\SatisPress\HTTP\Response;
+use TheFrosty\SatisPress\HTTP\ResponseBody\NullBody;
+use TheFrosty\SatisPress\Package;
+use TheFrosty\SatisPress\ReleaseManager;
+use TheFrosty\SatisPress\Repository\PackageRepository;
+use TheFrosty\SatisPress\Transformer\ComposerRepositoryTransformer;
+use WP_Http;
+use function add_query_arg;
+use function array_find;
+use function current_user_can;
+use function get_option;
+use function home_url;
+use function network_home_url;
+use function str_ends_with;
+use function strtolower;
+use function strtotime;
 
 /**
- * Class for serving a single package's metadata to Composer.
- *
- * Handles requests to the metadata-url advertised in packages.json, such as
- * /satispress/p2/satispress/plugin-slug.json.
- *
- * @since 4.0.0
+ * Serves the versions of one package, in Composer 2's metadata format.
+ * @package TheFrosty\SatisPress\Route
  */
-class Metadata implements Route {
-	/**
-	 * Suffix Composer appends to a package name when looking for dev versions.
-	 *
-	 * @var string
-	 */
-	const DEV_SUFFIX = '~dev';
+final readonly class Metadata implements Route
+{
+    /**
+     * Suffix of the package name when Composer asks for dev versions.
+     */
+    public const string DEV_SUFFIX = '~dev';
 
-	/**
-	 * Format for HTTP date headers (IMF-fixdate).
-	 *
-	 * @var string
-	 */
-	const HTTP_DATE_FORMAT = 'D, d M Y H:i:s \G\M\T';
+    /**
+     * Date format of the `Last-Modified` header.
+     */
+    public const string HTTP_DATE_FORMAT = 'D, d M Y H:i:s \G\M\T';
 
-	/**
-	 * Value of the "minified" key that tells Composer to expand version data.
-	 *
-	 * @var string
-	 */
-	const MINIFIED_FORMAT = 'composer/2.0';
+    /**
+     * Format that `MetadataMinifier` creates.
+     */
+    public const string MINIFIED_FORMAT = 'composer/2.0';
 
-	/**
-	 * Constructor.
-	 *
-	 * @since 4.0.0
-	 *
-	 * @param PackageRepository             $repository            Package repository.
-	 * @param ComposerRepositoryTransformer $transformer           Composer repository transformer.
-	 * @param ReleaseManager                $release_manager       Release manager.
-	 * @param int                           $minimum_modified_time Optional. Earliest Last-Modified time to report,
-	 *                                                             such as when SatisPress itself was last updated.
-	 */
-	public function __construct(
-		protected PackageRepository $repository,
-		protected ComposerRepositoryTransformer $transformer,
-		protected ReleaseManager $release_manager,
-		protected int $minimum_modified_time = 0
-	) {
-	}
+    /**
+     * Metadata constructor.
+     * @param PackageRepository $repository Managed packages.
+     * @param ComposerRepositoryTransformer $transformer Turns the packages into Composer's format.
+     * @param ReleaseManager $release_manager Release manager.
+     * @param int $minimum_modified_time Earliest time to report as the last change, as a Unix timestamp.
+     */
+    public function __construct(
+        private PackageRepository $repository,
+        private ComposerRepositoryTransformer $transformer,
+        private ReleaseManager $release_manager,
+        private int $minimum_modified_time = 0
+    ) {
+    }
 
-	/**
-	 * Retrieve the Composer v2 metadata URL template.
-	 *
-	 * Composer replaces the %package% placeholder with a package name (and
-	 * appends "~dev" when it looks for dev versions).
-	 *
-	 * @since 4.0.1
-	 *
-	 * @return string
-	 */
-	public static function get_url_template(): string {
-		$permalink = get_option( 'permalink_structure' );
+    /**
+     * Get the URL of a package's metadata. Composer replaces `%package%` with the package's name.
+     * @return string
+     */
+    public static function getUrlTemplate(): string
+    {
+        if (empty(get_option('permalink_structure'))) {
+            return add_query_arg(
+                [
+                    'satispress_route' => 'metadata',
+                    'satispress_params[package]' => '%package%',
+                ],
+                home_url('/')
+            );
+        }
 
-		if ( empty( $permalink ) ) {
-			return add_query_arg(
-				[
-					'satispress_route'           => 'metadata',
-					'satispress_params[package]' => '%package%',
-				],
-				home_url( '/' )
-			);
-		}
+        return network_home_url('/satispress/p2/%package%.json');
+    }
 
-		return network_home_url( '/satispress/p2/%package%.json' );
-	}
+    #[Override]
+    public function handle(Request $request): Response
+    {
+        if (!current_user_can(Capabilities::VIEW_PACKAGES)) {
+            throw HttpException::forForbiddenResource();
+        }
 
-	/**
-	 * Handle a request for a package's metadata.
-	 *
-	 * @since 4.0.0
-	 *
-	 * @param Request $request HTTP request instance.
-	 * @throws HttpException For invalid or unknown packages.
-	 * @return Response
-	 */
-	public function handle( Request $request ): Response {
-		if ( ! current_user_can( Capabilities::VIEW_PACKAGES ) ) {
-			throw HttpException::forForbiddenResource();
-		}
+        $name = strtolower((string)$request['package']);
+        $package = $this->findPackage($name);
+        // Transform first, because it archives the installed release if that's still needed.
+        $versions = $package === null ? [] : $this->transformer->transformPackage($package);
 
-		$name = strtolower( (string) $request['package'] );
+        if ($package === null || $versions === []) {
+            throw HttpException::forUnknownPackage($name);
+        }
 
-		// SatisPress doesn't serve dev versions. A 404 tells Composer there
-		// aren't any without building the repository.
-		if ( '' === $name || str_ends_with( $name, self::DEV_SUFFIX ) ) {
-			throw HttpException::forUnknownPackage( $name );
-		}
+        $last_modified = $this->getLastModified($package);
+        $headers = $last_modified === null ?
+            [] : ['Last-Modified' => $last_modified->format(self::HTTP_DATE_FORMAT)];
 
-		$package = $this->find_package( $name );
-		if ( null === $package ) {
-			throw HttpException::forUnknownPackage( $name );
-		}
+        if ($last_modified !== null && $this->isNotModified($request, $last_modified)) {
+            return new Response(new NullBody(), WP_Http::NOT_MODIFIED, $headers);
+        }
 
-		// Transform first; it archives the installed release if needed.
-		$versions = $this->transformer->transform_package( $package );
-		if ( empty( $versions ) ) {
-			throw HttpException::forUnknownPackage( $name );
-		}
+        // Versions are sorted newest first, and each one only lists what's different from the one before it.
+        return Response::forJson(
+            [
+                'packages' => [$name => MetadataMinifier::minify($versions)],
+                'minified' => self::MINIFIED_FORMAT,
+            ],
+            $headers
+        );
+    }
 
-		$headers       = [];
-		$last_modified = $this->get_last_modified( $package );
+    /**
+     * Find a package by its Composer name.
+     *
+     * A package the user can't view is treated as unknown, so the response doesn't reveal that it exists.
+     * @param string $name Composer package name.
+     * @return Package|null
+     */
+    private function findPackage(string $name): ?Package
+    {
+        // SatisPress doesn't serve dev versions.
+        if ($name === '' || str_ends_with($name, self::DEV_SUFFIX)) {
+            return null;
+        }
 
-		if ( null !== $last_modified ) {
-			$headers['Last-Modified'] = $last_modified->format( self::HTTP_DATE_FORMAT );
+        $package = array_find(
+            $this->repository->all(),
+            fn(Package $package): bool => $this->transformer->getPackageName($package) === $name
+        );
 
-			if ( $this->is_not_modified( $request, $last_modified ) ) {
-				return new Response( new NullBody(), HTTP::NOT_MODIFIED, $headers );
-			}
-		}
+        return $package !== null && current_user_can(Capabilities::VIEW_PACKAGE, $package) ? $package : null;
+    }
 
-		$headers['Content-Type'] = 'application/json; charset=' . get_option( 'blog_charset' );
+    /**
+     * Get the time a package's metadata last changed.
+     * @param Package $package Package.
+     * @return DateTimeImmutable|null
+     */
+    private function getLastModified(Package $package): ?DateTimeImmutable
+    {
+        $last_modified = $this->release_manager->lastModified($package);
 
-		// Versions are sorted newest first, so each one only lists what
-		// changed from the previous one.
-		return new Response(
-			new JsonBody(
-				[
-					'packages' => [ $name => MetadataMinifier::minify( $versions ) ],
-					'minified' => self::MINIFIED_FORMAT,
-				]
-			),
-			HTTP::OK,
-			$headers
-		);
-	}
+        return $last_modified !== null && $last_modified->getTimestamp() < $this->minimum_modified_time ?
+            new DateTimeImmutable("@{$this->minimum_modified_time}") : $last_modified;
+    }
 
-	/**
-	 * Find a package by its Composer package name.
-	 *
-	 * @since 4.0.0
-	 *
-	 * @param string $name Lowercase Composer package name.
-	 * @return Package|null
-	 */
-	protected function find_package( string $name ): ?Package {
-		foreach ( $this->repository->all() as $package ) {
-			if ( $package->has_releases() && $this->transformer->get_package_name( $package ) === $name ) {
-				// A package the user can't view is reported as unknown, so its
-				// existence isn't revealed and a cached copy isn't confirmed.
-				return current_user_can( Capabilities::VIEW_PACKAGE, $package ) ? $package : null;
-			}
-		}
+    /**
+     * Whether the client's copy is still current.
+     * @param Request $request Request.
+     * @param DateTimeImmutable $last_modified Time the metadata last changed.
+     * @return bool
+     */
+    private function isNotModified(Request $request, DateTimeImmutable $last_modified): bool
+    {
+        $since = strtotime((string)$request->get_header('if_modified_since'));
 
-		return null;
-	}
-
-	/**
-	 * Retrieve the time a package's metadata last changed.
-	 *
-	 * @since 4.0.0
-	 *
-	 * @param Package $package Package instance.
-	 * @return DateTimeImmutable|null
-	 */
-	protected function get_last_modified( Package $package ): ?DateTimeImmutable {
-		$last_modified = $this->release_manager->last_modified( $package );
-
-		if ( null === $last_modified ) {
-			return null;
-		}
-
-		if ( $last_modified->getTimestamp() < $this->minimum_modified_time ) {
-			return new DateTimeImmutable( '@' . $this->minimum_modified_time );
-		}
-
-		return $last_modified;
-	}
-
-	/**
-	 * Whether the client's cached copy is still current.
-	 *
-	 * @since 4.0.0
-	 *
-	 * @param Request           $request       HTTP request instance.
-	 * @param DateTimeImmutable $last_modified Time the metadata last changed.
-	 * @return bool
-	 */
-	protected function is_not_modified( Request $request, DateTimeImmutable $last_modified ): bool {
-		$header = $request->get_header( 'if_modified_since' );
-		if ( empty( $header ) ) {
-			return false;
-		}
-
-		$since = strtotime( (string) $header );
-
-		return false !== $since && $since >= $last_modified->getTimestamp();
-	}
+        return $since !== false && $since >= $last_modified->getTimestamp();
+    }
 }

@@ -1,92 +1,97 @@
-import { components, data, element, html, i18n } from '../utils/index.js';
+import { components, data, element, html, i18n } from '@satispress/utils'
 
-const { Button, Flex, FlexItem, SelectControl, TextControl } = components;
-const { useSelect } = data;
-const { useState } = element;
-const { __ } = i18n;
+const { Button, SelectControl, TextControl } = components
+const { useSelect } = data
+const { forwardRef, useState } = element
+const { __ } = i18n
 
-const { capabilities, editedUserId } = _satispressAccessData;
+const MAXIMUM_USERS = 100
 
-function ApiKeyForm( { onSubmit, userId: selectedUserId, onChangeUser } ) {
-	const [ name, setName ] = useState('');
-	const [ userId, setUserId ] = useState('');
+function UserSelect ({ capability, onChange, userId }) {
+  const users = useSelect((select) => select('core').getUsers({
+    _fields: 'id,name',
+    capabilities: capability,
+    context: 'view',
+    per_page: MAXIMUM_USERS
+  }), [capability])
 
-	// Only show the user selector on the plugin settings page, not the user edit page
-	const isUserEditPage = ( typeof window !== 'undefined' ) && window.location && window.location.href.includes( 'user-edit.php' );
+  const options = users
+    ? users.map(({ id, name }) => ({ value: id, label: name }))
+    : [{ value: userId, label: __('Loading…', 'satispress') }]
 
-	const effectiveUserId = userId || selectedUserId || editedUserId || '';
-	const isEmpty = '' === name || '' === effectiveUserId;
-
-	const onClick = () => {
-		onSubmit( name, effectiveUserId );
-		setName( '' );
-		setUserId( '' );
-	};
-
-	const getAdminUsers = () => {
-		let data = [{ value: '', label: 'Select a User' }];
-
-		const users = useSelect( ( select ) => {
-			const query = {
-				_fields: "id,name",
-				capabilities: capabilities,
-				context: "view",
-				per_page: 100,
-			};
-			const { getUsers } = select( 'core' );
-			return getUsers( query );
-		}, [] );
-
-		if ( !users ) {
-			return [{ value: '', label: __( 'Loading...', 'satispress' ) }];
-		}
-
-		Array.from(users).forEach( user => {
-			data.push({ value: user.id, label: user.name });
-		});
-
-		return data;
-	};
-
-	return html`
-		<${ Flex } justify="start">
-			<${ FlexItem }>
-				<${ TextControl }
-					label=${ __( 'API Key Name', 'satispress' ) }
-					hideLabelFromVision
-					placeholder=${ __( 'Name', 'satispress' ) }
-					onChange=${ setName }
-					value=${ name }
-					data-1p-ignore
-					__nextHasNoMarginBottom
-					__next40pxDefaultSize
-				/>
-			</${ FlexItem }>
-			${ ! isUserEditPage && html`
-				<${ FlexItem }>
-					<${ SelectControl }
-						label=${ __( 'User', 'satispress' ) }
-						hideLabelFromVision
-						value=${ effectiveUserId }
-						options=${ getAdminUsers() }
-						onChange=${ ( val ) => { setUserId( val ); onChangeUser && onChangeUser( val ); } }
-						__nextHasNoMarginBottom
-						__next40pxDefaultSize
-					/>
-				</${ FlexItem }>
-			` }
-			<${ FlexItem }>
-				<${ Button }
-					isPrimary=${ ! isEmpty }
-					isSecondary=${ isEmpty }
-					disabled="${ isEmpty && 'disabled' }"
-					onClick=${ onClick }
-				>
-					${ __( 'Create API Key', 'satispress' ) }
-				</${ Button }>
-			</${ FlexItem }>
-		</${ Flex }>
-	`;
+  return html`
+    <${SelectControl}
+      label=${__('User', 'satispress')}
+      options=${options}
+      value=${userId}
+      onChange=${(value) => onChange(Number(value))}
+      __nextHasNoMarginBottom
+      __next40pxDefaultSize
+    />
+  `
 }
 
-export default ApiKeyForm;
+/**
+ * Form that creates an API key. Its ref is the name field.
+ */
+const ApiKeyForm = forwardRef(({ canSelectUser, capability, onSelectUser, onSubmit, userId }, ref) => {
+  const [name, setName] = useState('')
+  const [isSaving, setIsSaving] = useState(false)
+
+  const onFormSubmit = async (event) => {
+    event.preventDefault()
+    // The form is inside the profile form on user screens.
+    event.stopPropagation()
+
+    if (!name.trim() || isSaving) {
+      return
+    }
+
+    setIsSaving(true)
+
+    if (await onSubmit(name.trim())) {
+      setName('')
+    }
+
+    setIsSaving(false)
+  }
+
+  // Forms can't be nested, so on user screens this isn't one, and the Enter key needs its own handler.
+  const onKeyDown = (event) => {
+    if (event.key === 'Enter') {
+      onFormSubmit(event)
+    }
+  }
+
+  return html`
+    <div className="satispress-api-key-form" role="group" aria-label=${__('Create an API key', 'satispress')}>
+      ${canSelectUser && html`
+        <${UserSelect} capability=${capability} userId=${userId} onChange=${onSelectUser} />
+      `}
+      <${TextControl}
+        ref=${ref}
+        label=${__('Name', 'satispress')}
+        help=${__('Describe what uses it, such as a project or a server.', 'satispress')}
+        value=${name}
+        onChange=${setName}
+        onKeyDown=${onKeyDown}
+        autoComplete="off"
+        data-1p-ignore
+        __nextHasNoMarginBottom
+        __next40pxDefaultSize
+      />
+      <${Button}
+        variant="primary"
+        accessibleWhenDisabled
+        disabled=${!name.trim() || isSaving}
+        isBusy=${isSaving}
+        onClick=${onFormSubmit}
+        __next40pxDefaultSize
+      >
+        ${__('Create API key', 'satispress')}
+      </${Button}>
+    </div>
+  `
+})
+
+export default ApiKeyForm

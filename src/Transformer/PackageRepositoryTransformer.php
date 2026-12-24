@@ -1,31 +1,21 @@
 <?php
-/**
- * Package repository transformer interface.
- *
- * @package SatisPress
- * @license GPL-2.0-or-later
- * @since 0.3.0
- */
 
-declare ( strict_types = 1 );
+declare(strict_types=1);
 
-namespace SatisPress\Transformer;
+namespace TheFrosty\SatisPress\Transformer;
 
-use SatisPress\Repository\PackageRepository;
+use TheFrosty\SatisPress\Repository\PackageRepository;
 
 /**
- * Package repository transformer interface.
- *
- * @since 0.3.0
+ * Turns a repository into another format.
+ * @package TheFrosty\SatisPress\Transformer
  */
-interface PackageRepositoryTransformer {
-	/**
-	 * Transform a package repository.
-	 *
-	 * @since 0.3.0
-	 *
-	 * @param PackageRepository $repository Package repository.
-	 * @return mixed
-	 */
-	public function transform( PackageRepository $repository );
+interface PackageRepositoryTransformer
+{
+    /**
+     * Transform a repository.
+     * @param PackageRepository $repository Repository.
+     * @return array
+     */
+    public function transform(PackageRepository $repository): array;
 }

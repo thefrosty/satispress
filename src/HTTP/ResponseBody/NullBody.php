@@ -1,28 +1,20 @@
 <?php
-/**
- * Null response body.
- *
- * @package SatisPress
- * @license GPL-2.0-or-later
- * @since 0.3.0
- */
 
-declare ( strict_types = 1 );
+declare(strict_types=1);
 
-namespace SatisPress\HTTP\ResponseBody;
+namespace TheFrosty\SatisPress\HTTP\ResponseBody;
+
+use Override;
 
 /**
- * Null response body class.
- *
- * @since 0.3.0
+ * An empty body.
+ * @package TheFrosty\SatisPress\HTTP\ResponseBody
  */
-class NullBody implements ResponseBody {
-	/**
-	 * Emit the body.
-	 *
-	 * @since 0.3.0
-	 */
-	public function emit() {
-		// Silence.
-	}
+final class NullBody implements ResponseBody
+{
+    #[Override]
+    public function emit(): void
+    {
+        // Nothing to send.
+    }
 }

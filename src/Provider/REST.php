@@ -1,65 +1,49 @@
 <?php
-/**
- * REST provider.
- *
- * @package SatisPress
- * @license GPL-2.0-or-later
- * @since 1.0.0
- */
 
-declare ( strict_types = 1 );
+declare(strict_types=1);
 
-namespace SatisPress\Provider;
+namespace TheFrosty\SatisPress\Provider;
 
-use Cedaro\WP\Plugin\AbstractHookProvider;
-use Pimple\ServiceIterator;
+use LogicException;
+use TheFrosty\SatisPress\Container\ServiceLocator;
+use TheFrosty\WpUtilities\Plugin\AbstractHookProvider;
 use WP_REST_Controller;
+use function sprintf;
 
 /**
- * REST provider class.
- *
- * @since 1.0.0
+ * Registers SatisPress' REST API routes.
+ * @package TheFrosty\SatisPress\Provider
  */
-class REST extends AbstractHookProvider {
-	/**
-	 * REST controllers.
-	 *
-	 * @var ServiceIterator
-	 */
-	protected $controllers;
+class REST extends AbstractHookProvider
+{
+    /**
+     * REST constructor.
+     * @param ServiceLocator $controllers REST API controllers.
+     */
+    public function __construct(private readonly ServiceLocator $controllers)
+    {
+    }
 
-	/**
-	 * Constructor.
-	 *
-	 * @param ServiceIterator $controllers REST controllers.
-	 */
-	public function __construct( ServiceIterator $controllers ) {
-		$this->controllers = $controllers;
-	}
+    /**
+     * Add class hooks.
+     */
+    public function addHooks(): void
+    {
+        $this->addAction('rest_api_init', [$this, 'registerRoutes']);
+    }
 
-	/**
-	 * Register hooks.
-	 *
-	 * @since 1.0.0
-	 */
-	public function register_hooks() {
-		add_action( 'rest_api_init', [ $this, 'register_rest_controllers' ] );
-	}
+    /**
+     * Register the controllers' routes.
+     * @throws LogicException If something else is registered as a controller.
+     */
+    protected function registerRoutes(): void
+    {
+        foreach ($this->controllers as $controller) {
+            if (!$controller instanceof WP_REST_Controller) {
+                throw new LogicException(sprintf('REST controllers must extend %s.', WP_REST_Controller::class));
+            }
 
-	/**
-	 * Register REST controllers.
-	 *
-	 * @since 1.0.0
-	 *
-	 * @throws \LogicException If a registered controller doesn't extend WP_REST_Controller.
-	 */
-	public function register_rest_controllers() {
-		foreach ( $this->controllers as $controller ) {
-			if ( ! $controller instanceof WP_REST_Controller ) {
-				throw new \LogicException( 'REST controllers must implement \WP_REST_Controller.' );
-			}
-
-			$controller->register_routes();
-		}
-	}
+            $controller->register_routes();
+        }
+    }
 }

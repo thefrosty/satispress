@@ -11,7 +11,7 @@ Once SatisPress is installed and configured you can include the SatisPress repos
 		}
 	},
 	"require": {
-		"composer/installers": "^1.0",
+		"composer/installers": "^2.0",
 		"satispress/atomic-blocks": "*",
 		"satispress/genesis": "*",
 		"satispress/gravityforms": "*"
@@ -41,10 +41,10 @@ Loading composer repositories with package information
     Authentication required (packages.example.com):
       Username: aUEZYqq6pXlMjdg8swe0rQgMCZAPJNaR
       Password:
-Do you want to store credentials for local.test in /Users/bradyvercher/.composer/auth.json ? [Yn] y
+Do you want to store credentials for packages.example.com in ~/.composer/auth.json ? [Yn] y
 Updating dependencies (including require-dev)
 Package operations: 4 installs, 0 updates, 0 removals
-  - Installing composer/installers (v1.5.0):
+  - Installing composer/installers (v2.3.0):
   - Installing satispress/genesis (2.6.1):
   - Installing satispress/gravityforms (2.3.2):
   - Installing satispress/atomic-blocks (1.2.1):

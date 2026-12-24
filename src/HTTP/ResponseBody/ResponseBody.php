@@ -1,24 +1,17 @@
 <?php
-/**
- * Response body interface.
- *
- * @package SatisPress
- * @license GPL-2.0-or-later
- * @since 0.3.0
- */
 
-declare ( strict_types = 1 );
+declare(strict_types=1);
 
-namespace SatisPress\HTTP\ResponseBody;
+namespace TheFrosty\SatisPress\HTTP\ResponseBody;
 
 /**
- * Response body interface.
- *
- * @since 0.3.0
+ * The body of a response.
+ * @package TheFrosty\SatisPress\HTTP\ResponseBody
  */
-interface ResponseBody {
-	/**
-	 * Emit the response body.
-	 */
-	public function emit();
+interface ResponseBody
+{
+    /**
+     * Send the body to the client.
+     */
+    public function emit(): void;
 }

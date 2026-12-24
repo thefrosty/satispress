@@ -1,45 +1,56 @@
 <?php
-/**
- * Custom vendor provider.
- *
- * @package SatisPress
- * @license GPL-2.0-or-later
- * @since 0.3.0
- */
 
-declare ( strict_types = 1 );
+declare(strict_types=1);
 
-namespace SatisPress\Provider;
+namespace TheFrosty\SatisPress\Provider;
 
-use Cedaro\WP\Plugin\AbstractHookProvider;
+use TheFrosty\SatisPress\Transformer\ComposerPackageTransformer;
+use TheFrosty\WpUtilities\Plugin\AbstractHookProvider;
+use function get_option;
+use function is_array;
 
 /**
- * Custom vendor provider class.
- *
- * @since 0.3.0
+ * Uses the vendor from the settings in Composer package names.
+ * @package TheFrosty\SatisPress\Provider
  */
-class CustomVendor extends AbstractHookProvider {
-	/**
-	 * Register hooks.
-	 */
-	public function register_hooks() {
-		add_filter( 'satispress_vendor', [ $this, 'filter_vendor' ], 5 );
-	}
+class CustomVendor extends AbstractHookProvider
+{
+    /**
+     * Option with SatisPress' settings.
+     */
+    final public const string OPTION_NAME = 'satispress';
 
-	/**
-	 * Update the vendor string based on the vendor setting value.
-	 *
-	 * @since 0.3.0
-	 *
-	 * @param string $vendor Vendor string.
-	 * @return string
-	 */
-	public function filter_vendor( string $vendor ): string {
-		$option = get_option( 'satispress' );
-		if ( ! empty( $option['vendor'] ) ) {
-			$vendor = $option['vendor'];
-		}
+    /**
+     * Setting with the vendor.
+     */
+    final public const string SETTING_VENDOR = 'vendor';
 
-		return $vendor;
-	}
+    /**
+     * Get the vendor from the settings.
+     * @return string Empty if there's none.
+     */
+    public static function getVendor(): string
+    {
+        $settings = get_option(self::OPTION_NAME);
+
+        return is_array($settings) ? (string)($settings[self::SETTING_VENDOR] ?? '') : '';
+    }
+
+    /**
+     * Add class hooks.
+     */
+    public function addHooks(): void
+    {
+        $this->addFilter(ComposerPackageTransformer::FILTER_VENDOR, [$this, 'filterVendor'], 5);
+    }
+
+    /**
+     * Use the vendor from the settings, if there's one.
+     * @param mixed $vendor Vendor.
+     * @return mixed
+     */
+    protected function filterVendor(mixed $vendor): mixed
+    {
+        return self::getVendor() ?: $vendor;
+    }
 }

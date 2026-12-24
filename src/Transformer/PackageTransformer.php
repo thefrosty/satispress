@@ -1,30 +1,21 @@
 <?php
-/**
- * Package transformer.
- *
- * @package SatisPress
- * @license GPL-2.0-or-later
- * @since 0.3.0
- */
 
-declare ( strict_types = 1 );
+declare(strict_types=1);
 
-namespace SatisPress\Transformer;
+namespace TheFrosty\SatisPress\Transformer;
 
-use SatisPress\Package;
+use TheFrosty\SatisPress\Package;
 
 /**
- * Package transformer interface.
- *
- * @since 0.3.0
+ * Turns a package into another format.
+ * @package TheFrosty\SatisPress\Transformer
  */
-interface PackageTransformer {
-	/**
-	 * Transform a package.
-	 *
-	 * @since 0.3.0
-	 *
-	 * @param Package $package Package.
-	 */
-	public function transform( Package $package );
+interface PackageTransformer
+{
+    /**
+     * Transform a package.
+     * @param Package $package Package.
+     * @return Package
+     */
+    public function transform(Package $package): Package;
 }

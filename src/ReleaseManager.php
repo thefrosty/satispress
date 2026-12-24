@@ -1,191 +1,198 @@
 <?php
-/**
- * Release manager.
- *
- * @package SatisPress
- * @license GPL-2.0-or-later
- * @since 0.3.0
- */
 
-declare ( strict_types = 1 );
+declare(strict_types=1);
 
-namespace SatisPress;
+namespace TheFrosty\SatisPress;
 
+use Closure;
 use DateTimeImmutable;
-use SatisPress\Exception\FileNotFound;
-use SatisPress\Exception\FileOperationFailed;
-use SatisPress\Exception\InvalidReleaseSource;
-use SatisPress\HTTP\Response;
-use SatisPress\Storage\Storage;
+use TheFrosty\SatisPress\Exception\FileNotFound;
+use TheFrosty\SatisPress\Exception\FileOperationFailed;
+use TheFrosty\SatisPress\Exception\InvalidReleaseSource;
+use TheFrosty\SatisPress\Exception\InvalidReleaseVersion;
+use TheFrosty\SatisPress\HTTP\Response;
+use TheFrosty\SatisPress\Storage\Storage;
+use function basename;
+use function do_action;
+use function max;
+use function str_starts_with;
+use function strlen;
+use function substr;
+use function wp_delete_file;
 
 /**
- * Release manager class.
- *
- * @since 0.3.0
+ * Archives releases and reads the archives.
+ * @package TheFrosty\SatisPress
  */
-class ReleaseManager {
-	/**
-	 * Archiver.
-	 *
-	 * @var Archiver
-	 */
-	protected $archiver;
+class ReleaseManager
+{
+    /**
+     * Action that runs before a release is downloaded. Receives the release.
+     */
+    public const string ACTION_SEND_RELEASE = 'satispress_send_release';
 
-	/**
-	 * Storage.
-	 *
-	 * @var Storage
-	 */
-	protected $storage;
+    /**
+     * ReleaseManager constructor.
+     * @param Storage $storage Where archives are stored.
+     * @param Archiver $archiver Creates archives.
+     */
+    public function __construct(
+        private readonly Storage $storage,
+        private readonly Archiver $archiver
+    ) {
+    }
 
-	/**
-	 * Constructor.
-	 *
-	 * @since 0.3.0
-	 *
-	 * @param Storage  $storage  Storage service.
-	 * @param Archiver $archiver Archiver.
-	 */
-	public function __construct( Storage $storage, Archiver $archiver ) {
-		$this->archiver = $archiver;
-		$this->storage  = $storage;
-	}
+    /**
+     * Get a package's archived releases.
+     * @param Package $package Package.
+     * @return array<int|string, Release> Releases keyed by version.
+     */
+    public function all(Package $package): array
+    {
+        $releases = [];
+        $prefix = $package->getSlug() . '-';
 
-	/**
-	 * Retrieve all releases for a package.
-	 *
-	 * @since 0.3.0
-	 *
-	 * @param Package $package Package instance.
-	 * @return Release[]
-	 */
-	public function all( Package $package ): array {
-		$releases = [];
+        foreach ($this->storage->listFiles($package->getSlug()) as $filename) {
+            if (!str_starts_with($filename, $prefix)) {
+                continue;
+            }
 
-		foreach ( $this->storage->list_files( $package->get_slug() ) as $filename ) {
-			$version              = str_replace( $package->get_slug() . '-', '', basename( (string) $filename, '.zip' ) );
-			$releases[ $version ] = new Release( $package, $version );
-		}
+            $version = substr(basename($filename, '.zip'), strlen($prefix));
+            $releases[$version] = new Release($package, $version);
+        }
 
-		return $releases;
-	}
+        return $releases;
+    }
 
-	/**
-	 * Archive a release.
-	 *
-	 * @since 0.3.0
-	 *
-	 * @param Release $release Release instance.
-	 * @throws InvalidReleaseSource If a source URL is not available or the
-	 *                              version doesn't match the currently installed version.
-	 * @throws FileOperationFailed  If the release artifact can't be moved to storage.
-	 * @return Release
-	 */
-	public function archive( Release $release ): Release {
-		if ( $this->exists( $release ) ) {
-			return $release;
-		}
+    /**
+     * Archive a release, unless it already is.
+     * @param Release $release Release.
+     * @return Release
+     * @throws InvalidReleaseSource If the release has no source URL and isn't the installed one.
+     */
+    public function archive(Release $release): Release
+    {
+        $package = $release->getPackage();
 
-		$package    = $release->get_package();
-		$source_url = $release->get_source_url();
+        return $this->store($release, fn(): string => match (true) {
+            $release->getSourceUrl() !== '' => $this->archiver->archiveFromUrl($release),
+            $package->isInstalledRelease($release) => $this->archiver->archiveFromSource(
+                $package,
+                $release->getVersion()
+            ),
+            default => throw InvalidReleaseSource::forRelease($release),
+        });
+    }
 
-		if ( ! empty( $source_url ) ) {
-			$filename = $this->archiver->archive_from_url( $release );
-		} elseif ( $package->is_installed() && $package->is_installed_release( $release ) ) {
-			$filename = $this->archiver->archive_from_source( $package, $release->get_version() );
-		} else {
-			throw InvalidReleaseSource::forRelease( $release );
-		}
+    /**
+     * Archive a release from a zip file on this server, unless it already is. The file stays where it is.
+     * @param Release $release Release.
+     * @param string $filename Absolute path of the zip file. SatisPress doesn't check whether the file may be shared.
+     * @return Release
+     */
+    public function archiveFile(Release $release, string $filename): Release
+    {
+        return $this->store($release, fn(): string => $this->archiver->archiveFromFile($release, $filename));
+    }
 
-		if ( ! $this->storage->move( $filename, $release->get_file_path() ) ) {
-			throw FileOperationFailed::unableToMoveReleaseArtifactToStorage( $filename, $release->get_file_path() );
-		}
+    /**
+     * Get the hash of a release's archive.
+     * @param string $algorithm Hash algorithm, such as `sha1`.
+     * @param Release $release Release.
+     * @return string
+     * @throws FileNotFound If the release isn't archived.
+     */
+    public function checksum(string $algorithm, Release $release): string
+    {
+        return $this->storage->checksum($algorithm, $release->getFilePath());
+    }
 
-		return $release;
-	}
+    /**
+     * Get the time a release was archived.
+     * @param Release $release Release.
+     * @return DateTimeImmutable
+     * @throws FileNotFound If the release isn't archived.
+     */
+    public function publishedTime(Release $release): DateTimeImmutable
+    {
+        return new DateTimeImmutable('@' . $this->storage->modifiedTime($release->getFilePath()));
+    }
 
-	/**
-	 * Retrieve a checksum for a release.
-	 *
-	 * @since 0.3.0
-	 *
-	 * @param string  $algorithm Algorithm.
-	 * @param Release $release   Release instance.
-	 * @return string
-	 */
-	public function checksum( string $algorithm, Release $release ): string {
-		return $this->storage->checksum( $algorithm, $release->get_file_path() );
-	}
+    /**
+     * Get the time a package's archives last changed, including when one was deleted.
+     * @param Package $package Package.
+     * @return DateTimeImmutable|null Null if nothing is archived.
+     */
+    public function lastModified(Package $package): ?DateTimeImmutable
+    {
+        // The directory's time changes when an archive is added or deleted.
+        $paths = [$package->getSlug()];
 
-	/**
-	 * Retrieve the time a release was published to the repository.
-	 *
-	 * This is the time the release artifact was stored, which can't be
-	 * influenced by package authors. Composer uses it for the "published-time"
-	 * field that its cooldown policy relies on.
-	 *
-	 * @since 4.0.0
-	 *
-	 * @param Release $release Release instance.
-	 * @throws \SatisPress\Exception\FileNotFound If the release artifact doesn't exist.
-	 * @return DateTimeImmutable Publication time in UTC.
-	 */
-	public function published_time( Release $release ): DateTimeImmutable {
-		return new DateTimeImmutable( '@' . $this->storage->modified_time( $release->get_file_path() ) );
-	}
+        foreach ($package->getReleases() as $release) {
+            $paths[] = $release->getFilePath();
+        }
 
-	/**
-	 * Retrieve the time a package's release artifacts last changed.
-	 *
-	 * Includes the package's storage directory, whose modified time changes
-	 * when an artifact is added or removed, so deleting a release is detected
-	 * even when the newest remaining artifact is unchanged.
-	 *
-	 * @since 4.0.0
-	 *
-	 * @param Package $package Package instance.
-	 * @return DateTimeImmutable|null Time in UTC, or null if nothing is stored.
-	 */
-	public function last_modified( Package $package ): ?DateTimeImmutable {
-		$paths = [ $package->get_slug() ];
+        $timestamp = null;
 
-		foreach ( $package->get_releases() as $release ) {
-			$paths[] = $release->get_file_path();
-		}
+        foreach ($paths as $path) {
+            try {
+                $timestamp = max($timestamp ?? 0, $this->storage->modifiedTime($path));
+            } catch (FileNotFound) {
+                continue;
+            }
+        }
 
-		$timestamp = null;
+        return $timestamp === null ? null : new DateTimeImmutable("@{$timestamp}");
+    }
 
-		foreach ( $paths as $path ) {
-			try {
-				$timestamp = max( $timestamp ?? 0, $this->storage->modified_time( $path ) );
-			} catch ( FileNotFound ) {
-				continue;
-			}
-		}
+    /**
+     * Whether a release is archived.
+     * @param Release $release Release.
+     * @return bool
+     */
+    public function exists(Release $release): bool
+    {
+        return $this->storage->exists($release->getFilePath());
+    }
 
-		return null === $timestamp ? null : new DateTimeImmutable( '@' . $timestamp );
-	}
+    /**
+     * Create a response that downloads a release.
+     * @param Release $release Release.
+     * @return Response
+     */
+    public function send(Release $release): Response
+    {
+        do_action(self::ACTION_SEND_RELEASE, $release);
 
-	/**
-	 * Whether an artifact exists for a given release.
-	 *
-	 * @param Release $release Release instance.
-	 * @return bool
-	 */
-	public function exists( Release $release ): bool {
-		return $this->storage->exists( $release->get_file_path() );
-	}
+        return $this->storage->send($release->getFilePath());
+    }
 
-	/**
-	 * Send a download.
-	 *
-	 * @since 0.3.0
-	 *
-	 * @param Release $release Release instance.
-	 * @return Response
-	 */
-	public function send( Release $release ): Response {
-		do_action( 'satispress_send_release', $release );
-		return $this->storage->send( $release->get_file_path() );
-	}
+    /**
+     * Move a new archive into storage, unless the release is already archived.
+     * @param Release $release Release.
+     * @param Closure $create_archive Creates the archive, and returns its absolute path.
+     * @return Release
+     * @throws InvalidReleaseVersion If the release has no version.
+     * @throws FileOperationFailed If the archive can't be stored.
+     */
+    private function store(Release $release, Closure $create_archive): Release
+    {
+        if ($release->getVersion() === '') {
+            throw InvalidReleaseVersion::fromVersion($release->getVersion(), $release->getPackage()->getName());
+        }
+
+        if ($this->exists($release)) {
+            return $release;
+        }
+
+        $filename = $create_archive();
+
+        if (!$this->storage->move($filename, $release->getFilePath())) {
+            wp_delete_file($filename);
+
+            throw FileOperationFailed::unableToMoveReleaseArtifactToStorage($filename, $release->getFilePath());
+        }
+
+        return $release;
+    }
 }

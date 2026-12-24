@@ -1,133 +1,73 @@
 <?php
+
+declare(strict_types=1);
+
+namespace TheFrosty\SatisPress\HTTP\ResponseBody;
+
+use Override;
+use TheFrosty\SatisPress\Exception\InvalidFileName;
+use function apache_setenv;
+use function function_exists;
+use function ini_set;
+use function ob_end_clean;
+use function ob_get_level;
+use function readfile;
+use function session_write_close;
+use function set_time_limit;
+use function validate_file;
+
 /**
- * File body handler.
- *
- * @package SatisPress
- * @license GPL-2.0-or-later
- * @since 0.3.0
+ * The contents of a file.
+ * @package TheFrosty\SatisPress\HTTP\ResponseBody
  */
+final readonly class FileBody implements ResponseBody
+{
+    /**
+     * FileBody constructor.
+     * @param string $filename Absolute path.
+     * @throws InvalidFileName If the path isn't safe.
+     */
+    public function __construct(private string $filename)
+    {
+        $result = validate_file($filename);
 
-declare ( strict_types = 1 );
+        if ($result !== 0) {
+            throw InvalidFileName::withValidationCode($filename, $result);
+        }
+    }
 
-namespace SatisPress\HTTP\ResponseBody;
+    #[Override]
+    public function emit(): void
+    {
+        $this->prepareDownload();
 
-use SatisPress\Exception\InvalidFileName;
+        // Without output buffers, PHP reads and sends the file in small parts.
+        readfile($this->filename);
+    }
 
-/**
- * File body handler class.
- *
- * @since 0.3.0
- */
-class FileBody implements ResponseBody {
-	/**
-	 * Absolute path to the file to stream.
-	 *
-	 * @var string
-	 */
-	protected $filename;
+    /**
+     * Turn off what would change, buffer or stop a large download.
+     *
+     * Hosts can disable any of these functions, and PHP reports those as not existing.
+     */
+    private function prepareDownload(): void
+    {
+        session_write_close();
 
-	/**
-	 * Create a file response body.
-	 *
-	 * @since 0.3.0
-	 *
-	 * @param string $filename Absolute path to the file to stream.
-	 * @throws InvalidFileName If the file name fails validation.
-	 */
-	public function __construct( string $filename ) {
-		$result = validate_file( $filename );
-		if ( 0 !== $result ) {
-			throw InvalidFileName::withValidationCode( $filename, $result );
-		}
+        if (function_exists('apache_setenv')) {
+            apache_setenv('no-gzip', '1');
+        }
 
-		$this->filename = $filename;
-	}
+        if (function_exists('ini_set')) {
+            ini_set('zlib.output_compression', 'Off');
+        }
 
-	/**
-	 * Stream the file.
-	 *
-	 * @since 0.3.0
-	 */
-	public function emit() {
-		$this->configure_environment();
-		$this->clean_buffers();
-		$this->readfile_chunked( $this->filename );
-	}
+        if (function_exists('set_time_limit')) {
+            set_time_limit(0);
+        }
 
-	/**
-	 * Configure the environment before sending a file.
-	 *
-	 * @since 0.3.0
-	 */
-	protected function configure_environment() {
-		session_write_close();
-
-		if ( $this->function_exists( 'apache_setenv' ) ) {
-			// phpcs:ignore WordPress.PHP.DiscouragedPHPFunctions.runtime_configuration_apache_setenv
-			apache_setenv( 'no-gzip', '1' );
-		}
-
-		if ( $this->function_exists( 'ini_set' ) ) {
-			// phpcs:ignore WordPress.PHP.IniSet.Risky
-			ini_set( 'zlib.output_compression', 'Off' );
-		}
-
-		if ( $this->function_exists( 'set_time_limit' ) ) {
-			set_time_limit( 0 );
-		}
-	}
-
-	/**
-	 * Clean output buffers.
-	 *
-	 * @since 0.3.0
-	 */
-	protected function clean_buffers() {
-		$levels = ob_get_level();
-		for ( $i = 0; $i < $levels; $i++ ) {
-			ob_end_clean();
-		}
-	}
-
-	/**
-	 * Output a file.
-	 *
-	 * Reads file in chunks so big downloads are possible without changing `php.ini`.
-	 *
-	 * @link https://github.com/bcit-ci/CodeIgniter/wiki/Download-helper-for-large-files
-	 *
-	 * @since 0.3.0
-	 *
-	 * @param string $filename Absolute path to a file.
-	 */
-	protected function readfile_chunked( string $filename ) {
-		// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fopen
-		$handle = fopen( $filename, 'rb' );
-		if ( false === $handle ) {
-			return;
-		}
-
-		while ( ! feof( $handle ) ) {
-			// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fread
-			$buffer = fread( $handle, MB_IN_BYTES );
-			// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
-			echo $buffer;
-			flush();
-		}
-
-		// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fclose
-		fclose( $handle );
-	}
-
-	/**
-	 * Whether a function exists and is enabled.
-	 *
-	 * @since 0.3.0
-	 *
-	 * @param string $name Function name.
-	 * @return bool
-	 */
-	protected function function_exists( string $name ): bool {
-		return \function_exists( $name ) && ! str_contains( ini_get( 'disable_functions' ), $name );
-	}
+        for ($level = ob_get_level(); $level > 0; $level--) {
+            ob_end_clean();
+        }
+    }
 }

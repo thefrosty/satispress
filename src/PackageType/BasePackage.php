@@ -1,443 +1,237 @@
 <?php
+
+declare(strict_types=1);
+
+namespace TheFrosty\SatisPress\PackageType;
+
+use Closure;
+use Override;
+use TheFrosty\SatisPress\Exception\InvalidReleaseVersion;
+use TheFrosty\SatisPress\Exception\PackageNotInstalled;
+use TheFrosty\SatisPress\Package;
+use TheFrosty\SatisPress\Release;
+use function array_diff;
+use function array_map;
+use function array_values;
+use function ltrim;
+use function scandir;
+use function uksort;
+use function version_compare;
+use const SCANDIR_SORT_NONE;
+
 /**
- * Base package.
- *
- * @package SatisPress
- * @license GPL-2.0-or-later
- * @since 0.3.0
+ * An immutable package. Create one with a builder from the package factory.
+ * @package TheFrosty\SatisPress\PackageType
  */
+class BasePackage implements Package
+{
+    /**
+     * Releases, newest first, once they've been loaded.
+     * @var array<int|string, Release>|null
+     */
+    private ?array $releases = null;
 
-declare ( strict_types = 1 );
+    /**
+     * BasePackage constructor.
+     * @param string $name Name.
+     * @param string $slug Slug.
+     * @param string $type Type.
+     * @param string $author Author's name.
+     * @param string $author_url Author's URL.
+     * @param string $description Description.
+     * @param string $homepage Package URL.
+     * @param string $directory Absolute path of the installed package, with a trailing slash.
+     * @param bool $is_installed Whether the package is installed.
+     * @param string $installed_version Installed version.
+     * @param Closure|null $load_releases Returns the releases' source URLs keyed by version. It's called when the
+     *                                    releases are first needed, because finding them can mean reading storage.
+     */
+    public function __construct(
+        private readonly string $name = '',
+        private readonly string $slug = '',
+        private readonly string $type = '',
+        private readonly string $author = '',
+        private readonly string $author_url = '',
+        private readonly string $description = '',
+        private readonly string $homepage = '',
+        private readonly string $directory = '',
+        private readonly bool $is_installed = false,
+        private readonly string $installed_version = '',
+        private readonly ?Closure $load_releases = null
+    ) {
+    }
 
-namespace SatisPress\PackageType;
+    #[Override]
+    public function getAuthor(): string
+    {
+        return $this->author;
+    }
 
-use SatisPress\Exception\InvalidReleaseVersion;
-use SatisPress\Exception\PackageNotInstalled;
-use SatisPress\Package;
-use SatisPress\Release;
+    #[Override]
+    public function getAuthorUrl(): string
+    {
+        return $this->author_url;
+    }
 
-/**
- * Base package class.
- *
- * @since 0.3.0
- */
-class BasePackage implements \ArrayAccess, Package {
-	/**
-	 * Package name.
-	 *
-	 * @var string
-	 */
-	protected $name = '';
+    #[Override]
+    public function getDescription(): string
+    {
+        return $this->description;
+    }
 
-	/**
-	 * Author.
-	 *
-	 * @var string
-	 */
-	protected $author = '';
+    #[Override]
+    public function getDirectory(): string
+    {
+        return $this->directory;
+    }
 
-	/**
-	 * Author URL.
-	 *
-	 * @var string
-	 */
-	protected $author_url = '';
+    #[Override]
+    public function getFiles(array $excludes = []): array
+    {
+        $this->assertInstalled(__FUNCTION__);
 
-	/**
-	 * Description.
-	 *
-	 * @var string
-	 */
-	protected $description = '';
+        $files = (array)scandir($this->getDirectory(), SCANDIR_SORT_NONE);
 
-	/**
-	 * Absolute path to the package directory.
-	 *
-	 * @var string
-	 */
-	protected $directory;
+        return array_map($this->getPath(...), array_values(array_diff($files, $excludes, ['.', '..'])));
+    }
 
-	/**
-	 * Homepage URL.
-	 *
-	 * @var string
-	 */
-	protected $homepage = '';
+    #[Override]
+    public function getHomepage(): string
+    {
+        return $this->homepage;
+    }
 
-	/**
-	 * Whether the package is installed.
-	 *
-	 * @var bool
-	 */
-	protected $is_installed = false;
+    #[Override]
+    public function getName(): string
+    {
+        return $this->name;
+    }
 
-	/**
-	 * Installed version.
-	 *
-	 * @var string
-	 */
-	protected $installed_version = '';
+    #[Override]
+    public function getPath(string $path = ''): string
+    {
+        return $this->directory . ltrim($path, '/');
+    }
 
-	/**
-	 * Releases.
-	 *
-	 * @var Release[]
-	 */
-	protected $releases = [];
+    #[Override]
+    public function getSlug(): string
+    {
+        return $this->slug;
+    }
 
-	/**
-	 * Package slug.
-	 *
-	 * @var string
-	 */
-	protected $slug = '';
+    #[Override]
+    public function getType(): string
+    {
+        return $this->type;
+    }
 
-	/**
-	 * Package type.
-	 *
-	 * @var string
-	 */
-	protected $type = '';
+    #[Override]
+    public function isInstalled(): bool
+    {
+        return $this->is_installed;
+    }
 
-	/**
-	 * Magic setter.
-	 *
-	 * @since 0.3.0
-	 *
-	 * @param string $name  Property name.
-	 * @param mixed  $value Property value.
-	 */
-	public function __set( string $name, mixed $value ) {
-		// Don't allow undefined properties to be set.
-	}
+    #[Override]
+    public function hasReleases(): bool
+    {
+        return $this->getReleases() !== [];
+    }
 
-	/**
-	 * Retrieve the author.
-	 *
-	 * @since 0.3.0
-	 *
-	 * @return string
-	 */
-	public function get_author(): string {
-		return $this->author;
-	}
+    #[Override]
+    public function getRelease(string $version): Release
+    {
+        return $this->getReleases()[$version] ??
+            throw InvalidReleaseVersion::fromVersion($version, $this->getName());
+    }
 
-	/**
-	 * Retrieve the author URL.
-	 *
-	 * @since 0.3.0
-	 *
-	 * @return string
-	 */
-	public function get_author_url(): string {
-		return $this->author_url;
-	}
+    #[Override]
+    public function getReleases(): array
+    {
+        return $this->releases ??= $this->createReleases();
+    }
 
-	/**
-	 * Retrieve the description.
-	 *
-	 * @since 0.3.0
-	 *
-	 * @return string
-	 */
-	public function get_description(): string {
-		return $this->description;
-	}
+    #[Override]
+    public function getInstalledVersion(): string
+    {
+        $this->assertInstalled(__FUNCTION__);
 
-	/**
-	 * Retrieve the package directory.
-	 *
-	 * @since 0.3.0
-	 *
-	 * @return string
-	 */
-	public function get_directory(): string {
-		return $this->directory;
-	}
+        return $this->installed_version;
+    }
 
-	/**
-	 * Retrieve the list of files in the package.
-	 *
-	 * @since 0.3.0
-	 *
-	 * @param array $excludes Optional. Array of file names to exclude.
-	 * @throws PackageNotInstalled If the package is not installed.
-	 * @return array
-	 */
-	public function get_files( array $excludes = [] ): array {
-		if ( ! $this->is_installed() ) {
-			throw PackageNotInstalled::forInvalidMethodCall( __FUNCTION__, $this );
-		}
+    #[Override]
+    public function getInstalledRelease(): Release
+    {
+        $this->assertInstalled(__FUNCTION__);
 
-		$directory = $this->get_directory();
-		$files     = scandir( $directory, SCANDIR_SORT_NONE );
-		$files     = array_values( array_diff( $files, $excludes, [ '.', '..' ] ) );
+        return $this->getRelease($this->installed_version);
+    }
 
-		return array_map(
-			fn( $file ) => $this->get_path( $file ),
-			$files
-		);
-	}
+    #[Override]
+    public function isInstalledRelease(Release $release): bool
+    {
+        return $this->is_installed && version_compare($release->getVersion(), $this->installed_version, '=');
+    }
 
-	/**
-	 * Retrieve the homepage URL.
-	 *
-	 * @since 0.3.0
-	 *
-	 * @return string
-	 */
-	public function get_homepage(): string {
-		return $this->homepage;
-	}
+    #[Override]
+    public function getLatestVersion(): string
+    {
+        return $this->getLatestRelease()->getVersion();
+    }
 
-	/**
-	 * Retrieve the name.
-	 *
-	 * @since 0.3.0
-	 *
-	 * @return string
-	 */
-	public function get_name(): string {
-		return $this->name;
-	}
+    #[Override]
+    public function getLatestRelease(): Release
+    {
+        foreach ($this->getReleases() as $release) {
+            return $release;
+        }
 
-	/**
-	 * Retrieve the path to a file in the package.
-	 *
-	 * @since 0.3.0
-	 *
-	 * @param string $path Optional. Path relative to the package root.
-	 * @return string
-	 */
-	public function get_path( string $path = '' ): string {
-		return $this->directory . ltrim( $path, '/' );
-	}
+        throw InvalidReleaseVersion::hasNoReleases($this->getName());
+    }
 
-	/**
-	 * Retrieve the slug.
-	 *
-	 * @since 0.3.0
-	 *
-	 * @return string
-	 */
-	public function get_slug(): string {
-		return $this->slug;
-	}
+    #[Override]
+    public function getLatestDownloadUrl(): string
+    {
+        return Release::createDownloadUrl($this->getSlug(), Release::VERSION_LATEST);
+    }
 
-	/**
-	 * Retrieve the package type.
-	 *
-	 * @since 0.3.0
-	 *
-	 * @return string
-	 */
-	public function get_type(): string {
-		return $this->type;
-	}
+    #[Override]
+    public function isUpdateAvailable(): bool
+    {
+        return $this->is_installed && version_compare($this->installed_version, $this->getLatestVersion(), '<');
+    }
 
-	/**
-	 * Whether the package is installed.
-	 *
-	 * @since 0.3.0
-	 *
-	 * @return bool
-	 */
-	public function is_installed(): bool {
-		return $this->is_installed;
-	}
+    /**
+     * Load the releases and sort them from newest to oldest.
+     * @return array<int|string, Release>
+     */
+    private function createReleases(): array
+    {
+        $source_urls = $this->load_releases === null ? [] : ($this->load_releases)($this);
 
-	/**
-	 * Whether the package has any releases.
-	 *
-	 * @since 0.3.0
-	 *
-	 * @return bool
-	 */
-	public function has_releases(): bool {
-		return ! empty( $this->releases );
-	}
+        // PHP turns keys such as "2" into integers.
+        uksort(
+            $source_urls,
+            static fn(int|string $a, int|string $b): int => version_compare((string)$b, (string)$a)
+        );
 
-	/**
-	 * Retrieve a release by version.
-	 *
-	 * @since 0.3.0
-	 *
-	 * @param string $version Version string.
-	 * @throws InvalidReleaseVersion If the version is invalid.
-	 * @return Release
-	 */
-	public function get_release( string $version ): Release {
-		if ( ! isset( $this->releases[ $version ] ) ) {
-			throw InvalidReleaseVersion::fromVersion( $version, $this->get_name() );
-		}
+        $releases = [];
 
-		return $this->releases[ $version ];
-	}
+        foreach ($source_urls as $version => $source_url) {
+            $releases[$version] = new Release($this, (string)$version, $source_url);
+        }
 
-	/**
-	 * Retrieve releases.
-	 *
-	 * @since 0.3.0
-	 *
-	 * @return Release[]
-	 */
-	public function get_releases(): array {
-		return $this->releases;
-	}
+        return $releases;
+    }
 
-	/**
-	 * Retrieve the installed version.
-	 *
-	 * @since 0.3.0
-	 *
-	 * @throws PackageNotInstalled If the package is not installed.
-	 * @return string
-	 */
-	public function get_installed_version(): string {
-		if ( ! $this->is_installed() ) {
-			throw PackageNotInstalled::forInvalidMethodCall( __FUNCTION__, $this );
-		}
-
-		return $this->installed_version;
-	}
-
-	/**
-	 * Retrieve the installed release.
-	 *
-	 * @since 0.3.0
-	 *
-	 * @throws PackageNotInstalled If the package is not installed.
-	 * @return Release
-	 */
-	public function get_installed_release(): Release {
-		if ( ! $this->is_installed() ) {
-			throw PackageNotInstalled::forInvalidMethodCall( __FUNCTION__, $this );
-		}
-
-		return $this->get_release( $this->get_installed_version() );
-	}
-
-	/**
-	 * Whether a given release is the currently installed version.
-	 *
-	 * @since 0.3.0
-	 *
-	 * @param Release $release Release.
-	 * @return bool
-	 */
-	public function is_installed_release( Release $release ): bool {
-		if ( ! $this->is_installed() ) {
-			return false;
-		}
-
-		return version_compare( $release->get_version(), $this->get_installed_version(), '=' );
-	}
-
-	/**
-	 * Retrieve the version for the latest release.
-	 *
-	 * @since 0.3.0
-	 *
-	 * @throws InvalidReleaseVersion If the package doesn't have any releases.
-	 * @return string
-	 */
-	public function get_latest_version(): string {
-		return $this->get_latest_release()->get_version();
-	}
-
-	/**
-	 * Retrieve the latest release.
-	 *
-	 * @since 0.3.0
-	 *
-	 * @throws InvalidReleaseVersion If the package doesn't have any releases.
-	 * @return Release
-	 */
-	public function get_latest_release(): Release {
-		if ( $this->has_releases() ) {
-			return reset( $this->releases );
-		}
-
-		throw InvalidReleaseVersion::hasNoReleases( $this->get_name() );
-	}
-
-	/**
-	 * Retrieve a link to download the latest release.
-	 *
-	 * @since 0.3.0
-	 *
-	 * @throws InvalidReleaseVersion If the package doesn't have any releases.
-	 * @return string
-	 */
-	public function get_latest_download_url(): string {
-		$url = $this->get_latest_release()->get_download_url();
-		$url = substr( $url, 0, strrpos( $url, '/' ) );
-		return $url . '/latest';
-	}
-
-	/**
-	 * Whether an update is available.
-	 *
-	 * @since 0.3.0
-	 *
-	 * @return bool
-	 */
-	public function is_update_available(): bool {
-		return $this->is_installed() && version_compare( $this->get_installed_version(), $this->get_latest_version(), '<' );
-	}
-
-	/**
-	 * Whether a property exists.
-	 *
-	 * Checks for an accessor method rather than the actual property.
-	 *
-	 * @since 0.3.0
-	 *
-	 * @param string $name Property name.
-	 * @return bool
-	 */
-	public function offsetExists( $name ): bool {
-		return method_exists( $this, "get_{$name}" );
-	}
-
-	/**
-	 * Retrieve a property value.
-	 *
-	 * @since 0.3.0
-	 *
-	 * @param string $name Property name.
-	 * @return mixed
-	 */
-	public function offsetGet( $name ): mixed {
-		$method = "get_{$name}";
-
-		if ( ! method_exists( $this, $method ) ) {
-			return null;
-		}
-
-		return $this->$method();
-	}
-
-	/**
-	 * Set a property value.
-	 *
-	 * @since 0.3.0
-	 *
-	 * @param string $name  Property name.
-	 * @param array  $value Property value.
-	 */
-	public function offsetSet( $name, $value ): void {
-		// Prevent properties from being modified.
-	}
-
-	/**
-	 * Unset a property.
-	 *
-	 * @since 0.3.0
-	 *
-	 * @param string $name Property name.
-	 */
-	public function offsetUnset( $name ): void {
-		// Prevent properties from being modified.
-	}
+    /**
+     * Make sure the package is installed.
+     * @param string $method Method that needs an installed package.
+     * @throws PackageNotInstalled If it isn't.
+     */
+    private function assertInstalled(string $method): void
+    {
+        if (!$this->is_installed) {
+            throw PackageNotInstalled::forInvalidMethodCall($method, $this);
+        }
+    }
 }

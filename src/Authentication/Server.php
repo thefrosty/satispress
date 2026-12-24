@@ -1,44 +1,32 @@
 <?php
-/**
- * Authentication server interface.
- *
- * @package SatisPress
- * @license GPL-2.0-or-later
- * @since 0.3.0
- */
 
-declare ( strict_types = 1 );
+declare(strict_types=1);
 
-namespace SatisPress\Authentication;
+namespace TheFrosty\SatisPress\Authentication;
 
-use SatisPress\Exception\AuthenticationException;
-use Satispress\HTTP\Request;
-use WP_Error;
+use TheFrosty\SatisPress\HTTP\Request;
 
 /**
- * Authentication server interface.
+ * Authenticates requests to SatisPress' routes.
  *
- * @since 0.3.0
+ * Add one with the `satispress_authentication_servers` filter. SatisPress uses the first server that supports a
+ * request's credentials.
+ * @package TheFrosty\SatisPress\Authentication
  */
-interface Server {
-	/**
-	 * Check if the server should handle the current request.
-	 *
-	 * @since 0.4.0
-	 *
-	 * @param Request $request Request instance.
-	 * @return bool
-	 */
-	public function check_scheme( Request $request ): bool;
+interface Server
+{
+    /**
+     * Whether this server supports the request's credentials. It doesn't check whether they're valid.
+     * @param Request $request Request.
+     * @return bool
+     */
+    public function checkScheme(Request $request): bool;
 
-	/**
-	 * Handle authentication.
-	 *
-	 * @since 0.3.0
-	 *
-	 * @param Request $request Request instance.
-	 * @throws AuthenticationException If authentications fails.
-	 * @return int A user ID.
-	 */
-	public function authenticate( Request $request ): int;
+    /**
+     * Get the ID of the user the credentials belong to.
+     * @param Request $request Request.
+     * @return int
+     * @throws \TheFrosty\SatisPress\Exception\AuthenticationException If the credentials aren't valid.
+     */
+    public function authenticate(Request $request): int;
 }

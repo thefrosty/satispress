@@ -1,101 +1,88 @@
 {
-	"name": "thefrosty/satispress",
-	"description": "Generate a Composer repository from installed WordPress plugins and themes.",
-	"keywords": [
-		"wordpress",
-		"composer",
-		"satis"
-	],
-	"type": "wordpress-plugin",
-	"homepage": "https://github.com/thefrosty/satispress",
-	"license": "GPL-2.0-or-later",
-	"authors": [
-        {
-            "name": "Austin Passy",
-            "email": "thefrosty@users.noreply.github.com",
-            "homepage": "https://austin.passy.co/"
-        },
-		{
-			"name": "Brady Vercher",
-			"email": "brady@blazersix.com",
-			"homepage": "https://www.cedaro.com/"
-		},
-		{
-			"name": "Gary Jones",
-			"homepage": "https://gamajo.com",
-			"role": "Developer"
-		}
-	],
-	"support": {
-		"issues": "https://github.com/thefrosty/satispress/issues",
-		"source": "https://github.com/thefrosty/satispress"
-	},
-	"config": {
-		"allow-plugins": {
-			"dealerdirect/phpcodesniffer-composer-installer": true,
-			"composer/installers": true,
-			"roots/wordpress-core-installer": true
-		},
-		"optimize-autoloader": true,
-		"platform": {
-			"php": "8.4"
-		},
-		"preferred-install": "dist",
-		"sort-packages": true
-	},
-	"prefer-stable": true,
-	"require": {
-		"php": ">=8.4",
-		"cedaro/wp-plugin": "^1.0",
-		"composer/installers": "^2.0",
-		"composer/metadata-minifier": "^1.0",
-		"composer/semver": "^3.2",
-		"pimple/pimple": "^3.5",
-		"psr/container": "^2.0",
-		"psr/log": "^3.0",
-		"yahnis-elsts/plugin-update-checker": "^6.0"
-	},
-	"require-dev": {
-		"brain/monkey": "^2.2",
-		"dealerdirect/phpcodesniffer-composer-installer": "^1.0",
-		"php-stubs/wordpress-stubs": "^7.2",
-		"phpcompatibility/phpcompatibility-wp": "^2",
-		"phpunit/phpunit": "^11.1",
-		"rector/rector": "^2.5",
-		"roots/wordpress": "^7.0",
-		"slevomat/coding-standard": "^8.22",
-		"squizlabs/php_codesniffer": "^3.3",
-		"wp-cli/i18n-command": "^3.0",
-		"wp-coding-standards/wpcs": "^3",
-		"wp-phpunit/wp-phpunit": "^7.0",
-		"yoast/phpunit-polyfills": "^4.0"
-	},
-	"autoload": {
-		"psr-4": {
-			"SatisPress\\": "src/"
-		},
-		"files": [
-			"src/functions.php"
-		]
-	},
-	"autoload-dev": {
-		"psr-4": {
-			"SatisPress\\Test\\": "tests/phpunit/"
-		}
-	},
-	"scripts": {
-		"install-codestandards": [
-			"Dealerdirect\\Composer\\Plugin\\Installers\\PHPCodeSniffer\\Plugin::run"
-		],
-		"makepot": "./vendor/bin/wp i18n make-pot . languages/satispress.pot",
-		"phpcs": "./vendor/bin/phpcs --standard=.phpcs.xml.dist",
-		"phpcs:fix": "./vendor/bin/phpcbf --standard=.phpcs.xml.dist",
-		"prepare-for-release": [
-			"composer update --no-dev"
-		],
-		"rector:dry": "vendor/bin/rector process --dry-run",
-		"rector": "vendor/bin/rector process",
-		"test": "./vendor/bin/phpunit --testsuite=Unit --colors=always",
-		"test:integration": "./vendor/bin/phpunit --testsuite=Integration --colors=always"
-	}
+  "name": "thefrosty/satispress",
+  "description": "Generate a Composer repository from installed WordPress plugins and themes.",
+  "type": "wordpress-plugin",
+  "license": "GPL-2.0-or-later",
+  "keywords": [
+    "wordpress",
+    "composer",
+    "satis"
+  ],
+  "homepage": "https://github.com/thefrosty/satispress",
+  "authors": [
+    {
+      "name": "Austin Passy",
+      "email": "thefrosty@users.noreply.github.com",
+      "homepage": "https://austin.passy.co/"
+    },
+    {
+      "name": "Brady Vercher",
+      "email": "brady@blazersix.com",
+      "homepage": "https://www.cedaro.com/"
+    },
+    {
+      "name": "Gary Jones",
+      "homepage": "https://gamajo.com",
+      "role": "Developer"
+    }
+  ],
+  "support": {
+    "issues": "https://github.com/thefrosty/satispress/issues",
+    "source": "https://github.com/thefrosty/satispress"
+  },
+  "config": {
+    "allow-plugins": {
+      "composer/installers": true,
+      "dealerdirect/phpcodesniffer-composer-installer": true,
+      "roots/wordpress-core-installer": true
+    },
+    "optimize-autoloader": true,
+    "platform": {
+      "php": "8.4.1"
+    },
+    "preferred-install": "dist",
+    "sort-packages": true
+  },
+  "prefer-stable": true,
+  "require": {
+    "php": "^8.4",
+    "composer/installers": "^2.0",
+    "composer/metadata-minifier": "^1.0",
+    "composer/semver": "^3.2",
+    "php-di/php-di": "^7.1",
+    "psr/log": "^3.0",
+    "thefrosty/wp-utilities": "^4.8"
+  },
+  "require-dev": {
+    "phpunit/phpunit": "^11.1",
+    "rector/rector": "^2.0",
+    "roots/wordpress": "^7.0",
+    "thefrosty/coding-standard": "dev-main",
+    "thefrosty/wp-utilities-dev": "dev-main",
+    "wp-phpunit/wp-phpunit": "^7.0",
+    "yoast/phpunit-polyfills": "^4.0"
+  },
+  "autoload": {
+    "psr-4": {
+      "TheFrosty\\SatisPress\\": "src"
+    }
+  },
+  "autoload-dev": {
+    "psr-4": {
+      "TheFrosty\\Tests\\SatisPress\\": "tests/unit"
+    }
+  },
+  "scripts": {
+    "eslint": "bash ./vendor/bin/eslint.sh",
+    "install-codestandards": "Dealerdirect\\Composer\\Plugin\\Installers\\PHPCodeSniffer\\Plugin::run",
+    "phpcs": "bash ./vendor/bin/phpcs.sh --standard=phpcs-ruleset.xml",
+    "phpcs:fix": "bash ./vendor/bin/phpcbf.sh --standard=phpcs-ruleset.xml",
+    "phpunit": "./vendor/bin/phpunit --colors",
+    "refactor": "rector --ansi",
+    "test:refactor": "rector --dry-run --debug --ansi",
+    "tests": [
+      "@phpcs",
+      "@phpunit"
+    ]
+  }
 }

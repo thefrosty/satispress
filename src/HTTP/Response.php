@@ -1,256 +1,150 @@
 <?php
-/**
- * HTTP response.
- *
- * @package SatisPress
- * @license GPL-2.0-or-later
- * @since 0.3.0
- */
 
-declare ( strict_types = 1 );
+declare(strict_types=1);
 
-namespace SatisPress\HTTP;
+namespace TheFrosty\SatisPress\HTTP;
 
-use SatisPress\Exception\AuthenticationException;
-use SatisPress\Exception\HttpException;
-use SatisPress\HTTP\ResponseBody\ErrorBody;
-use SatisPress\HTTP\ResponseBody\FileBody;
-use SatisPress\HTTP\ResponseBody\JsonBody;
-use SatisPress\HTTP\ResponseBody\ResponseBody;
+use InvalidArgumentException;
+use TheFrosty\SatisPress\Exception\AuthenticationException;
+use TheFrosty\SatisPress\Exception\HttpException;
+use TheFrosty\SatisPress\HTTP\ResponseBody\ErrorBody;
+use TheFrosty\SatisPress\HTTP\ResponseBody\FileBody;
+use TheFrosty\SatisPress\HTTP\ResponseBody\JsonBody;
+use TheFrosty\SatisPress\HTTP\ResponseBody\ResponseBody;
+use Throwable;
 use WP_Error;
-use WP_Http as HTTP;
-use WP_REST_Response;
+use WP_Http;
+use function array_merge;
+use function basename;
+use function filesize;
+use function get_option;
+use function rest_convert_error_to_response;
+use function sprintf;
+use function wp_get_nocache_headers;
 
 /**
- * HTTP response class.
- *
- * @since 0.3.0
+ * An HTTP response.
+ * @package TheFrosty\SatisPress\HTTP
  */
-class Response {
-	/**
-	 * Message body.
-	 *
-	 * @var ResponseBody
-	 */
-	protected $body;
+final readonly class Response
+{
+    /**
+     * Response constructor.
+     * @param ResponseBody $body Body.
+     * @param int $status HTTP status code.
+     * @param array<string, string> $headers Headers.
+     * @throws InvalidArgumentException If the status code isn't valid.
+     */
+    public function __construct(
+        private ResponseBody $body,
+        private int $status = WP_Http::OK,
+        private array $headers = []
+    ) {
+        if ($status < 100 || $status > 599) {
+            throw new InvalidArgumentException("Invalid status code '{$status}'.");
+        }
+    }
 
-	/**
-	 * Response headers.
-	 *
-	 * @var array
-	 */
-	protected $headers;
+    /**
+     * Create a JSON response.
+     * @param mixed $data Data to encode.
+     * @param array<string, string> $headers Optional headers.
+     * @return self
+     */
+    public static function forJson(mixed $data, array $headers = []): self
+    {
+        return new self(
+            new JsonBody($data),
+            WP_Http::OK,
+            ['Content-Type' => 'application/json; charset=' . get_option('blog_charset')] + $headers
+        );
+    }
 
-	/**
-	 * Response status code.
-	 *
-	 * @var int
-	 */
-	protected $status_code;
+    /**
+     * Create a response that downloads a zip file.
+     * @param string $filename Absolute path.
+     * @return self
+     */
+    public static function forFile(string $filename): self
+    {
+        $headers = array_merge(wp_get_nocache_headers(), [
+            'Robots' => 'none',
+            'Content-Type' => 'application/zip',
+            'X-Content-Type-Options' => 'nosniff',
+            'Content-Description' => 'File Transfer',
+            'Content-Disposition' => sprintf('attachment; filename="%s"', basename($filename)),
+            'Content-Length' => (string)filesize($filename),
+            'Content-Transfer-Encoding' => 'binary',
+        ]);
 
-	/**
-	 * Create an HTTP response.
-	 *
-	 * @since 0.3.0
-	 *
-	 * @param ResponseBody $body        Message body.
-	 * @param int          $status_code HTTP status code.
-	 * @param array        $headers     HTTP headers.
-	 */
-	public function __construct( ResponseBody $body, int $status_code = HTTP::OK, array $headers = [] ) {
-		$this->body = $body;
-		$this->set_headers( $headers );
-		$this->set_status( $status_code );
-	}
+        // WordPress sets this to false, and removes it where it sends these headers itself.
+        unset($headers['Last-Modified']);
 
-	/**
-	 * Retrieve response body.
-	 *
-	 * @since 0.3.0
-	 *
-	 * @return ResponseBody
-	 */
-	public function get_body(): ResponseBody {
-		return $this->body;
-	}
+        return new self(new FileBody($filename), WP_Http::OK, $headers);
+    }
 
-	/**
-	 * Retrieve headers.
-	 *
-	 * @since 0.3.0
-	 *
-	 * @return array Map of header name to header value.
-	 */
-	public function get_headers(): array {
-		return $this->headers;
-	}
+    /**
+     * Create an error response from an exception.
+     *
+     * Only authentication errors have the exception's message. The others can have details clients shouldn't see.
+     * @param Throwable $exception Exception.
+     * @return self
+     */
+    public static function fromException(Throwable $exception): self
+    {
+        $status = $exception instanceof HttpException ?
+            $exception->getStatusCode() : WP_Http::INTERNAL_SERVER_ERROR;
 
-	/**
-	 * Set response headers.
-	 *
-	 * @since 0.3.0
-	 *
-	 * @param array $headers Map of header name to header value.
-	 */
-	public function set_headers( array $headers ) {
-		$this->headers = $headers;
-	}
+        $message = match (true) {
+            $exception instanceof AuthenticationException => $exception->getMessage(),
+            $status === WP_Http::NOT_FOUND => 'Resource not found.',
+            $status === WP_Http::FORBIDDEN => 'Sorry, you cannot view this resource.',
+            default => 'Internal Server Error',
+        };
 
-	/**
-	 * Retrieve the HTTP status code.
-	 *
-	 * @since 0.3.0
-	 *
-	 * @return int The 3-digit HTTP status code.
-	 */
-	public function get_status(): int {
-		return $this->status_code;
-	}
+        return new self(
+            new ErrorBody($message, $status),
+            $status,
+            $exception instanceof AuthenticationException ? $exception->getHeaders() : []
+        );
+    }
 
-	/**
-	 * Set the HTTP status code.
-	 *
-	 * @since 0.3.0
-	 *
-	 * @param int $status_code HTTP status.
-	 * @throws \InvalidArgumentException If the status code is not between 100 and 599.
-	 */
-	public function set_status( int $status_code ) {
-		if ( $status_code < 100 || $status_code > 599 ) {
-			throw new \InvalidArgumentException( "Invalid status code '$status_code'." );
-		}
+    /**
+     * Create an error response from a REST API authentication error.
+     * @param WP_Error $error Error.
+     * @return self
+     */
+    public static function fromRestAuthenticationError(WP_Error $error): self
+    {
+        $response = rest_convert_error_to_response($error);
 
-		$this->status_code = $status_code;
-	}
+        return new self(new JsonBody($response->get_data()), $response->get_status(), $response->get_headers());
+    }
 
-	/**
-	 * Create a response to stream a file.
-	 *
-	 * @since 0.3.0
-	 *
-	 * @param string $filename Absolute path to the file to stream.
-	 * @return Response
-	 */
-	public static function for_file( string $filename ): Response {
-		$headers = [
-			'Robots'                    => 'none',
-			'Content-Type'              => 'application/zip',
-			'X-Content-Type-Options'    => 'nosniff',
-			'Content-Description'       => 'File Transfer',
-			'Content-Disposition'       => 'attachment; filename="' . basename( $filename ) . '";',
-			'Content-Length'            => (string) filesize( $filename ),
-			'Content-Transfer-Encoding' => 'binary',
-		];
+    /**
+     * Get the body.
+     * @return ResponseBody
+     */
+    public function getBody(): ResponseBody
+    {
+        return $this->body;
+    }
 
-		$headers = array_merge( wp_get_nocache_headers(), $headers );
+    /**
+     * Get the headers.
+     * @return array<string, string>
+     */
+    public function getHeaders(): array
+    {
+        return $this->headers;
+    }
 
-		// WordPress sets this to false in wp_get_nocache_headers() and either
-		// overrides the 'Last-Modified' value or removes it anywhere it's called.
-		unset( $headers['Last-Modified'] );
-
-		return new static(
-			new FileBody( $filename ),
-			HTTP::OK,
-			$headers
-		);
-	}
-
-	/**
-	 * Create a response from an exception.
-	 *
-	 * @since 0.3.0
-	 *
-	 * @param \Exception $e Exception.
-	 * @return Response
-	 */
-	public static function from_exception( \Exception $e ): Response {
-		$status_code = 500;
-		$headers     = [];
-
-		if ( $e instanceof HttpException ) {
-			$status_code = $e->getStatusCode();
-		}
-
-		$message = 'Internal Server Error';
-		if ( HTTP::NOT_FOUND === $status_code ) {
-			$message = 'Resource not found.';
-		} elseif ( HTTP::FORBIDDEN === $status_code ) {
-			$message = 'Sorry, you cannot view this resource.';
-		}
-
-		if ( $e instanceof AuthenticationException ) {
-			$headers = $e->getHeaders();
-			$message = $e->getMessage();
-		}
-
-		return new static(
-			new ErrorBody( $message, $status_code ),
-			$status_code,
-			$headers
-		);
-	}
-
-	/**
-	 * Create a response from a REST authentication error.
-	 *
-	 * @since 0.3.0
-	 *
-	 * @param WP_Error|WP_REST_Response $response WP REST response.
-	 * @return Response
-	 */
-	public static function from_rest_authentication_error( $response ): Response {
-		$response = rest_ensure_response( $response );
-
-		if ( is_wp_error( $response ) ) {
-			$response = self::error_to_response( $response );
-		} elseif ( $response->is_error() ) {
-			$response = self::error_to_response( $response->as_error() );
-		}
-
-		return new static(
-			new JsonBody( $response->get_data() ),
-			$response->get_status(),
-			$response->get_headers()
-		);
-	}
-
-	/**
-	 * Convert an error to a response object.
-	 *
-	 * @see WP_REST_Server::error_to_response()
-	 *
-	 * @since 0.3.0
-	 *
-	 * @param  WP_Error $error Error object.
-	 * @return WP_REST_Response
-	 */
-	protected static function error_to_response( WP_Error $error ): WP_REST_Response {
-		$error_data = $error->get_error_data();
-
-		$status = 500;
-		if ( \is_array( $error_data ) && ! empty( $error_data['status'] ) ) {
-			$status = $error_data['status'];
-		}
-
-		$errors = [];
-
-		foreach ( (array) $error->errors as $code => $messages ) {
-			foreach ( (array) $messages as $message ) {
-				$errors[] = [
-					'code'    => $code,
-					'message' => $message,
-					'data'    => $error->get_error_data( $code ),
-				];
-			}
-		}
-
-		$data = $errors[0];
-		if ( count( $errors ) > 1 ) {
-			// Remove the primary error.
-			array_shift( $errors );
-			$data['additional_errors'] = $errors;
-		}
-
-		return new WP_REST_Response( $data, $status );
-	}
+    /**
+     * Get the HTTP status code.
+     * @return int
+     */
+    public function getStatus(): int
+    {
+        return $this->status;
+    }
 }

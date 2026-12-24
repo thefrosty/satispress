@@ -1,153 +1,98 @@
-import { apiFetch, data } from '../utils/index.js';
+import { apiFetch, data } from '@satispress/utils'
 
-const { createReduxStore, register } = data;
+const { createReduxStore, register } = data
 
-const STORE_KEY = 'satispress/packages';
+const ROUTE = '/satispress/v1'
 
-const DEFAULT_STATE = {
-	packages: [],
-	plugins: [],
-	themes: [],
-};
+// The details that the package manager shows.
+const FIELDS = 'slug,name,type,author'
 
-const packageExists = ( packages, slug, type ) => {
-	return !! packages.filter( item => slug === item.slug && type === item.type ).length;
+export const STORE_KEY = 'satispress/packages'
+
+const isSame = (a, b) => a.slug === b.slug && a.type === b.type
+
+const sortByName = (items) => [...items].sort((a, b) => a.name.localeCompare(b.name))
+
+// SatisPress saves the list of packages as a whole, so only change it once at a time.
+let lastChange = Promise.resolve()
+
+const afterLastChange = (change) => {
+  const result = lastChange.then(change)
+  lastChange = result.catch(() => {})
+  return result
 }
 
-const compareByName = ( a, b ) => {
-	if ( a.name < b.name ) {
-		return -1;
-	}
+const store = createReduxStore(STORE_KEY, {
+  reducer (state = {}, action) {
+    switch (action.type) {
+      case 'ADD_PACKAGE':
+        return {
+          ...state,
+          packages: sortByName([
+            ...state.packages.filter((item) => !isSame(item, action.item)),
+            action.item
+          ])
+        }
 
-	if ( a.name > b.name ) {
-		return 1;
-	}
+      case 'REMOVE_PACKAGE':
+        return {
+          ...state,
+          packages: state.packages.filter((item) => !isSame(item, action.item))
+        }
 
-	return 0;
-};
+      case 'SET_ITEMS':
+        return {
+          ...state,
+          [action.group]: sortByName(action.items)
+        }
+    }
 
-const addPackage = ( slug, type ) => async ( { dispatch, select } ) => {
-	const packages = select.getPackages();
+    return state
+  },
 
-	if ( packageExists( packages, slug, type ) ) {
-		return;
-	}
+  actions: {
+    addPackage: ({ slug, type }) => async ({ dispatch }) => {
+      const item = await afterLastChange(() => apiFetch({
+        path: `${ROUTE}/packages`,
+        method: 'POST',
+        data: { slug, type }
+      }))
 
-	const result = await apiFetch( {
-		path: '/satispress/v1/packages',
-		method: 'POST',
-		data: {
-			slug,
-			type,
-		},
-	} );
+      dispatch({ type: 'ADD_PACKAGE', item })
+    },
 
-	dispatch.setPackages(
-		[
-			...packages,
-			result
-		]
-	);
-}
+    removePackage: ({ slug, type }) => async ({ dispatch }) => {
+      await afterLastChange(() => apiFetch({
+        path: `${ROUTE}/packages/${encodeURIComponent(slug)}?type=${type}`,
+        method: 'DELETE'
+      }))
 
-const removePackage = ( slug, type ) => async ( { dispatch, select } ) => {
-	const packages = select.getPackages();
+      dispatch({ type: 'REMOVE_PACKAGE', item: { slug, type } })
+    },
 
-	await apiFetch( {
-		path: `/satispress/v1/packages/${ slug }?type=${ type }`,
-		method: 'DELETE',
-	} );
+    setItems: (group, items) => ({ type: 'SET_ITEMS', group, items })
+  },
 
-	dispatch.setPackages(
-		packages.filter( item => {
-			return slug !== item.slug || type !== item.type;
-		} )
-	);
-}
+  // These are undefined until they've loaded.
+  selectors: {
+    getPackages: (state) => state.packages,
+    getPlugins: (state) => state.plugins,
+    getThemes: (state) => state.themes
+  },
 
-function setPackages( packages ) {
-	return {
-		type: 'SET_PACKAGES',
-		packages: packages.sort( compareByName )
-	};
-}
+  resolvers: {
+    getPackages: () => async ({ dispatch }) => {
+      dispatch.setItems('packages', await apiFetch({ path: `${ROUTE}/packages` }))
+    },
 
-function setPlugins( plugins ) {
-	return {
-		type: 'SET_PLUGINS',
-		plugins: plugins.sort( compareByName )
-	};
-}
+    getPlugins: () => async ({ dispatch }) => {
+      dispatch.setItems('plugins', await apiFetch({ path: `${ROUTE}/plugins?_fields=${FIELDS}` }))
+    },
 
-function setThemes( themes ) {
-	return {
-		type: 'SET_THEMES',
-		themes: themes.sort( compareByName )
-	};
-}
+    getThemes: () => async ({ dispatch }) => {
+      dispatch.setItems('themes', await apiFetch({ path: `${ROUTE}/themes?_fields=${FIELDS}` }))
+    }
+  }
+})
 
-const getPackages = () => async ( { dispatch, select } ) => {
-	const packages = await apiFetch( { path: '/satispress/v1/packages' } );
-	dispatch.setPackages( packages );
-}
-
-const getPlugins = () => async ( { dispatch, select } ) => {
-	const plugins = await apiFetch( { path: '/satispress/v1/plugins?_fields=slug,name,type,author' } );
-	dispatch.setPlugins( plugins );
-}
-
-const getThemes = () => async ( { dispatch, select } ) => {
-	const themes = await apiFetch( { path: '/satispress/v1/themes?_fields=slug,name,type,author' } );
-	dispatch.setThemes( themes );
-}
-
-const store = createReduxStore( STORE_KEY, {
-	reducer( state = DEFAULT_STATE, action ) {
-		switch ( action.type ) {
-			case 'SET_PACKAGES' :
-				return {
-					...state,
-					packages: action.packages,
-				};
-
-			case 'SET_PLUGINS' :
-				return {
-					...state,
-					plugins: action.plugins,
-				};
-
-			case 'SET_THEMES' :
-				return {
-					...state,
-					themes: action.themes,
-				};
-		}
-
-		return state;
-	},
-	actions: {
-		addPackage,
-		removePackage,
-		setPackages,
-		setPlugins,
-		setThemes,
-	},
-	selectors: {
-		getPackages( state ) {
-			return state.packages || [];
-		},
-		getPlugins( state ) {
-			return state.plugins || [];
-		},
-		getThemes( state ) {
-			return state.themes || [];
-		},
-	},
-	resolvers: {
-		getPackages,
-		getPlugins,
-		getThemes,
-	}
-} );
-
-register( store );
+register(store)

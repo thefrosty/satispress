@@ -1,92 +1,76 @@
 <?php
-/**
- * Storage interface.
- *
- * @package SatisPress
- * @license GPL-2.0-or-later
- * @since 0.3.0
- */
 
-declare ( strict_types = 1 );
+declare(strict_types=1);
 
-namespace SatisPress\Storage;
+namespace TheFrosty\SatisPress\Storage;
 
-use SatisPress\HTTP\Response;
+use TheFrosty\SatisPress\HTTP\Response;
 
 /**
- * Storage interface.
+ * Where release archives are stored.
  *
- * @since 0.3.0
+ * Paths are relative to the storage's root, such as `basic/basic-1.0.0.zip`. SatisPress calls `exists()` and
+ * `modifiedTime()` for every release of a package that's requested, so they have to be fast.
+ * @package TheFrosty\SatisPress\Storage
  */
-interface Storage {
-	/**
-	 * Retrieve the hash value of the contents of a file.
-	 *
-	 * @since 0.3.0
-	 *
-	 * @param string $algorithm Algorithm.
-	 * @param string $file      Relative file path.
-	 * @return string
-	 */
-	public function checksum( string $algorithm, string $file ): string;
+interface Storage
+{
+    /**
+     * Get the hash of a file's contents.
+     * @param string $algorithm Hash algorithm, such as `sha1`.
+     * @param string $file File path.
+     * @return string
+     * @throws \TheFrosty\SatisPress\Exception\FileNotFound If the file doesn't exist.
+     */
+    public function checksum(string $algorithm, string $file): string;
 
-	/**
-	 * Delete a file.
-	 *
-	 * @since 0.3.0
-	 *
-	 * @param string $file Relative file path.
-	 * @return bool
-	 */
-	public function delete( string $file ): bool;
+    /**
+     * Delete a file, and its directory if that's empty then.
+     * @param string $file File path.
+     * @return bool Whether the file was deleted.
+     */
+    public function delete(string $file): bool;
 
-	/**
-	 * Whether a file exists.
-	 *
-	 * @since 0.3.0
-	 *
-	 * @param string $file Relative file path.
-	 * @return bool
-	 */
-	public function exists( string $file ): bool;
+    /**
+     * Whether a file exists.
+     * @param string $file File path.
+     * @return bool
+     */
+    public function exists(string $file): bool;
 
-	/**
-	 * List files.
-	 *
-	 * @since 0.3.0
-	 *
-	 * @param string $path Relative path.
-	 * @return array Array of relative file paths.
-	 */
-	public function list_files( string $path ): array;
+    /**
+     * Get the names of the directories in the storage's root. There's one for each package, with its slug as the name.
+     * @return string[]
+     */
+    public function listDirectories(): array;
 
-	/**
-	 * Retrieve the time a file or directory was last modified.
-	 *
-	 * @since 4.0.0
-	 *
-	 * @param string $file Relative file or directory path.
-	 * @throws \SatisPress\Exception\FileNotFound If the file doesn't exist.
-	 * @return int Unix timestamp.
-	 */
-	public function modified_time( string $file ): int;
+    /**
+     * Get the names of the zip files in a directory.
+     * @param string $path Directory path.
+     * @return string[] File names without the directory, or an empty array if the directory doesn't exist.
+     */
+    public function listFiles(string $path): array;
 
-	/**
-	 * Move a file.
-	 *
-	 * @param string $source      Absolute path to a file on the local file system.
-	 * @param string $destination Relative destination path; includes the file name.
-	 * @return bool
-	 */
-	public function move( string $source, string $destination ): bool;
+    /**
+     * Get the time a file last changed. For a directory, that's when a file was last added to it or removed from it.
+     * @param string $file File or directory path.
+     * @return int Unix timestamp.
+     * @throws \TheFrosty\SatisPress\Exception\FileNotFound If the file doesn't exist.
+     */
+    public function modifiedTime(string $file): int;
 
-	/**
-	 * Send a file for client download.
-	 *
-	 * @since 0.3.0
-	 *
-	 * @param string $file Relative file path.
-	 * @return Response
-	 */
-	public function send( string $file ): Response;
+    /**
+     * Move a local file into storage, replacing the file that's there.
+     * @param string $source Absolute path of the local file.
+     * @param string $destination File path in storage.
+     * @return bool Whether the file was moved.
+     */
+    public function move(string $source, string $destination): bool;
+
+    /**
+     * Create a response that downloads a file.
+     * @param string $file File path.
+     * @return Response
+     */
+    public function send(string $file): Response;
 }

@@ -12,17 +12,17 @@ When plugins and themes are added to the SatisPress repository the version that 
 
 All cached versions are exposed in `packages.json` so they can be required with Composer -- even versions that haven't yet been installed by WordPress!
 
-When you first visit the *Settings &rarr; SatisPress* screen, click the __Add Packages__ button to open the sidebar to select the plugins and themes you want to include in your repository.
+On the *Settings &rarr; SatisPress* screen, click the __Add packages__ button and choose the plugins and themes you want to include in your repository. After that, the button is called __Manage packages__.
 
-![Screenshot of the Repository tab showing how to add packages](images/repository-setup.png)
+![Dialog titled Manage packages, with a checkbox for each installed plugin and a search field](images/repository-setup.png)
 
-Once packages have been added to the repository and releases become available, they can be downloaded directly from the **Repository** tab by clicking the button with the corresponding version number.
+The **Repository** tab lists the packages and their releases. Click a version number to see how to require it with Composer, or to download it.
 
-![Screenshot of the Repository tab showing releases for a package](images/repository.png)
+![Repository tab with a package's details. A selected release shows its Composer command, its line in composer.json and its download URL](images/repository.png)
 
 ## Remove Plugins or Themes
 
-Unchecking a package in the **Manage Packages** panel removes it from the repository right away, and Composer can no longer download it. Its archived releases are kept, so checking it again restores every version.
+Unchecking a package under __Manage packages__ removes it from the repository right away, and Composer can no longer download it. Its archived releases are kept, so checking it again restores every version.
 
 When you delete a plugin or theme from WordPress, SatisPress stops managing it and deletes its archived releases. Archives of packages that are no longer installed are also cleaned up after SatisPress upgrades. Before deleting a package, remove it from the `composer.json` of any project that requires it: a fresh `composer install` fails for packages that are gone.
 
@@ -32,21 +32,17 @@ To keep archives of deleted plugins and themes, turn the cleanup off:
 add_filter( 'satispress_delete_orphaned_archives', '__return_false' );
 ```
 
-Plugins that add packages from somewhere other than installed plugins and themes should keep those packages' archives with the `satispress_is_orphaned_package` filter:
-
-```php
-add_filter( 'satispress_is_orphaned_package', function( $is_orphaned, $slug ) {
-	return in_array( $slug, my_package_slugs(), true ) ? false : $is_orphaned;
-}, 10, 2 );
-```
+Packages that other plugins add with the [`satispress_repositories` filter](extending.md#serving-other-packages) keep their archives.
 
 ## Create an API Key
 
-Cached packages are automatically protected, so you'll need to create an API key on the **Access** tab to access them from Composer.
+Cached packages are automatically protected, so you'll need to create an API key on the **Access** tab to access them from Composer. Copy it right away: SatisPress only stores a hash of the key and can't show it again.
+
+![Access tab with a new API key in a field with a Copy button](images/new-api-key.png)
 
 See the documentation on [Security](security.md) for more information.
 
-![Screenshot of the Access tab showing a list of API keys](images/api-keys.png)
+![Access tab with a list of API keys. Each one shows its last four characters, when it was last used and a Revoke button](images/api-keys.png)
 
 ## Configure Composer
 

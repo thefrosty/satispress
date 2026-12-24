@@ -1,34 +1,31 @@
 {
-	"name": "satispress",
-	"version": "4.2.1",
-	"description": "Generate a Composer repository from installed WordPress plugins and themes.",
-	"repository": {
-		"type": "git",
-		"url": "https://github.com/thefrosty/satispress.git"
-	},
-	"author": {
-		"name": "Brady Vercher",
-		"email": "brady@blazersix.com",
-		"url": "https://www.cedaro.com/"
-	},
-	"license": "GPL-2.0+",
-	"bugs": {
-		"url": "https://github.com/thefrosty/satispress/issues"
-	},
-	"homepage": "https://github.com/thefrosty/satispress",
-	"devDependencies": {
-		"archiver": "^5.2.0",
-		"fs-extra": "^9.0.1",
-		"glob": "^7.1.6",
-		"minimist": "^1.2.5"
-	},
-	"distFiles": [
-		"satispress.php",
-		"README.md",
-		"{assets,languages,src,views}/**",
-		"vendor/autoload.php",
-		"vendor/composer/*.php",
-		"vendor/{cedaro/wp-plugin,composer/semver,psr/container,psr/log}/src/**",
-		"vendor/pimple/pimple/src/Pimple/!(Tests){*.php,**/*.php}"
-	]
+  "name": "satispress",
+  "version": "5.0.0",
+  "private": true,
+  "description": "Generate a Composer repository from installed WordPress plugins and themes.",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/thefrosty/satispress.git"
+  },
+  "author": "Austin Passy",
+  "contributors": [
+    "Brady Vercher",
+    "Gary Jones"
+  ],
+  "license": "GPL-2.0-or-later",
+  "bugs": {
+    "url": "https://github.com/thefrosty/satispress/issues"
+  },
+  "homepage": "https://github.com/thefrosty/satispress",
+  "scripts": {
+    "eslint": "bash ./vendor/bin/eslint.sh"
+  },
+  "standard": {
+    "globals": [
+      "wp"
+    ],
+    "ignore": [
+      "assets/js/vendor/"
+    ]
+  }
 }

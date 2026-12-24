@@ -1,210 +1,154 @@
 <?php
-/**
- * SatisPress request handler.
- *
- * @package SatisPress
- * @license GPL-2.0-or-later
- * @since 0.3.0
- */
 
-declare ( strict_types = 1 );
+declare(strict_types=1);
 
-namespace SatisPress\Provider;
+namespace TheFrosty\SatisPress\Provider;
 
-use Cedaro\WP\Plugin\AbstractHookProvider;
-use Psr\Container\ContainerInterface;
-use SatisPress\Exception\HttpException;
-use SatisPress\HTTP\Request;
-use SatisPress\HTTP\Response;
-use SatisPress\Route\Route;
+use Psr\Log\LoggerInterface;
+use TheFrosty\SatisPress\Container\ServiceLocator;
+use TheFrosty\SatisPress\Exception\HttpException;
+use TheFrosty\SatisPress\HTTP\Request;
+use TheFrosty\SatisPress\HTTP\Response;
+use TheFrosty\SatisPress\Route\Route;
+use TheFrosty\WpUtilities\Plugin\AbstractHookProvider;
+use Throwable;
 use WP;
 use WP_REST_Server;
+use function apply_filters;
+use function array_filter;
+use function defined;
+use function header;
+use function headers_sent;
+use function is_scalar;
+use function is_string;
+use function is_wp_error;
+use function preg_replace;
+use function sprintf;
+use function status_header;
+use function TheFrosty\WpUtilities\exitOrThrow;
+use const WP_DEBUG;
 
 /**
- * Request handler class.
- *
- * @since 0.3.0
+ * Answers requests to SatisPress' routes.
+ * @package TheFrosty\SatisPress\Provider
  */
-class RequestHandler extends AbstractHookProvider {
-	/**
-	 * Route controllers.
-	 *
-	 * @var ContainerInterface
-	 */
-	protected $controllers;
+class RequestHandler extends AbstractHookProvider
+{
+    /**
+     * Filters whether unexpected errors are thrown instead of becoming a "500 Internal Server Error" response.
+     */
+    public const string FILTER_DEBUG_MODE = 'satispress_debug_mode';
 
-	/**
-	 * Server request.
-	 *
-	 * @var Request
-	 */
-	protected $request;
+    /**
+     * RequestHandler constructor.
+     * @param Request $request Current request.
+     * @param ServiceLocator $controllers Route controllers, keyed by route name.
+     * @param LoggerInterface $logger Logger.
+     */
+    public function __construct(
+        private readonly Request $request,
+        private readonly ServiceLocator $controllers,
+        private readonly LoggerInterface $logger
+    ) {
+    }
 
-	/**
-	 * Constructor.
-	 *
-	 * @since 0.3.0
-	 *
-	 * @param Request            $request     Request instance.
-	 * @param ContainerInterface $controllers Route controllers.
-	 */
-	public function __construct( Request $request, ContainerInterface $controllers ) {
-		$this->request     = $request;
-		$this->controllers = $controllers;
-	}
+    /**
+     * Add class hooks.
+     */
+    public function addHooks(): void
+    {
+        $this->addAction('parse_request', [$this, 'dispatch']);
+    }
 
-	/**
-	 * Register hooks.
-	 *
-	 * @since 0.3.0
-	 */
-	public function register_hooks() {
-		add_action( 'parse_request', [ $this, 'dispatch' ] );
-	}
+    /**
+     * Send the response, if the request is for one of SatisPress' routes.
+     * @param WP $wp WordPress environment.
+     * @throws Throwable If something unexpected goes wrong in debug mode.
+     */
+    protected function dispatch(WP $wp): void
+    {
+        $route = $wp->query_vars[RewriteRules::QUERY_VAR_ROUTE] ?? null;
 
-	/**
-	 * Dispatch the request to an endpoint.
-	 *
-	 * @since 0.3.0
-	 *
-	 * @param WP $wp Main WP instance.
-	 * @throws \Exception If an exception is caught and debug mode is enabled.
-	 */
-	public function dispatch( WP $wp ) {
-		if ( empty( $wp->query_vars['satispress_route'] ) ) {
-			return;
-		}
+        if (!is_string($route) || $route === '') {
+            return;
+        }
 
-		$route = $wp->query_vars['satispress_route'];
-		$this->request->set_route( $route );
+        // Both can come from the query string, so they can have any type.
+        $params = array_filter((array)($wp->query_vars[RewriteRules::QUERY_VAR_PARAMS] ?? []), is_scalar(...));
+        $this->request->set_route($route);
+        $this->request->set_url_params($params);
 
-		if ( ! empty( $wp->query_vars['satispress_params'] ) ) {
-			$this->request->set_url_params( $wp->query_vars['satispress_params'] );
-		}
+        try {
+            $response = $this->checkAuthentication() ?? $this->getRouteController($route)->handle($this->request);
+        } catch (HttpException $exception) {
+            $this->logger->info($exception->getMessage());
+            $response = Response::fromException($exception);
+        } catch (Throwable $exception) {
+            if ($this->isDebugMode()) {
+                throw $exception;
+            }
 
-		try {
-			$response = $this->check_authentication();
+            $this->logger->error('Error handling a request for {route}.', [
+                'exception' => $exception,
+                'route' => $route,
+            ]);
+            $response = Response::fromException($exception);
+        }
 
-			if ( null === $response ) {
-				$controller = $this->get_route_controller( $route );
-				$response   = $controller->handle( $this->request );
-			}
-		} catch ( \Exception $e ) {
-			if ( $this->should_rethrow( $e ) ) {
-				throw $e;
-			}
+        $this->sendHeaders($response);
+        $response->getBody()->emit();
+        exitOrThrow();
+    }
 
-			$response = Response::from_exception( $e );
-		}
+    /**
+     * Get the error response if the request has invalid credentials.
+     *
+     * This runs the REST API's authentication, so its authentication handlers also work for SatisPress' routes.
+     * @return Response|null
+     */
+    private function checkAuthentication(): ?Response
+    {
+        $result = new WP_REST_Server()->check_authentication();
 
-		$this->send_headers( $response->get_headers() );
-		status_header( $response->get_status() );
-		$response->get_body()->emit();
-		exit;
-	}
+        return is_wp_error($result) ? Response::fromRestAuthenticationError($result) : null;
+    }
 
-	/**
-	 * Check authentication.
-	 *
-	 * Calls the WP_REST_Server authentication method to leverage authentication
-	 * handlers built for the REST API.
-	 *
-	 * @since 0.3.0
-	 *
-	 * @see WP_REST_Server::check_authentication()
-	 *
-	 * @return null|Response
-	 */
-	protected function check_authentication() {
-		$server = new WP_REST_Server();
-		$result = $server->check_authentication();
+    /**
+     * Send the status and headers.
+     * @param Response $response Response.
+     */
+    private function sendHeaders(Response $response): void
+    {
+        if (headers_sent()) {
+            return;
+        }
 
-		if ( ! is_wp_error( $result ) ) {
-			return null;
-		}
+        foreach ($response->getHeaders() as $name => $value) {
+            // Line breaks aren't allowed in a header.
+            header(sprintf('%s: %s', $name, (string)preg_replace('/\s+/', ' ', $value)));
+        }
 
-		return Response::from_rest_authentication_error( $result );
-	}
+        status_header($response->getStatus());
+    }
 
-	/**
-	 * Send an HTTP header.
-	 *
-	 * @since 0.3.0
-	 *
-	 * @see WP_REST_Server::send_header()
-	 *
-	 * @param string      $name  Header name.
-	 * @param string|bool $value Header value.
-	 */
-	protected function send_header( string $name, $value ) {
-		/*
-		 * Sanitize as per RFC2616 (Section 4.2):
-		 *
-		 * Any LWS that occurs between field-content MAY be replaced with a
-		 * single SP before interpreting the field value or forwarding the
-		 * message downstream.
-		 */
-		$value = preg_replace( '/\s+/', ' ', $value );
-		header( sprintf( '%s: %s', $name, $value ) );
-	}
+    /**
+     * Get the controller for a route.
+     * @param string $route Route name.
+     * @return Route
+     * @throws HttpException If the route doesn't exist.
+     */
+    private function getRouteController(string $route): Route
+    {
+        return $this->controllers->has($route) ?
+            $this->controllers->get($route) : throw HttpException::forUnknownRoute($route);
+    }
 
-	/**
-	 * Send HTTP headers.
-	 *
-	 * @since 0.3.0
-	 *
-	 * @param array $headers HTTP headers.
-	 */
-	protected function send_headers( array $headers ) {
-		foreach ( $headers as $name => $value ) {
-			$this->send_header( $name, $value );
-		}
-	}
-
-	/**
-	 * Retrieve the controller for a route.
-	 *
-	 * @since 0.3.0
-	 *
-	 * @param string $route Route identifier.
-	 * @throws HttpException If the route doesn't exist.
-	 * @return Route
-	 */
-	protected function get_route_controller( string $route ): Route {
-		if ( ! $this->controllers->has( $route ) ) {
-			throw HttpException::forUnknownRoute( $route );
-		}
-
-		return $this->controllers->get( $route );
-	}
-
-	/**
-	 * Whether to rethrow an exception instead of sending an error response.
-	 *
-	 * In debug mode, unexpected exceptions are rethrown to surface the error.
-	 * HTTP exceptions (unknown routes, missing packages, forbidden or
-	 * unauthenticated requests) are expected and become error responses, so
-	 * a bad URL returns a 404 and authentication challenges still send their
-	 * headers to prompt for credentials.
-	 *
-	 * @since 4.0.0
-	 *
-	 * @param \Exception $e Exception.
-	 * @return bool
-	 */
-	protected function should_rethrow( \Exception $e ): bool {
-		return ! $e instanceof HttpException && $this->is_debug_mode();
-	}
-
-	/**
-	 * Whether debug mode is enabled.
-	 *
-	 * @since 0.3.0
-	 *
-	 * @return bool
-	 */
-	protected function is_debug_mode(): bool {
-		$is_debug_mode = \defined( 'WP_DEBUG' ) && true === WP_DEBUG;
-		return apply_filters( 'satispress_debug_mode', $is_debug_mode );
-	}
+    /**
+     * Whether to throw unexpected errors.
+     * @return bool
+     */
+    private function isDebugMode(): bool
+    {
+        return (bool)apply_filters(self::FILTER_DEBUG_MODE, defined('WP_DEBUG') && WP_DEBUG);
+    }
 }

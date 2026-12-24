@@ -1,46 +1,32 @@
 <?php
-/**
- * Plugin activation routines.
- *
- * @package SatisPress
- * @license GPL-2.0-or-later
- * @since 0.3.0
- */
 
-declare ( strict_types = 1 );
+declare(strict_types=1);
 
-namespace SatisPress\Provider;
+namespace TheFrosty\SatisPress\Provider;
 
-use Cedaro\WP\Plugin\AbstractHookProvider;
-use SatisPress\Capabilities;
+use TheFrosty\WpUtilities\Plugin\AbstractHookProvider;
+use function register_activation_hook;
+use function update_option;
 
 /**
- * Class to activate the plugin.
- *
- * @since 0.3.0
+ * Prepares the site when SatisPress is activated.
+ * @package TheFrosty\SatisPress\Provider
  */
-class Activation extends AbstractHookProvider {
-	/**
-	 * Register hooks.
-	 *
-	 * @since 0.3.0
-	 */
-	public function register_hooks() {
-		register_activation_hook( $this->plugin->get_file(), [ $this, 'activate' ] );
-	}
+class Activation extends AbstractHookProvider
+{
+    /**
+     * Add class hooks.
+     */
+    public function addHooks(): void
+    {
+        register_activation_hook($this->getPlugin()->getFile(), $this->activate(...));
+    }
 
-	/**
-	 * Activate the plugin.
-	 *
-	 * - Sets a flag to flush rewrite rules after plugin rewrite rules have been
-	 *   registered.
-	 * - Registers capabilities for the admin role.
-	 *
-	 * @see \SatisPress\Provider\RewriteRules::maybe_flush_rewrite_rules()
-	 *
-	 * @since 0.3.0
-	 */
-	public function activate() {
-		update_option( 'satispress_flush_rewrite_rules', 'yes' );
-	}
+    /**
+     * Have the rewrite rules flushed on the next request, when SatisPress' rules are registered.
+     */
+    public function activate(): void
+    {
+        update_option(RewriteRules::FLUSH_OPTION_NAME, RewriteRules::FLUSH_YES);
+    }
 }

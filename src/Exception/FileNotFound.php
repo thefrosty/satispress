@@ -1,57 +1,44 @@
 <?php
-/**
- * File not found exception.
- *
- * @package SatisPress
- * @license GPL-2.0-or-later
- * @since 0.3.0
- */
 
-declare ( strict_types = 1 );
+declare(strict_types=1);
 
-namespace SatisPress\Exception;
+namespace TheFrosty\SatisPress\Exception;
+
+use RuntimeException;
 
 /**
- * File not found exception class.
- *
- * @since 0.3.0
+ * A file does not exist.
+ * @package TheFrosty\SatisPress\Exception
  */
-class FileNotFound extends \RuntimeException implements SatispressException {
-	/**
-	 * Create an exception for invalid checksum operations.
-	 *
-	 * @param string     $filename The filename that couldn't be found.
-	 * @param int        $code     Optional. The Exception code.
-	 * @param \Throwable $previous Optional. The previous throwable used for the exception chaining.
-	 * @return FileNotFound
-	 */
-	public static function forInvalidChecksum(
-		string $filename,
-		int $code = 0,
-		?\Throwable $previous = null
-	): FileNotFound {
-		$message = "Cannot compute a checksum for an unknown file at {$filename}.";
+final class FileNotFound extends RuntimeException implements SatispressException
+{
+    /**
+     * Create an exception for a missing file that needs a checksum.
+     * @param string $filename File name.
+     * @return self
+     */
+    public static function forInvalidChecksum(string $filename): self
+    {
+        return new self("Cannot compute a checksum for an unknown file at {$filename}.");
+    }
 
-		return new static( $message, $code, $previous );
-	}
+    /**
+     * Create an exception for a missing file whose modified time is needed.
+     * @param string $filename File name.
+     * @return self
+     */
+    public static function forInvalidModifiedTime(string $filename): self
+    {
+        return new self("Cannot retrieve the modified time for an unknown file at {$filename}.");
+    }
 
-	/**
-	 * Create an exception for invalid modified time operations.
-	 *
-	 * @since 4.0.0
-	 *
-	 * @param string     $filename The filename that couldn't be found.
-	 * @param int        $code     Optional. The Exception code.
-	 * @param \Throwable $previous Optional. The previous throwable used for the exception chaining.
-	 * @return FileNotFound
-	 */
-	public static function forInvalidModifiedTime(
-		string $filename,
-		int $code = 0,
-		?\Throwable $previous = null
-	): FileNotFound {
-		$message = "Cannot retrieve the modified time for an unknown file at {$filename}.";
-
-		return new static( $message, $code, $previous );
-	}
+    /**
+     * Create an exception for a missing file that has to be archived.
+     * @param string $filename File name.
+     * @return self
+     */
+    public static function forInvalidSource(string $filename): self
+    {
+        return new self("Cannot archive an unknown file at {$filename}.");
+    }
 }

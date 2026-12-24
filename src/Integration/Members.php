@@ -1,84 +1,62 @@
 <?php
-/**
- * Members plugin integration.
- *
- * @package SatisPress
- * @license GPL-2.0-or-later
- * @since 0.3.0
- */
 
-declare ( strict_types = 1 );
+declare(strict_types=1);
 
-namespace SatisPress\Integration;
+namespace TheFrosty\SatisPress\Integration;
 
-use Cedaro\WP\Plugin\AbstractHookProvider;
-use SatisPress\Capabilities;
+use TheFrosty\SatisPress\Capabilities;
+use TheFrosty\WpUtilities\Plugin\AbstractHookProvider;
+use function __;
+use function members_register_cap;
+use function members_register_cap_group;
 
 /**
- * Members plugin integration provider class.
- *
- * @since 0.3.0
+ * Adds SatisPress' capabilities to the Members plugin.
+ * @package TheFrosty\SatisPress\Integration
+ * @link https://wordpress.org/plugins/members/
  */
-class Members extends AbstractHookProvider {
-	/**
-	 * Register hooks.
-	 *
-	 * @since 0.3.0
-	 */
-	public function register_hooks() {
-		add_action( 'members_register_cap_groups', [ $this, 'register_capability_group' ] );
-		add_action( 'members_register_caps', [ $this, 'register_capabilities' ] );
-	}
+class Members extends AbstractHookProvider
+{
+    /**
+     * Name of the capability group.
+     */
+    private const string GROUP = 'satispress';
 
-	/**
-	 * Register a capability group for the Members plugin.
-	 *
-	 * @since 0.3.0
-	 *
-	 * @link https://wordpress.org/plugins/members/
-	 */
-	public function register_capability_group() {
-		members_register_cap_group(
-			'satispress',
-			[
-				'label'    => esc_html__( 'SatisPress', 'satispress' ),
-				'caps'     => [],
-				'icon'     => 'dashicons-admin-generic',
-				'priority' => 50,
-			]
-		);
-	}
+    /**
+     * Add class hooks.
+     */
+    public function addHooks(): void
+    {
+        $this->addAction('members_register_cap_groups', [$this, 'registerCapabilityGroup']);
+        $this->addAction('members_register_caps', [$this, 'registerCapabilities']);
+    }
 
-	/**
-	 * Register capabilities for the Members plugin.
-	 *
-	 * @since 0.3.0
-	 *
-	 * @link https://wordpress.org/plugins/members/
-	 */
-	public function register_capabilities() {
-		members_register_cap(
-			Capabilities::DOWNLOAD_PACKAGES,
-			[
-				'label' => esc_html__( 'Download Packages', 'satispress' ),
-				'group' => 'satispress',
-			]
-		);
+    /**
+     * Register the capability group.
+     */
+    protected function registerCapabilityGroup(): void
+    {
+        members_register_cap_group(self::GROUP, [
+            'label' => __('SatisPress', 'satispress'),
+            'caps' => [],
+            'icon' => 'dashicons-admin-generic',
+            'priority' => 50,
+        ]);
+    }
 
-		members_register_cap(
-			Capabilities::VIEW_PACKAGES,
-			[
-				'label' => esc_html__( 'View Packages', 'satispress' ),
-				'group' => 'satispress',
-			]
-		);
+    /**
+     * Register the capabilities.
+     */
+    protected function registerCapabilities(): void
+    {
+        $labels = [
+            Capabilities::DOWNLOAD_PACKAGES => __('Download Packages', 'satispress'),
+            Capabilities::VIEW_PACKAGES => __('View Packages', 'satispress'),
+            Capabilities::MANAGE_OPTIONS => __('Manage Options', 'satispress'),
+        ];
 
-		members_register_cap(
-			Capabilities::MANAGE_OPTIONS,
-			[
-				'label' => esc_html__( 'Manage Options', 'satispress' ),
-				'group' => 'satispress',
-			]
-		);
-	}
+        foreach ($labels as $capability => $label) {
+            members_register_cap($capability, ['label' => $label, 'group' => self::GROUP]);
+        }
+    }
 }

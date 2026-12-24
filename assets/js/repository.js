@@ -1,66 +1,69 @@
-import { components, data, element, html, i18n } from './utils/index.js';
-import Repository from './components/repository.js';
-import PackageSelector from './components/package-selector.js';
-import Sidebar from './components/sidebar.js';
-import { closeSmallIcon } from './components/icons.js';
-import './data/packages.js';
+import { components, data, element, getErrorMessage, getModuleData, html, i18n } from '@satispress/utils'
+import Package from '@satispress/components/package'
+import PackageManager from '@satispress/components/package-manager'
+import { STORE_KEY } from '@satispress/data/packages'
 
-const { Button } = components;
-const { dispatch, useSelect } = data;
-const { createRoot, Fragment, useEffect, useState } = element;
-const { __ } = i18n;
+const { Button, Notice, Placeholder, Spinner } = components
+const { useSelect } = data
+const { createRoot, Fragment, useState } = element
+const { __ } = i18n
 
-const { addPackage, removePackage } = dispatch( 'satispress/packages' );
+const { canManagePackages } = getModuleData('@satispress/repository')
 
-const bodyEl = document.body;
-const sidebarEl = document.getElementById( 'satispress-screen-sidebar' );
+function Repository ({ packages, onManage }) {
+  if (packages.length === 0) {
+    return html`
+      <${Placeholder}
+        label=${__('No packages yet', 'satispress')}
+        instructions=${__('Choose the plugins and themes that you want to install with Composer.', 'satispress')}
+      >
+        ${canManagePackages && html`
+          <${Button} variant="primary" onClick=${onManage} __next40pxDefaultSize>
+            ${__('Add packages', 'satispress')}
+          </${Button}>
+        `}
+      </${Placeholder}>
+    `
+  }
 
-function App() {
-	const packages = useSelect( select => select( 'satispress/packages' ).getPackages() );
-
-	const [ isSidebarOpen, setSidebarStatus ] = useState( false );
-	const closeSidebar = () => setSidebarStatus( false );
-	const openSidebar = () => setSidebarStatus( true );
-	const toggleSidebar = () => setSidebarStatus( ! isSidebarOpen );
-
-	useEffect( () => {
-		window.addEventListener( 'hashchange', closeSidebar );
-		bodyEl.classList.toggle( 'sidebar-is-open', isSidebarOpen );
-
-		return () => {
-			window.removeEventListener( 'hashchange', closeSidebar );
-		};
-	} );
-
-	return html`
-		<${ Fragment }>
-			${ !! packages.length && html`
-				<${ Button }
-					isSecondary
-					isPressed=${ isSidebarOpen }
-					icon=${ isSidebarOpen && closeSmallIcon }
-					onClick=${ toggleSidebar }
-				>
-					${ __( 'Manage Packages', 'satispress' ) }
-				</${ Button }>`
-			}
-			<${ Repository }
-				packages=${ packages }
-				onButtonClick=${ openSidebar }
-			/>
-			${ isSidebarOpen && html`
-				<${ Sidebar } root=${ sidebarEl }>
-					<${ PackageSelector }
-						packages=${ packages }
-						onAddPackage=${ addPackage }
-						onRemovePackage=${ removePackage }
-						onClose=${ closeSidebar }
-					/>
-				</${ Sidebar }>`
-			}
-		</${ Fragment }>
-	`;
+  return html`
+    <${Fragment}>
+      ${canManagePackages && html`
+        <${Button} variant="primary" onClick=${onManage} __next40pxDefaultSize>
+          ${__('Manage packages', 'satispress')}
+        </${Button}>
+      `}
+      ${packages.map((item) => html`<${Package} key=${`${item.type}/${item.slug}`} ...${item} />`)}
+    </${Fragment}>
+  `
 }
 
-const root = createRoot( document.getElementById( 'satispress-repository' ) );
-root.render( html`<${ App } />` );
+function App () {
+  const [isManaging, setIsManaging] = useState(false)
+
+  const { packages, loadingError } = useSelect((select) => ({
+    packages: select(STORE_KEY).getPackages(),
+    loadingError: select(STORE_KEY).getResolutionError('getPackages', [])
+  }), [])
+
+  if (loadingError) {
+    return html`<${Notice} status="error" isDismissible=${false}>${getErrorMessage(loadingError)}</${Notice}>`
+  }
+
+  if (!packages) {
+    return html`<${Spinner} />`
+  }
+
+  return html`
+    <${Fragment}>
+      <${Repository} packages=${packages} onManage=${() => setIsManaging(true)} />
+      ${isManaging && html`<${PackageManager} packages=${packages} onClose=${() => setIsManaging(false)} />`}
+    </${Fragment}>
+  `
+}
+
+const container = document.getElementById('satispress-repository-packages')
+
+if (container) {
+  createRoot(container).render(html`<${App} />`)
+}

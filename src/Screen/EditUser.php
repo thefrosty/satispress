@@ -1,112 +1,96 @@
 <?php
-/**
- * Edit User screen provider.
- *
- * @package SatisPress
- * @license GPL-2.0-or-later
- * @since 0.3.0
- */
 
-declare ( strict_types = 1 );
+declare(strict_types=1);
 
-namespace SatisPress\Screen;
+namespace TheFrosty\SatisPress\Screen;
 
-use Cedaro\WP\Plugin\AbstractHookProvider;
-use SatisPress\Authentication\ApiKey\ApiKey;
-use SatisPress\Authentication\ApiKey\ApiKeyRepository;
-use SatisPress\Capabilities;
-use WP_User;
-
-use function printf;
-use function SatisPress\get_edited_user_id;
-use function SatisPress\preload_rest_data;
+use TheFrosty\SatisPress\Capabilities;
+use TheFrosty\SatisPress\HTTP\Request;
+use TheFrosty\SatisPress\Provider\AdminAssets;
+use function current_user_can;
+use function esc_html_e;
+use function get_current_user_id;
+use function user_can;
+use function wp_enqueue_style;
 
 /**
- * Edit User screen provider class.
- *
- * @since 0.3.0
+ * Adds API keys to the screens that edit a user.
+ * @package TheFrosty\SatisPress\Screen
  */
-class EditUser extends AbstractHookProvider {
-	/**
-	 * API Key repository.
-	 *
-	 * @var ApiKeyRepository
-	 */
-	protected $api_keys;
+class EditUser extends AbstractScreen
+{
+    /**
+     * EditUser constructor.
+     * @param Request $request Current request.
+     */
+    public function __construct(private readonly Request $request)
+    {
+    }
 
-	/**
-	 * Create the setting screen.
-	 *
-	 * @param ApiKeyRepository $api_keys API Key repository.
-	 */
-	public function __construct( ApiKeyRepository $api_keys ) {
-		$this->api_keys = $api_keys;
-	}
+    /**
+     * Add class hooks.
+     */
+    public function addHooks(): void
+    {
+        $this->addAction('load-profile.php', [$this, 'loadScreen']);
+        $this->addAction('load-user-edit.php', [$this, 'loadScreen']);
+    }
 
-	/**
-	 * Register hooks.
-	 *
-	 * @since 0.3.0
-	 */
-	public function register_hooks() {
-		$user_id = get_edited_user_id();
+    /**
+     * Add the section if the current user can manage API keys, and the edited user can use them.
+     */
+    protected function loadScreen(): void
+    {
+        $user_id = $this->getEditedUserId();
 
-		// Only load the screen for users that can view or download packages.
-		if (
-			! user_can( $user_id, Capabilities::DOWNLOAD_PACKAGES )
-			&& ! user_can( $user_id, Capabilities::VIEW_PACKAGES )
-		) {
-			return;
-		}
+        if (!current_user_can(Capabilities::MANAGE_OPTIONS) || !$this->canUseApiKeys($user_id)) {
+            return;
+        }
 
-		add_action( 'load-profile.php', [ $this, 'load_screen' ] );
-		add_action( 'load-user-edit.php', [ $this, 'load_screen' ] );
-	}
+        $this->addAction('admin_enqueue_scripts', [$this, 'enqueueAssets']);
+        $this->addAction('edit_user_profile', [$this, 'renderApiKeysSection']);
+        $this->addAction('show_user_profile', [$this, 'renderApiKeysSection']);
+    }
 
-	/**
-	 * Set up the screen.
-	 *
-	 * @since 0.3.0
-	 */
-	public function load_screen() {
-		add_action( 'admin_enqueue_scripts', [ $this, 'enqueue_assets' ] );
-		add_action( 'edit_user_profile', [ $this, 'render_api_keys_section' ] );
-		add_action( 'show_user_profile', [ $this, 'render_api_keys_section' ] );
-	}
+    /**
+     * Enqueue the scripts and styles.
+     */
+    protected function enqueueAssets(): void
+    {
+        $user_id = $this->getEditedUserId();
 
-	/**
-	 * Enqueue assets.
-	 *
-	 * @since 0.3.0
-	 */
-	public function enqueue_assets() {
-		wp_enqueue_script( 'satispress-admin' );
-		wp_enqueue_style( 'satispress-admin' );
+        wp_enqueue_style(AdminAssets::ADMIN_STYLE);
+        $this->enqueueApiKeyManager($user_id, false);
+        $this->preloadRestData(['/satispress/v1/apikeys?user=' . $user_id]);
+    }
 
-		wp_enqueue_script( 'satispress-access' );
+    /**
+     * Render the section.
+     */
+    protected function renderApiKeysSection(): void
+    {
+        ?>
+        <h2><?php esc_html_e('SatisPress API Keys', 'satispress'); ?></h2>
+        <div id="satispress-api-key-manager"></div>
+        <?php
+    }
 
-		wp_localize_script(
-			'satispress-access',
-			'_satispressAccessData',
-			[
-				'editedUserId' => get_edited_user_id(),
-			]
-		);
+    /**
+     * Whether a user can view or download packages.
+     * @param int $user_id User ID.
+     * @return bool
+     */
+    private function canUseApiKeys(int $user_id): bool
+    {
+        return user_can($user_id, Capabilities::DOWNLOAD_PACKAGES) || user_can($user_id, Capabilities::VIEW_PACKAGES);
+    }
 
-		preload_rest_data(
-			[
-				'/satispress/v1/apikeys?user=' . get_edited_user_id(),
-			]
-		);
-	}
-
-	/**
-	 * Display the API Keys section.
-	 *
-	 * @param WP_User $user WordPress user instance.
-	 */
-	public function render_api_keys_section( WP_User $user ) {
-		printf( '<h2>%s</h2>', esc_html__( 'SatisPress API Keys', 'satispress' ) );
-		printf( '<div id="satispress-api-key-manager" data-user-id="%s"></div>', esc_attr( $user->ID ) );
-	}
+    /**
+     * Get the ID of the user being edited. The profile screen has no `user_id` parameter.
+     * @return int
+     */
+    private function getEditedUserId(): int
+    {
+        return (int)($this->request->get_query_params()['user_id'] ?? 0) ?: get_current_user_id();
+    }
 }

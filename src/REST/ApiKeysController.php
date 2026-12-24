@@ -1,426 +1,365 @@
 <?php
-/**
- * API Keys REST controller.
- *
- * @package SatisPress
- * @license GPL-2.0-or-later
- * @since 1.0.0
- */
 
-declare ( strict_types = 1 );
+declare(strict_types=1);
 
-namespace SatisPress\REST;
+namespace TheFrosty\SatisPress\REST;
 
-use SatisPress\Authentication\ApiKey\ApiKey;
-use SatisPress\Authentication\ApiKey\ApiKeyRepository;
-use SatisPress\Authentication\ApiKey\Factory;
-use SatisPress\Capabilities;
+use Override;
+use TheFrosty\SatisPress\Authentication\ApiKey\ApiKey;
+use TheFrosty\SatisPress\Authentication\ApiKey\ApiKeyRepository;
+use TheFrosty\SatisPress\Authentication\ApiKey\Factory;
+use TheFrosty\SatisPress\Capabilities;
 use WP_Error;
-use WP_Http as HTTP;
+use WP_Http;
 use WP_REST_Controller;
 use WP_REST_Request;
 use WP_REST_Response;
 use WP_REST_Server;
 use WP_User;
+use function __;
+use function array_map;
+use function current_user_can;
+use function get_current_user_id;
+use function get_user_by;
+use function register_rest_route;
+use function rest_authorization_required_code;
+use function rest_ensure_response;
+use function trim;
+
+// WP_REST_Controller names these methods.
+// phpcs:disable PSR1.Methods.CamelCapsMethodName.NotCamelCaps
 
 /**
- * API Keys REST controller class.
+ * REST API routes for users' API keys.
  *
- * @since 1.0.0
+ * Only the response that creates a key has the key itself. The others have an ID and its last four characters.
+ * @package TheFrosty\SatisPress\REST
  */
-class ApiKeysController extends WP_REST_Controller {
-	/**
-	 * API Key token pattern.
-	 */
-	final public const string TOKEN_PATTERN = '[A-Za-z0-9]{32}';
+class ApiKeysController extends WP_REST_Controller
+{
+    /**
+     * ApiKeysController constructor.
+     * @param string $namespace REST API namespace.
+     * @param string $rest_base Base of the routes.
+     * @param Factory $factory Creates API keys.
+     * @param ApiKeyRepository $repository API key repository.
+     */
+    public function __construct(
+        string $namespace,
+        string $rest_base,
+        private readonly Factory $factory,
+        private readonly ApiKeyRepository $repository
+    ) {
+        $this->namespace = $namespace;
+        $this->rest_base = $rest_base;
+    }
 
-	/**
-	 * API Key factory.
-	 *
-	 * @var Factory
-	 */
-	protected $factory;
+    /**
+     * Register the routes.
+     */
+    #[Override]
+    public function register_routes(): void
+    {
+        register_rest_route($this->namespace, "/{$this->rest_base}", [
+            [
+                'methods' => WP_REST_Server::READABLE,
+                'callback' => [$this, 'get_items'],
+                'permission_callback' => [$this, 'get_items_permissions_check'],
+                'show_in_index' => false,
+                'args' => $this->get_collection_params(),
+            ],
+            [
+                'methods' => WP_REST_Server::CREATABLE,
+                'callback' => [$this, 'create_item'],
+                'permission_callback' => [$this, 'create_item_permissions_check'],
+                'show_in_index' => false,
+                'args' => $this->get_endpoint_args_for_item_schema(WP_REST_Server::CREATABLE),
+            ],
+            'schema' => [$this, 'get_public_item_schema'],
+        ]);
 
-	/**
-	 * API Key repository.
-	 *
-	 * @var ApiKeyRepository
-	 */
-	protected $repository;
+        register_rest_route($this->namespace, "/{$this->rest_base}/(?P<id>" . ApiKey::ID_PATTERN . ')', [
+            [
+                'methods' => WP_REST_Server::DELETABLE,
+                'callback' => [$this, 'delete_item'],
+                'permission_callback' => [$this, 'delete_item_permissions_check'],
+                'show_in_index' => false,
+            ],
+            'args' => [
+                'id' => [
+                    'description' => __('The API key ID.', 'satispress'),
+                    'type' => 'string',
+                    'pattern' => '^' . ApiKey::ID_PATTERN . '$',
+                    'required' => true,
+                ],
+                'user' => [
+                    'description' => __('The ID of the user the API key belongs to.', 'satispress'),
+                    'type' => 'integer',
+                    'required' => true,
+                ],
+            ],
+            'schema' => [$this, 'get_public_item_schema'],
+        ]);
+    }
 
-	/**
-	 * Constructor.
-	 *
-	 * @since 1.0.0
-	 *
-	 * @param string           $namespace  The namespace for this controller's route.
-	 * @param string           $rest_base  The base of this controller's route.
-	 * @param Factory          $factory    API Key factory.
-	 * @param ApiKeyRepository $repository API key repository.
-	 */
-	public function __construct(
-		string $namespace,
-		string $rest_base,
-		Factory $factory,
-		ApiKeyRepository $repository
-	) {
-		$this->namespace  = $namespace;
-		$this->rest_base  = $rest_base;
-		$this->factory    = $factory;
-		$this->repository = $repository;
-	}
+    /**
+     * Check whether the current user can list API keys.
+     * @param WP_REST_Request $request Request.
+     * @return bool|WP_Error
+     */
+    #[Override]
+    public function get_items_permissions_check($request): bool|WP_Error
+    {
+        return $this->checkPermission(
+            $request,
+            'rest_cannot_read',
+            __('Sorry, you are not allowed to view API keys for this user.', 'satispress')
+        );
+    }
 
-	/**
-	 * Register the routes.
-	 *
-	 * @since 1.0.0
-	 *
-	 * @see register_rest_route()
-	 */
-	public function register_routes() {
-		register_rest_route(
-			$this->namespace,
-			'/' . $this->rest_base,
-			[
-				[
-					'methods'             => WP_REST_Server::READABLE,
-					'callback'            => [ $this, 'get_items' ],
-					'permission_callback' => [ $this, 'get_items_permissions_check' ],
-					'show_in_index'       => false,
-					'args'                => $this->get_collection_params(),
-				],
-				[
-					'methods'             => WP_REST_Server::CREATABLE,
-					'callback'            => [ $this, 'create_item' ],
-					'permission_callback' => [ $this, 'create_item_permissions_check' ],
-					'show_in_index'       => false,
-					'args'                => $this->get_endpoint_args_for_item_schema( WP_REST_Server::CREATABLE ),
-				],
-				'schema' => [ $this, 'get_public_item_schema' ],
-			]
-		);
+    /**
+     * List a user's API keys.
+     * @param WP_REST_Request $request Request.
+     * @return WP_REST_Response
+     */
+    #[Override]
+    public function get_items($request): WP_REST_Response
+    {
+        $api_keys = $this->repository->findForUser($this->getUser($request));
 
-		register_rest_route(
-			$this->namespace,
-			'/' . $this->rest_base . '/(?P<token>' . self::TOKEN_PATTERN . ')',
-			[
-				[
-					'methods'             => WP_REST_Server::DELETABLE,
-					'callback'            => [ $this, 'delete_item' ],
-					'permission_callback' => [ $this, 'delete_item_permissions_check' ],
-					'show_in_index'       => false,
-				],
-				'args'   => [
-					'context' => $this->get_context_param( [ 'default' => 'view' ] ),
-					'token'   => [
-						'type'              => 'string',
-						'pattern'           => self::TOKEN_PATTERN,
-						'required'          => true,
-						'sanitize_callback' => fn( $value ) => preg_replace( '/[^A-Za-z0-9]+/', '', (string) $value ),
-					],
-					'user'    => [
-						'description' => esc_html__( 'The ID for the user associated with the API Key.', 'satispress' ),
-						'type'        => 'integer',
-						'context'     => [ 'view', 'edit' ],
-						'required'    => true,
-					],
-				],
-				'schema' => [ $this, 'get_public_item_schema' ],
-			]
-		);
-	}
+        return rest_ensure_response(
+            array_map(
+                fn(ApiKey $api_key): array => $this->prepare_response_for_collection(
+                    $this->prepare_item_for_response($api_key, $request)
+                ),
+                $api_keys
+            )
+        );
+    }
 
-	/**
-	 * Check if a given request has access to view the resource.
-	 *
-	 * @since 1.0.0
-	 *
-	 * @param WP_REST_Request $request Full details about the request.
-	 * @return true|WP_Error True if the request has read access, WP_Error object otherwise.
-	 */
-	public function get_items_permissions_check( $request ) {
-		if ( ! current_user_can( Capabilities::MANAGE_OPTIONS ) ) {
-			return new WP_Error(
-				'rest_cannot_read',
-				esc_html__( 'Sorry, you are not allowed to view API keys.', 'satispress' ),
-				[ 'status' => rest_authorization_required_code() ]
-			);
-		}
+    /**
+     * Check whether the current user can create an API key.
+     * @param WP_REST_Request $request Request.
+     * @return bool|WP_Error
+     */
+    #[Override]
+    public function create_item_permissions_check($request): bool|WP_Error
+    {
+        return $this->checkPermission(
+            $request,
+            'rest_cannot_create',
+            __('Sorry, you are not allowed to create API keys for this user.', 'satispress')
+        );
+    }
 
-		$user = $this->get_user( $request['user'] );
-		if ( is_wp_error( $user ) ) {
-			return $user;
-		}
+    /**
+     * Create an API key.
+     * @param WP_REST_Request $request Request.
+     * @return WP_REST_Response|WP_Error
+     */
+    #[Override]
+    public function create_item($request): WP_REST_Response|WP_Error
+    {
+        $name = trim((string)$request['name']);
 
-		if ( ! current_user_can( 'edit_user', $request['user'] ) ) {
-			return new WP_Error(
-				'rest_cannot_read',
-				esc_html__( 'Sorry, you are not allowed to view API keys for this user.', 'satispress' ),
-				[ 'status' => rest_authorization_required_code() ]
-			);
-		}
+        if ($name === '') {
+            return new WP_Error(
+                'rest_missing_name',
+                __('Give the API key a name.', 'satispress'),
+                ['status' => WP_Http::BAD_REQUEST]
+            );
+        }
 
-		return true;
-	}
+        $api_key = $this->repository->save(
+            $this->factory->create($this->getUser($request), [
+                ApiKey::DATA_NAME => $name,
+                ApiKey::DATA_CREATED_BY => get_current_user_id(),
+            ])
+        );
 
-	/**
-	 * Retrieve a collection of API Keys.
-	 *
-	 * @since 1.0.0
-	 *
-	 * @param  WP_REST_Request $request Full data about the request.
-	 * @return WP_Error|WP_REST_Response
-	 */
-	public function get_items( $request ) {
-		$items = [];
+        $request->set_param('context', 'edit');
+        $response = $this->prepare_item_for_response($api_key, $request);
+        $response->set_status(WP_Http::CREATED);
 
-		$user     = get_user_by( 'id', $request['user'] );
-		$api_keys = $this->repository->find_for_user( $user );
+        return $response;
+    }
 
-		foreach ( $api_keys as $api_key ) {
-			$data    = $this->prepare_item_for_response( $api_key, $request );
-			$items[] = $this->prepare_response_for_collection( $data );
-		}
+    /**
+     * Check whether the current user can delete an API key.
+     * @param WP_REST_Request $request Request.
+     * @return bool|WP_Error
+     */
+    #[Override]
+    public function delete_item_permissions_check($request): bool|WP_Error
+    {
+        return $this->checkPermission(
+            $request,
+            'rest_cannot_delete',
+            __('Sorry, you are not allowed to delete API keys for this user.', 'satispress')
+        );
+    }
 
-		return rest_ensure_response( $items );
-	}
+    /**
+     * Delete an API key.
+     * @param WP_REST_Request $request Request.
+     * @return WP_REST_Response|WP_Error
+     */
+    #[Override]
+    public function delete_item($request): WP_REST_Response|WP_Error
+    {
+        $api_key = $this->repository->findForUserById($this->getUser($request), $request['id']);
 
-	/**
-	 * Check if a given request has access to create a resource.
-	 *
-	 * @param WP_REST_Request $request Full details about the request.
-	 * @return true|WP_Error True if the request has access to create items, WP_Error object otherwise.
-	 */
-	public function create_item_permissions_check( $request ) {
-		if ( ! current_user_can( Capabilities::MANAGE_OPTIONS ) ) {
-			return new WP_Error(
-				'rest_cannot_create',
-				esc_html__( 'Sorry, you are not allowed to create API keys.', 'satispress' ),
-				[ 'status' => rest_authorization_required_code() ]
-			);
-		}
+        if ($api_key === null) {
+            return new WP_Error(
+                'rest_resource_invalid_id',
+                __('Invalid API key ID.', 'satispress'),
+                ['status' => WP_Http::NOT_FOUND]
+            );
+        }
 
-		$user = $this->get_user( $request['user'] );
-		if ( is_wp_error( $user ) ) {
-			return $user;
-		}
+        $this->repository->revoke($api_key);
+        $request->set_param('context', 'edit');
 
-		if ( ! current_user_can( 'edit_user', $request['user'] ) ) {
-			return new WP_Error(
-				'rest_cannot_read',
-				esc_html__( 'Sorry, you are not allowed to create API keys for this user.', 'satispress' ),
-				[ 'status' => rest_authorization_required_code() ]
-			);
-		}
+        return new WP_REST_Response([
+            'deleted' => true,
+            'previous' => $this->prepare_item_for_response($api_key, $request)->get_data(),
+        ]);
+    }
 
-		return true;
-	}
+    /**
+     * Prepare an API key for a response.
+     * @param ApiKey $item API key.
+     * @param WP_REST_Request $request Request.
+     * @return WP_REST_Response
+     */
+    #[Override]
+    public function prepare_item_for_response($item, $request): WP_REST_Response
+    {
+        return new WP_REST_Response(
+            $this->filter_response_by_context($item->toArray(), $request['context'] ?? 'view')
+        );
+    }
 
-	/**
-	 * Create a resource.
-	 *
-	 * @since 1.0.0
-	 *
-	 * @param  WP_REST_Request $request Full details about the request.
-	 * @return WP_REST_Response|WP_Error Response object on success, or WP_Error object on failure.
-	 */
-	public function create_item( $request ) {
-		$user = get_user_by( 'id', $request['user'] );
+    /**
+     * Get the parameters for listing API keys.
+     * @return array
+     */
+    #[Override]
+    public function get_collection_params(): array
+    {
+        return [
+            'context' => $this->get_context_param(['default' => 'view']),
+            'user' => [
+                'description' => __('The ID of the user the API keys belong to.', 'satispress'),
+                'type' => 'integer',
+                'required' => true,
+            ],
+        ];
+    }
 
-		$api_key = $this->factory->create(
-			$user,
-			[
-				'name'       => sanitize_text_field( $request['name'] ),
-				'created_by' => get_current_user_id(),
-			]
-		);
+    /**
+     * Get the schema of an API key.
+     * @return array
+     */
+    #[Override]
+    public function get_item_schema(): array
+    {
+        return [
+            '$schema' => 'http://json-schema.org/draft-04/schema#',
+            'title' => 'apikey',
+            'type' => 'object',
+            'properties' => [
+                'created' => [
+                    'description' => __('The date the API key was created.', 'satispress'),
+                    'type' => 'string',
+                    'context' => ['view', 'edit'],
+                    'readonly' => true,
+                ],
+                'id' => [
+                    'description' => __('The API key ID.', 'satispress'),
+                    'type' => 'string',
+                    'context' => ['view', 'edit', 'embed'],
+                    'readonly' => true,
+                ],
+                'last_four' => [
+                    'description' => __('The last four characters of the API key.', 'satispress'),
+                    'type' => 'string',
+                    'context' => ['view', 'edit', 'embed'],
+                    'readonly' => true,
+                ],
+                'last_used' => [
+                    'description' => __('The date the API key was last used.', 'satispress'),
+                    'type' => 'string',
+                    'context' => ['view', 'edit'],
+                    'readonly' => true,
+                ],
+                'name' => [
+                    'description' => __('A name that describes what uses the API key.', 'satispress'),
+                    'type' => 'string',
+                    'context' => ['view', 'edit', 'embed'],
+                    'required' => true,
+                    'arg_options' => [
+                        'sanitize_callback' => 'sanitize_text_field',
+                    ],
+                ],
+                'token' => [
+                    'description' => __('The API key. Only the response that creates it has this.', 'satispress'),
+                    'type' => 'string',
+                    'context' => ['edit'],
+                    'readonly' => true,
+                ],
+                'user' => [
+                    'description' => __('The ID of the user the API key belongs to.', 'satispress'),
+                    'type' => 'integer',
+                    'context' => ['view', 'edit', 'embed'],
+                    'required' => true,
+                ],
+                'user_login' => [
+                    'description' => __('The username of the user the API key belongs to.', 'satispress'),
+                    'type' => 'string',
+                    'context' => ['view', 'edit'],
+                    'readonly' => true,
+                ],
+            ],
+        ];
+    }
 
-		$this->repository->save( $api_key );
+    /**
+     * Check whether the current user can manage the API keys of the requested user.
+     * @param WP_REST_Request $request Request.
+     * @param string $code Error code.
+     * @param string $message Error message.
+     * @return bool|WP_Error
+     */
+    private function checkPermission(WP_REST_Request $request, string $code, string $message): bool|WP_Error
+    {
+        $forbidden = new WP_Error($code, $message, ['status' => rest_authorization_required_code()]);
 
-		$request->set_param( 'context', 'edit' );
-		$response = $this->prepare_item_for_response( $api_key, $request );
-		$response = rest_ensure_response( $response );
-		$response->set_status( 201 );
+        // Check this first, so the response doesn't tell other users which users exist.
+        if (!current_user_can(Capabilities::MANAGE_OPTIONS)) {
+            return $forbidden;
+        }
 
-		return $response;
-	}
+        $user = $this->getUser($request);
 
-	/**
-	 * Check if a given request has access to delete a resource.
-	 *
-	 * @since 1.0.0
-	 *
-	 * @param WP_REST_Request $request Full details about the request.
-	 * @return true|WP_Error True if the request has access to delete the item, WP_Error object otherwise.
-	 */
-	public function delete_item_permissions_check( $request ) {
-		// Check capabilities before looking up the token so the response
-		// doesn't reveal whether a token exists.
-		if ( ! current_user_can( Capabilities::MANAGE_OPTIONS ) ) {
-			return new WP_Error(
-				'rest_cannot_delete',
-				esc_html__( 'Sorry, you are not allowed to delete API keys.', 'satispress' ),
-				[ 'status' => rest_authorization_required_code() ]
-			);
-		}
+        if ($user === null) {
+            return new WP_Error(
+                'rest_user_invalid_id',
+                __('Invalid user ID.', 'satispress'),
+                ['status' => WP_Http::NOT_FOUND]
+            );
+        }
 
-		$api_key = $this->repository->find_by_token( $request['token'] );
+        return current_user_can('edit_user', $user->ID) ? true : $forbidden;
+    }
 
-		if ( null === $api_key ) {
-			return new WP_Error(
-				'rest_resource_invalid_id',
-				esc_html__( 'Invalid API Key token.', 'satispress' ),
-				[ 'status' => HTTP::NOT_FOUND ]
-			);
-		}
-
-		if ( ! current_user_can( 'edit_user', $api_key->get_user()->ID ) ) {
-			return new WP_Error(
-				'rest_cannot_read',
-				esc_html__( 'Sorry, you are not allowed to delete API Keys for this user.', 'satispress' ),
-				[ 'status' => rest_authorization_required_code() ]
-			);
-		}
-
-		return true;
-	}
-
-	/**
-	 * Delete a resource.
-	 *
-	 * @since 1.0.0
-	 *
-	 * @param WP_REST_Request $request Full details about the request.
-	 * @return WP_REST_Response|WP_Error Response object on success, or WP_Error object on failure.
-	 */
-	public function delete_item( $request ) {
-		$api_key = $this->repository->find_by_token( $request['token'] );
-		$this->repository->revoke( $api_key );
-
-		$request->set_param( 'context', 'edit' );
-		$previous = $this->prepare_item_for_response( $api_key, $request );
-
-		$response = new WP_REST_Response();
-		$response->set_data(
-			[
-				'deleted'  => true,
-				'previous' => $previous->get_data(),
-			]
-		);
-
-		return $response;
-	}
-
-	/**
-	 * Retrieve the query parameters for collections of API Keys.
-	 *
-	 * @since 1.0.0
-	 *
-	 * @return array
-	 */
-	public function get_collection_params() {
-		return [
-			'context' => $this->get_context_param( [ 'default' => 'view' ] ),
-			'user'    => [
-				'description' => esc_html__( 'The ID for the user associated with the API Keys.', 'satispress' ),
-				'type'        => 'integer',
-				'required'    => true,
-			],
-		];
-	}
-
-	/**
-	 * Prepare a single API key output for response.
-	 *
-	 * @since 1.0.0
-	 *
-	 * @param ApiKey          $api_key API Key instance.
-	 * @param WP_REST_Request $request Request instance.
-	 * @return WP_REST_Response Response instance.
-	 */
-	public function prepare_item_for_response( $api_key, $request ) {
-		$data = $api_key->to_array();
-		$data = $this->filter_response_by_context( $data, $request['context'] );
-
-		return rest_ensure_response( $data );
-	}
-
-	/**
-	 * Retrieve the user an API key request is for.
-	 *
-	 * @since 4.0.0
-	 *
-	 * @param mixed $user_id User ID.
-	 * @return WP_User|WP_Error
-	 */
-	protected function get_user( mixed $user_id ): WP_User|WP_Error {
-		$user = get_user_by( 'id', (int) $user_id );
-
-		if ( ! $user instanceof WP_User ) {
-			return new WP_Error(
-				'rest_user_invalid_id',
-				esc_html__( 'Invalid user ID.', 'satispress' ),
-				[ 'status' => HTTP::NOT_FOUND ]
-			);
-		}
-
-		return $user;
-	}
-
-	/**
-	 * Get the package schema, conforming to JSON Schema.
-	 *
-	 * @since 1.0.0
-	 *
-	 * @return array
-	 */
-	public function get_item_schema() {
-		return [
-			'$schema'    => 'http://json-schema.org/draft-04/schema#',
-			'title'      => 'apikey',
-			'type'       => 'object',
-			'properties' => [
-				'created'    => [
-					'description' => esc_html__( 'The date the API key was created.', 'satispress' ),
-					'type'        => 'string',
-					'context'     => [ 'view', 'edit' ],
-					'readonly'    => true,
-				],
-				'last_used'  => [
-					'description' => esc_html__( 'The date the API key was last used.', 'satispress' ),
-					'type'        => 'string',
-					'context'     => [ 'view', 'edit' ],
-					'readonly'    => true,
-				],
-				'name'       => [
-					'description' => esc_html__( 'A descriptive name for the API key.', 'satispress' ),
-					'type'        => 'string',
-					'context'     => [ 'view', 'edit', 'embed' ],
-					'required'    => true,
-					'arg_options' => [
-						'sanitize_callback' => 'sanitize_text_field',
-					],
-				],
-				'token'      => [
-					'description' => esc_html__( 'The API Key token.', 'satispress' ),
-					'type'        => 'string',
-					'pattern'     => self::TOKEN_PATTERN,
-					'context'     => [ 'view', 'edit', 'embed' ],
-					'readonly'    => true,
-				],
-				'user'       => [
-					'description' => esc_html__( 'The ID for the user associated with the API Key.', 'satispress' ),
-					'type'        => 'integer',
-					'context'     => [ 'view', 'edit', 'embed' ],
-					'required'    => true,
-				],
-				'user_login' => [
-					'description' => esc_html__( 'The username for the user associated with the API key.', 'satispress' ),
-					'type'        => 'string',
-					'context'     => [ 'view', 'edit' ],
-					'readonly'    => true,
-				],
-			],
-		];
-	}
+    /**
+     * Get the user a request is about.
+     * @param WP_REST_Request $request Request.
+     * @return WP_User|null
+     */
+    private function getUser(WP_REST_Request $request): ?WP_User
+    {
+        return get_user_by('id', (int)$request['user']) ?: null;
+    }
 }

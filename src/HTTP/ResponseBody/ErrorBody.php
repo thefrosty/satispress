@@ -1,60 +1,34 @@
 <?php
-/**
- * HTTP error message body.
- *
- * @package SatisPress
- * @license GPL-2.0-or-later
- * @since 0.3.0
- */
 
-declare ( strict_types = 1 );
+declare(strict_types=1);
 
-namespace SatisPress\HTTP\ResponseBody;
+namespace TheFrosty\SatisPress\HTTP\ResponseBody;
 
-use WP_Http as HTTP;
+use Override;
+use WP_Http;
+use function esc_html;
+use function wp_die;
 
 /**
- * HTTP error message body class.
- *
- * @since 0.3.0
+ * WordPress' error page.
+ * @package TheFrosty\SatisPress\HTTP\ResponseBody
  */
-class ErrorBody implements ResponseBody {
-	/**
-	 * Error message.
-	 *
-	 * @var string
-	 */
-	protected $message;
+final readonly class ErrorBody implements ResponseBody
+{
+    /**
+     * ErrorBody constructor.
+     * @param string $message Message.
+     * @param int $status HTTP status code.
+     */
+    public function __construct(
+        private string $message,
+        private int $status = WP_Http::INTERNAL_SERVER_ERROR
+    ) {
+    }
 
-	/**
-	 * HTTP status code.
-	 *
-	 * @var int
-	 */
-	protected $status_code;
-
-	/**
-	 * Create an error message body.
-	 *
-	 * @since 0.3.0
-	 *
-	 * @param string $message     Error message.
-	 * @param int    $status_code Optional. HTTP status code.
-	 */
-	public function __construct( string $message, int $status_code = HTTP::INTERNAL_SERVER_ERROR ) {
-		$this->message     = $message;
-		$this->status_code = $status_code;
-	}
-
-	/**
-	 * Display the error message.
-	 *
-	 * @since 0.3.0
-	 */
-	public function emit() {
-		wp_die(
-			wp_kses_data( $this->message ),
-			absint( $this->status_code )
-		);
-	}
+    #[Override]
+    public function emit(): void
+    {
+        wp_die(esc_html($this->message), $this->status);
+    }
 }

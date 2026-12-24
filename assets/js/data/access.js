@@ -1,105 +1,72 @@
-import { apiFetch, data } from '../utils/index.js';
+import { apiFetch, data } from '@satispress/utils'
 
-const { createReduxStore, register } = data;
+const { createReduxStore, register } = data
 
-const STORE_KEY = 'satispress/access';
+const ROUTE = '/satispress/v1/apikeys'
+
+export const STORE_KEY = 'satispress/access'
 
 const DEFAULT_STATE = {
-	apiKeys: [],
-	userId: null,
-};
-
-const createApiKey = ( name, userId ) => async ( { dispatch, select } ) => {
-	const apiKeys = select.getApiKeys();
-
-	const result = await apiFetch( {
-		path: '/satispress/v1/apikeys',
-		method: 'POST',
-		data: {
-			name,
-			user: userId,
-		},
-	} )
-
-	dispatch.setApiKeys( [
-		...apiKeys,
-		result
-	] );
+  // API keys by user ID.
+  apiKeys: {}
 }
 
-const revokeApiKey = ( token, userId ) => async ( { dispatch, select } ) => {
-	await apiFetch( {
-		path: `/satispress/v1/apikeys/${ token }?user=${ userId }`,
-		method: 'DELETE',
-	} );
+const store = createReduxStore(STORE_KEY, {
+  reducer (state = DEFAULT_STATE, action) {
+    switch (action.type) {
+      case 'SET_API_KEYS':
+        return {
+          ...state,
+          apiKeys: {
+            ...state.apiKeys,
+            [action.userId]: action.apiKeys
+          }
+        }
+    }
 
-	const apiKeys = select.getApiKeys().filter( item => {
-		return token !== item.token;
-	} );
+    return state
+  },
 
-	dispatch.setApiKeys( apiKeys );
-}
+  actions: {
+    setApiKeys: (userId, apiKeys) => ({ type: 'SET_API_KEYS', userId, apiKeys }),
 
-function setApiKeys( apiKeys ) {
-	return {
-		type: 'SET_API_KEYS',
-		apiKeys: apiKeys,
-	};
-}
+    /**
+     * Create an API key. The result has the key itself, which the store doesn't keep.
+     */
+    createApiKey: (name, userId) => async ({ dispatch, select }) => {
+      const { token, ...apiKey } = await apiFetch({
+        path: ROUTE,
+        method: 'POST',
+        data: { name, user: userId }
+      })
 
-function setUserId( userId ) {
-	return {
-		type: 'SET_USER_ID',
-		userId: userId,
-	};
-}
+      dispatch.setApiKeys(userId, [...(select.getApiKeys(userId) || []), apiKey])
 
-const store = createReduxStore( STORE_KEY, {
-	reducer( state = DEFAULT_STATE, action ) {
-		switch ( action.type ) {
-			case 'SET_API_KEYS' :
-				return {
-					...state,
-					apiKeys: action.apiKeys,
-				};
+      return { ...apiKey, token }
+    },
 
-			case 'SET_USER_ID' :
-				return {
-					...state,
-					userId: action.userId,
-				};
-		}
+    revokeApiKey: (id, userId) => async ({ dispatch, select }) => {
+      await apiFetch({
+        path: `${ROUTE}/${id}?user=${userId}`,
+        method: 'DELETE'
+      })
 
-		return state;
-	},
-	actions: {
-		createApiKey,
-		revokeApiKey,
-		setApiKeys,
-		setUserId,
-	},
-	selectors: {
-		// The userId argument keys the resolver; the list itself is in state.
-		getApiKeys( state, userId ) {
-			return state.apiKeys || [];
-		},
-		getUserId( state ) {
-			return state.userId || null;
-		},
-	},
-	resolvers: {
-		// Takes the user ID as an argument rather than reading it from state:
-		// setUserId() runs in an effect after the first render, so the store's
-		// userId can still be null when this resolver first runs.
-		getApiKeys: ( userId ) => async ( { dispatch } ) => {
-			if ( ! userId ) {
-				return;
-			}
+      dispatch.setApiKeys(userId, select.getApiKeys(userId).filter((apiKey) => apiKey.id !== id))
+    }
+  },
 
-			const apiKeys = await apiFetch( { path: `/satispress/v1/apikeys?user=${ userId }` } );
-			dispatch.setApiKeys( apiKeys );
-		},
-	},
-} );
+  selectors: {
+    // Undefined until the keys have loaded.
+    getApiKeys: (state, userId) => state.apiKeys[userId]
+  },
 
-register( store );
+  resolvers: {
+    getApiKeys: (userId) => async ({ dispatch }) => {
+      if (userId) {
+        dispatch.setApiKeys(userId, await apiFetch({ path: `${ROUTE}?user=${userId}` }))
+      }
+    }
+  }
+})
+
+register(store)

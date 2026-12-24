@@ -2,16 +2,16 @@
 /**
  * SatisPress
  *
- * @package SatisPress
- * @author Brady Vercher <brady@blazersix.com>
+ * @package TheFrosty\SatisPress
+ * @copyright 2012 - 2026 Brady Vercher, Gary Jones and Austin Passy
  * @license GPL-2.0-or-later
  *
  * @wordpress-plugin
  * Plugin Name: SatisPress
  * Plugin URI: https://github.com/thefrosty/satispress
  * Description: Generate a Composer repository from installed WordPress plugins and themes.
- * Version: 4.2.1
- * Author: Austin
+ * Version: 5.0.0
+ * Author: Austin Passy
  * Author URI: https://austin.passy.co/
  * License: GPL-2.0-or-later
  * License URI: https://www.gnu.org/licenses/gpl-2.0.html
@@ -20,59 +20,54 @@
  * Requires at least: 7.0
  * Requires PHP: 8.4
  * Network: true
+ * Update URI: https://github.com/thefrosty/satispress
  * GitHub Plugin URI: thefrosty/satispress
  * Primary Branch: develop
  * Release Asset: true
  */
 
-declare ( strict_types = 1 );
+declare(strict_types=1);
 
-namespace SatisPress;
+namespace TheFrosty\SatisPress;
 
-// Exit if accessed directly.
-if ( ! \defined( 'ABSPATH' ) ) {
-	exit;
-}
+use function __;
+use function add_action;
+use function class_exists;
+use function current_user_can;
+use function defined;
+use function is_readable;
+use function sprintf;
+use function wp_admin_notice;
+
+defined('ABSPATH') || exit;
 
 /**
  * Plugin version.
- *
- * @var string
  */
-const VERSION = '4.2.1';
+const VERSION = '5.0.0';
 
-// Load the Composer autoloader.
-if ( file_exists( __DIR__ . '/vendor/autoload.php' ) ) {
-	require __DIR__ . '/vendor/autoload.php';
+// Release zips have their own autoloader. Composer installs use the site's.
+if (is_readable(__DIR__ . '/vendor/autoload.php')) {
+    require_once __DIR__ . '/vendor/autoload.php';
 }
 
-// Display a notice and bail if dependencies are missing.
-if ( ! function_exists( __NAMESPACE__ . '\autoloader_classmap' ) ) {
-	require_once __DIR__ . '/src/functions.php';
-	add_action( 'admin_notices', __NAMESPACE__ . '\display_missing_dependencies_notice' );
-	return;
+if (!class_exists(Bootstrap::class)) {
+    add_action('all_admin_notices', static function (): void {
+        if (!current_user_can('activate_plugins')) {
+            return;
+        }
+
+        wp_admin_notice(
+            sprintf(
+                /* translators: %s: documentation URL */
+                __('SatisPress is missing required dependencies. <a href="%s">Learn how to install SatisPress</a>.', 'satispress'),
+                'https://github.com/thefrosty/satispress/blob/develop/docs/installation.md'
+            ),
+            ['type' => 'error']
+        );
+    });
+
+    return;
 }
 
-// Autoload mapped classes.
-spl_autoload_register( __NAMESPACE__ . '\autoloader_classmap' );
-
-// Load the WordPress plugin administration API.
-require_once ABSPATH . 'wp-admin/includes/plugin.php';
-
-// Create a container and register a service provider.
-$satispress_container = new Container();
-$satispress_container->register( new ServiceProvider() );
-
-// Initialize the plugin and inject the container.
-$satispress = plugin()
-	->set_basename( plugin_basename( __FILE__ ) )
-	->set_directory( plugin_dir_path( __FILE__ ) )
-	->set_file( __DIR__ . '/satispress.php' )
-	->set_slug( 'satispress' )
-	->set_url( plugin_dir_url( __FILE__ ) )
-	->set_container( $satispress_container )
-	->register_hooks( $satispress_container->get( 'hooks.activation' ) )
-	->register_hooks( $satispress_container->get( 'hooks.deactivation' ) )
-	->register_hooks( $satispress_container->get( 'hooks.authentication' ) );
-
-add_action( 'plugins_loaded', [ $satispress, 'compose' ], 5 );
+Bootstrap::init(__FILE__);

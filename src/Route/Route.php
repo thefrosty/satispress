@@ -1,33 +1,23 @@
 <?php
-/**
- * Route interface.
- *
- * @package SatisPress
- * @license GPL-2.0-or-later
- * @since 0.3.0
- */
 
-declare ( strict_types = 1 );
+declare(strict_types=1);
 
-namespace SatisPress\Route;
+namespace TheFrosty\SatisPress\Route;
 
-use SatisPress\HTTP\Request;
-use SatisPress\HTTP\Response;
+use TheFrosty\SatisPress\HTTP\Request;
+use TheFrosty\SatisPress\HTTP\Response;
 
 /**
- * Route interface.
- *
- * @package SatisPress
- * @since 0.3.0
+ * Answers requests to one of SatisPress' URLs.
+ * @package TheFrosty\SatisPress\Route
  */
-interface Route {
-	/**
-	 * Handle a request.
-	 *
-	 * @since 0.3.0
-	 *
-	 * @param Request $request HTTP request.
-	 * @return Response
-	 */
-	public function handle( Request $request ): Response;
+interface Route
+{
+    /**
+     * Create the response to a request.
+     * @param Request $request Request.
+     * @return Response
+     * @throws \TheFrosty\SatisPress\Exception\HttpException If the request can't be answered.
+     */
+    public function handle(Request $request): Response;
 }

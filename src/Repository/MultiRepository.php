@@ -1,56 +1,36 @@
 <?php
-/**
- * Multi repository.
- *
- * @package SatisPress
- * @license GPL-2.0-or-later
- * @since 0.3.0
- */
 
-declare ( strict_types = 1 );
+declare(strict_types=1);
 
-namespace SatisPress\Repository;
+namespace TheFrosty\SatisPress\Repository;
 
-use SatisPress\Package;
+use Override;
+use function array_map;
+use function array_merge;
+use function array_values;
 
 /**
- * Multi repository class.
- *
- * @since 0.3.0
+ * Several repositories as one.
+ * @package TheFrosty\SatisPress\Repository
  */
-class MultiRepository extends AbstractRepository implements PackageRepository {
-	/**
-	 * Array of package repositories.
-	 *
-	 * @var PackageRepository[]
-	 */
-	protected $repositories = [];
+final class MultiRepository extends AbstractRepository
+{
+    /**
+     * MultiRepository constructor.
+     * @param PackageRepository[] $repositories Repositories.
+     */
+    public function __construct(private readonly array $repositories)
+    {
+    }
 
-	/**
-	 * Create a multi repository.
-	 *
-	 * @since 0.3.0
-	 *
-	 * @param array $repositories Array of package repositories.
-	 */
-	public function __construct( array $repositories ) {
-		$this->repositories = $repositories;
-	}
-
-	/**
-	 * Retrieve all packages in the repository.
-	 *
-	 * @since 0.3.0
-	 *
-	 * @return Package[]
-	 */
-	public function all(): array {
-		$packages = [];
-
-		foreach ( $this->repositories as $repository ) {
-			$packages = array_merge( $packages, $repository->all() );
-		}
-
-		return $packages;
-	}
+    #[Override]
+    public function all(): array
+    {
+        return array_merge(
+            ...array_map(
+                static fn(PackageRepository $repository): array => $repository->all(),
+                array_values($this->repositories)
+            )
+        );
+    }
 }

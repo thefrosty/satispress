@@ -1,136 +1,100 @@
 <?php
-/**
- * Package release.
- *
- * @package SatisPress
- * @license GPL-2.0-or-later
- * @since 0.3.0
- */
 
-declare ( strict_types = 1 );
+declare(strict_types=1);
 
-namespace SatisPress;
+namespace TheFrosty\SatisPress;
+
+use function add_query_arg;
+use function network_home_url;
+use function sprintf;
 
 /**
- * Package release class.
- *
- * @since 0.3.0
+ * A version of a package.
+ * @package TheFrosty\SatisPress
  */
-class Release {
-	/**
-	 * Package.
-	 *
-	 * @var Package
-	 */
-	protected $package;
+final readonly class Release
+{
+    /**
+     * Version in the URL that always downloads the latest release.
+     */
+    public const string VERSION_LATEST = 'latest';
 
-	/**
-	 * Source URL.
-	 *
-	 * @var string
-	 */
-	protected $source_url;
+    /**
+     * Release constructor.
+     * @param Package $package Package.
+     * @param string $version Version.
+     * @param string $source_url URL to download the release from, when it isn't archived yet.
+     */
+    public function __construct(
+        private Package $package,
+        private string $version,
+        private string $source_url = ''
+    ) {
+    }
 
-	/**
-	 * Version.
-	 *
-	 * @var string
-	 */
-	protected $version;
+    /**
+     * Get the URL a package's version is downloaded from.
+     * @param string $slug Package slug.
+     * @param string $version Version.
+     * @return string
+     */
+    public static function createDownloadUrl(string $slug, string $version): string
+    {
+        return network_home_url(sprintf('/satispress/%s/%s', $slug, $version));
+    }
 
-	/**
-	 * Create a release.
-	 *
-	 * @since 0.3.0
-	 *
-	 * @param Package $package    Package.
-	 * @param string  $version    Version.
-	 * @param string  $source_url Optional. Release source URL.
-	 */
-	public function __construct( Package $package, string $version, string $source_url = '' ) {
-		$this->package    = $package;
-		$this->version    = $version;
-		$this->source_url = $source_url;
-	}
+    /**
+     * Get the URL Composer downloads the release from.
+     * @param array $args Optional query parameters.
+     * @return string
+     */
+    public function getDownloadUrl(array $args = []): string
+    {
+        return add_query_arg($args, self::createDownloadUrl($this->package->getSlug(), $this->version));
+    }
 
-	/**
-	 * Retrieve the URL to download the release.
-	 *
-	 * @since 0.3.0
-	 *
-	 * @param array $args Query parameters to add to the URL.
-	 * @return string
-	 */
-	public function get_download_url( array $args = [] ): string {
-		$url = sprintf(
-			'/satispress/%s/%s',
-			$this->get_package()->get_slug(),
-			$this->get_version()
-		);
+    /**
+     * Get the archive's path in storage.
+     * @return string
+     */
+    public function getFilePath(): string
+    {
+        return sprintf('%s/%s', $this->package->getSlug(), $this->getFile());
+    }
 
-		return add_query_arg( $args, network_home_url( $url ) );
-	}
+    /**
+     * Get the archive's file name.
+     * @return string
+     */
+    public function getFile(): string
+    {
+        return sprintf('%s-%s.zip', $this->package->getSlug(), $this->version);
+    }
 
-	/**
-	 * Retrieve the relative path to a release artifact.
-	 *
-	 * @since 0.3.0
-	 *
-	 * @return string
-	 */
-	public function get_file_path(): string {
-		return sprintf(
-			'%1$s/%2$s',
-			$this->get_package()->get_slug(),
-			$this->get_file()
-		);
-	}
+    /**
+     * Get the package.
+     * @return Package
+     */
+    public function getPackage(): Package
+    {
+        return $this->package;
+    }
 
-	/**
-	 * Retrieve the name of the file.
-	 *
-	 * @since 0.3.0
-	 *
-	 * @return string
-	 */
-	public function get_file(): string {
-		return sprintf(
-			'%1$s-%2$s.zip',
-			$this->get_package()->get_slug(),
-			$this->get_version()
-		);
-	}
+    /**
+     * Get the URL to download the release from, when it isn't archived yet.
+     * @return string URL, or an empty string if there's none.
+     */
+    public function getSourceUrl(): string
+    {
+        return $this->source_url;
+    }
 
-	/**
-	 * Retrieve the package.
-	 *
-	 * @since 0.3.0
-	 *
-	 * @return Package
-	 */
-	public function get_package(): Package {
-		return $this->package;
-	}
-
-	/**
-	 * Retrieve the source URL for a release.
-	 *
-	 * @since 0.3.0
-	 *
-	 * @return string
-	 */
-	public function get_source_url(): string {
-		return $this->source_url;
-	}
-
-	/**
-	 * Retrieve the version number for the release.
-	 *
-	 * @since 0.3.0
-	 *
-	 * @return string
-	 */
-	public function get_version(): string {
-		return $this->version;
-	}
+    /**
+     * Get the version.
+     * @return string
+     */
+    public function getVersion(): string
+    {
+        return $this->version;
+    }
 }

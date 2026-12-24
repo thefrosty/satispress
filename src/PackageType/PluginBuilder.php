@@ -1,108 +1,80 @@
 <?php
-/**
- * Plugin builder.
- *
- * @package SatisPress
- * @license GPL-2.0-or-later
- * @since 0.3.0
- */
 
-declare ( strict_types = 1 );
+declare(strict_types=1);
 
-namespace SatisPress\PackageType;
+namespace TheFrosty\SatisPress\PackageType;
 
-use SatisPress\Package;
-
-use function SatisPress\is_plugin_file;
+use Override;
+use TheFrosty\SatisPress\Package;
+use function basename;
+use function dirname;
+use function get_plugin_data;
+use const WP_PLUGIN_DIR;
 
 /**
- * Plugin builder class.
- *
- * @since 0.3.0
+ * Builds a plugin.
+ * @package TheFrosty\SatisPress\PackageType
  */
-final class PluginBuilder extends PackageBuilder {
-	/**
-	 * Set the plugin basename.
-	 *
-	 * @param string $basename Relative path from the main plugin directory.
-	 * @return PluginBuilder
-	 */
-	public function set_basename( string $basename ): self {
-		return $this->set( 'basename', $basename );
-	}
+final class PluginBuilder extends PackageBuilder
+{
+    /**
+     * Create the plugin.
+     * @return Plugin
+     */
+    #[Override]
+    public function build(): Plugin
+    {
+        return new Plugin(...$this->arguments, load_releases: $this->getReleaseLoader());
+    }
 
-	/**
-	 * Create a plugin from source.
-	 *
-	 * @since 0.3.0
-	 *
-	 * @param string $plugin_file Relative path to the main plugin file.
-	 * @param array  $plugin_data Optional. Array of plugin data.
-	 * @return PluginBuilder
-	 */
-	public function from_source( string $plugin_file, array $plugin_data = [] ): self {
-		$slug = $this->get_slug_from_plugin_file( $plugin_file );
+    /**
+     * Set the plugin file.
+     * @param string $basename Plugin file, relative to the plugins directory.
+     * @return static
+     */
+    public function setBasename(string $basename): static
+    {
+        return $this->set('basename', $basename);
+    }
 
-		// Account for single-file plugins.
-		$directory = '.' === \dirname( $plugin_file ) ? '' : \dirname( $plugin_file );
+    /**
+     * Use the details of an installed plugin.
+     * @param string $plugin_file Plugin file, relative to the plugins directory.
+     * @param array $plugin_data Optional plugin headers, as `get_plugins()` returns them.
+     * @return static
+     */
+    public function fromSource(string $plugin_file, array $plugin_data = []): static
+    {
+        $directory = dirname($plugin_file);
+        // Single-file plugins have no directory.
+        $is_single_file = $directory === '.';
 
-		if ( empty( $plugin_data ) ) {
-			$plugin_data = get_plugin_data( WP_PLUGIN_DIR . '/' . $plugin_file );
-		}
+        if ($plugin_data === []) {
+            $plugin_data = get_plugin_data(WP_PLUGIN_DIR . '/' . $plugin_file, false, false);
+        }
 
-		return $this
-			->set_author( $plugin_data['AuthorName'] )
-			->set_author_url( $plugin_data['AuthorURI'] )
-			->set_basename( $plugin_file )
-			->set_description( $plugin_data['Description'] )
-			->set_directory( WP_PLUGIN_DIR . '/' . $directory )
-			->set_name( $plugin_data['Name'] )
-			->set_homepage( $plugin_data['PluginURI'] )
-			->set_installed( true )
-			->set_installed_version( $plugin_data['Version'] )
-			->set_slug( $slug )
-			->set_type( 'plugin' )
-			->add_initial_releases();
-	}
+        return $this
+            ->setAuthor($plugin_data['AuthorName'])
+            ->setAuthorUrl($plugin_data['AuthorURI'])
+            ->setBasename($plugin_file)
+            ->setDescription($plugin_data['Description'])
+            ->setDirectory(WP_PLUGIN_DIR . ($is_single_file ? '' : "/{$directory}"))
+            ->setName($plugin_data['Name'])
+            ->setHomepage($plugin_data['PluginURI'])
+            ->setInstalled(true)
+            ->setInstalledVersion($plugin_data['Version'])
+            ->setSlug($is_single_file ? basename($plugin_file, '.php') : $directory)
+            ->setType(Package::TYPE_PLUGIN)
+            ->addInitialReleases();
+    }
 
-	/**
-	 * Set properties from an existing package.
-	 *
-	 * @since 0.3.0
-	 *
-	 * @param Package $package Package.
-	 * @return $this
-	 */
-	#[\Override]
-	public function with_package( Package $package ): PackageBuilder {
-		parent::with_package( $package );
+    #[Override]
+    public function withPackage(Package $package): static
+    {
+        if ($package instanceof Plugin) {
+            $this->setBasename($package->getBasename());
+        }
 
-		if ( $package instanceof Plugin ) {
-			$this->set_basename( $package->get_basename() );
-		}
-
-		return $this;
-	}
-
-	/**
-	 * Retrieve a plugin slug.
-	 *
-	 * @since 0.3.0
-	 *
-	 * @param string $plugin_file Plugin slug or relative path to the main plugin
-	 *                            file from the plugins directory.
-	 * @return string
-	 */
-	protected function get_slug_from_plugin_file( $plugin_file ): string {
-		if ( ! is_plugin_file( $plugin_file ) ) {
-			return $plugin_file;
-		}
-
-		$slug = \dirname( $plugin_file );
-
-		// Account for single file plugins.
-		$slug = '.' === $slug ? basename( $plugin_file, '.php' ) : $slug;
-
-		return $slug;
-	}
+        return parent::withPackage($package);
+    }
 }

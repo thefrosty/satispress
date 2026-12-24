@@ -31,11 +31,19 @@ $ curl https://example.com/satispress/packages.json \
    -u aUEZYqq6pXlMjdg8swe0rQgMCZAPJNaR:satispress
 ```
 
+### Storage
+
+SatisPress only stores a SHA-256 hash of each API Key, so someone who reads the database, or a backup of it, can't use the keys. That's also why a key is only shown once, when it's created. The list of keys shows the last four characters to help you tell them apart.
+
+If you lose a key, revoke it and create a new one.
+
+SatisPress 4 and earlier stored the keys themselves. The first request after updating to SatisPress 5 replaces them with their hashes. Clients can keep using the same keys, but you can't look them up in the dashboard anymore. Backups from before the update still have the keys, so consider replacing them if others can read those backups.
+
 ### Revoking Keys
 
 API Keys can be revoked in case they are compromised or if you need to remove access for a specific client.
 
-![Screenshot demonstrating how to revoke an API Key](images/revoke-api-keys.png)
+![Dialog that asks to confirm revoking an API key](images/revoke-api-keys.png)
 
 ## Basic Authentication Security
 
@@ -98,7 +106,7 @@ add_filter( 'map_meta_cap', function( $caps, $cap, $user_id, $args ) {
 	if ( 'satispress_view_package' === $cap || 'satispress_download_package' === $cap ) {
 		$package = $args[0] ?? null;
 
-		if ( $package instanceof \SatisPress\Package && ! my_user_can_access( $user_id, $package->get_slug() ) ) {
+		if ( $package instanceof \TheFrosty\SatisPress\Package && ! my_user_can_access( $user_id, $package->getSlug() ) ) {
 			return [ 'do_not_allow' ];
 		}
 	}

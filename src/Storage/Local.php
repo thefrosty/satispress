@@ -1,219 +1,189 @@
 <?php
+
+declare(strict_types=1);
+
+namespace TheFrosty\SatisPress\Storage;
+
+use FilesystemIterator;
+use Override;
+use TheFrosty\SatisPress\Exception\FileNotFound;
+use TheFrosty\SatisPress\Exception\InvalidFileName;
+use TheFrosty\SatisPress\HTTP\Response;
+use function dirname;
+use function file_exists;
+use function filemtime;
+use function hash_file;
+use function is_dir;
+use function is_file;
+use function ltrim;
+use function rename;
+use function rmdir;
+use function rtrim;
+use function touch;
+use function uniqid;
+use function unlink;
+use function validate_file;
+use function wp_mkdir_p;
+
 /**
- * Local storage adapter.
- *
- * @package SatisPress
- * @license GPL-2.0-or-later
- * @since 0.3.0
+ * Stores archives in a directory on the server.
+ * @package TheFrosty\SatisPress\Storage
  */
+class Local implements Storage
+{
+    private const string ARCHIVE_EXTENSION = 'zip';
 
-declare ( strict_types = 1 );
+    /**
+     * Absolute path of the directory, with a trailing slash.
+     * @var string
+     */
+    private readonly string $base_directory;
 
-namespace SatisPress\Storage;
+    /**
+     * Local constructor.
+     * @param string $base_directory Absolute path of the directory.
+     */
+    public function __construct(string $base_directory)
+    {
+        $this->base_directory = rtrim($base_directory, '/') . '/';
+    }
 
-use DirectoryIterator;
-use SatisPress\Exception\FileNotFound;
-use SatisPress\HTTP\Response;
+    #[Override]
+    public function checksum(string $algorithm, string $file): string
+    {
+        $filename = $this->getAbsolutePath($file);
 
-/**
- * Local storage adapter class.
- *
- * @since 0.3.0
- */
-class Local implements Storage {
-	/**
-	 * Base directory.
-	 *
-	 * @var string
-	 */
-	protected $base_directory = '';
+        if (!is_file($filename)) {
+            throw FileNotFound::forInvalidChecksum($filename);
+        }
 
-	/**
-	 * Constructor.
-	 *
-	 * @since 0.3.0
-	 *
-	 * @param string $base_directory Base storage directory.
-	 */
-	public function __construct( string $base_directory ) {
-		$this->set_base_directory( $base_directory );
-	}
+        return (string)hash_file($algorithm, $filename);
+    }
 
-	/**
-	 * Retrieve the hash value of the contents of a file.
-	 *
-	 * @since 0.3.0
-	 *
-	 * @param string $algorithm Algorithm.
-	 * @param string $file      Relative file path.
-	 * @throws FileNotFound If the file doesn't exist.
-	 * @return string
-	 */
-	public function checksum( string $algorithm, string $file ): string {
-		$filename = $this->get_absolute_path( $file );
+    #[Override]
+    public function delete(string $file): bool
+    {
+        $filename = $this->getAbsolutePath($file);
 
-		if ( ! file_exists( $filename ) ) {
-			throw FileNotFound::forInvalidChecksum( $filename );
-		}
+        if (!is_file($filename) || !unlink($filename)) {
+            return false;
+        }
 
-		return hash_file( $algorithm, $filename );
-	}
+        $directory = dirname($filename);
 
-	/**
-	 * Delete a file.
-	 *
-	 * @since 0.3.0
-	 *
-	 * @param string $file Relative file path.
-	 * @return bool
-	 */
-	public function delete( string $file ): bool {
-		// phpcs:ignore WordPress.WP.AlternativeFunctions.unlink_unlink
-		return unlink( $this->get_absolute_path( $file ) );
-	}
+        if ($directory . '/' !== $this->base_directory && !new FilesystemIterator($directory)->valid()) {
+            rmdir($directory);
+        }
 
-	/**
-	 * Whether a file exists.
-	 *
-	 * @since 0.3.0
-	 *
-	 * @param string $file Relative file path.
-	 * @return bool
-	 */
-	public function exists( string $file ): bool {
-		$filename = $this->get_absolute_path( $file );
-		return file_exists( $filename );
-	}
+        return true;
+    }
 
-	/**
-	 * List files.
-	 *
-	 * @since 0.3.0
-	 *
-	 * @param string $path Relative path.
-	 * @return array Array of relative file paths.
-	 */
-	public function list_files( string $path ): array {
-		$directory = $this->get_absolute_path( $path );
-		if ( ! file_exists( $directory ) ) {
-			return [];
-		}
+    #[Override]
+    public function exists(string $file): bool
+    {
+        return file_exists($this->getAbsolutePath($file));
+    }
 
-		$iterator = new DirectoryIterator( $directory );
-		if ( iterator_count( $iterator ) < 1 ) {
-			return [];
-		}
+    #[Override]
+    public function listDirectories(): array
+    {
+        $directories = [];
 
-		$files = [];
-		foreach ( $iterator as $fileinfo ) {
-			if ( ! $fileinfo->isFile() || 'zip' !== $fileinfo->getExtension() ) {
-				continue;
-			}
+        if (!is_dir($this->base_directory)) {
+            return $directories;
+        }
 
-			$files[] = $fileinfo->getFilename();
-		}
+        foreach (new FilesystemIterator($this->base_directory) as $file) {
+            if ($file->isDir()) {
+                $directories[] = $file->getFilename();
+            }
+        }
 
-		return $files;
-	}
+        return $directories;
+    }
 
-	/**
-	 * Retrieve the time a file or directory was last modified.
-	 *
-	 * Release artifacts are written once when they're archived, so this is
-	 * effectively the time SatisPress first stored the release.
-	 *
-	 * @since 4.0.0
-	 *
-	 * @param string $file Relative file or directory path.
-	 * @throws FileNotFound If the file doesn't exist.
-	 * @return int Unix timestamp.
-	 */
-	public function modified_time( string $file ): int {
-		$filename = $this->get_absolute_path( $file );
-		$time     = file_exists( $filename ) ? filemtime( $filename ) : false;
+    #[Override]
+    public function listFiles(string $path): array
+    {
+        $directory = $this->getAbsolutePath($path);
 
-		if ( false === $time ) {
-			throw FileNotFound::forInvalidModifiedTime( $filename );
-		}
+        if (!is_dir($directory)) {
+            return [];
+        }
 
-		return $time;
-	}
+        $files = [];
 
-	/**
-	 * Move a file.
-	 *
-	 * @since 0.3.0
-	 *
-	 * @param string $source      Absolute path to a file on the local file system.
-	 * @param string $destination Relative destination path; includes the file name.
-	 * @return bool
-	 */
-	public function move( string $source, string $destination ): bool {
-		$filename = $this->get_absolute_path( $destination );
+        foreach (new FilesystemIterator($directory) as $file) {
+            if ($file->isFile() && $file->getExtension() === self::ARCHIVE_EXTENSION) {
+                $files[] = $file->getFilename();
+            }
+        }
 
-		if ( ! wp_mkdir_p( \dirname( $filename ) ) ) {
-			return false;
-		}
+        return $files;
+    }
 
-		// phpcs:ignore WordPress.WP.AlternativeFunctions.rename_rename
-		if ( ! rename( $source, $filename ) ) {
-			return false;
-		}
+    #[Override]
+    public function modifiedTime(string $file): int
+    {
+        $filename = $this->getAbsolutePath($file);
+        $time = file_exists($filename) ? filemtime($filename) : false;
 
-		// Stamp the artifact with the time it was stored, since rename()
-		// keeps the source file's modified time.
-		// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_touch
-		touch( $filename );
+        return $time === false ? throw FileNotFound::forInvalidModifiedTime($filename) : $time;
+    }
 
-		return true;
-	}
+    #[Override]
+    public function move(string $source, string $destination): bool
+    {
+        $filename = $this->getAbsolutePath($destination);
 
-	/**
-	 * Send a file for client download.
-	 *
-	 * @since 0.3.0
-	 *
-	 * @param string $file Relative file path.
-	 * @return Response
-	 */
-	public function send( string $file ): Response {
-		$filename = $this->get_absolute_path( $file );
-		return Response::for_file( $filename );
-	}
+        if (!wp_mkdir_p(dirname($filename))) {
+            return false;
+        }
 
-	/**
-	 * Retrieve the base storage directory.
-	 *
-	 * @since 0.3.0
-	 *
-	 * @return string
-	 */
-	public function get_base_directory(): string {
-		return $this->base_directory;
-	}
+        // The source can be on another disk, where moving it means copying it. Give it its final name once it's
+        // complete, so a download at the same time never gets part of a file.
+        $temporary = $filename . '.' . uniqid();
 
-	/**
-	 * Set the base storage directory.
-	 *
-	 * @since 0.3.0
-	 *
-	 * @param string $directory Absolute path.
-	 * @return $this
-	 */
-	public function set_base_directory( string $directory ): Storage {
-		$this->base_directory = rtrim( $directory, '/' ) . '/';
-		return $this;
-	}
+        if (!rename($source, $temporary)) {
+            return false;
+        }
 
-	/**
-	 * Join a relative path with the base storage directory.
-	 *
-	 * @since 0.3.0
-	 *
-	 * @param string $path Relative path.
-	 * @return string
-	 */
-	public function get_absolute_path( string $path = '' ): string {
-		return $this->get_base_directory() . ltrim( $path, '/' );
-	}
+        // Moving a file keeps its modified time, but this has to be the time it was stored.
+        touch($temporary);
+
+        return rename($temporary, $filename);
+    }
+
+    #[Override]
+    public function send(string $file): Response
+    {
+        return Response::forFile($this->getAbsolutePath($file));
+    }
+
+    /**
+     * Get the absolute path of the directory.
+     * @return string Path with a trailing slash.
+     */
+    public function getBaseDirectory(): string
+    {
+        return $this->base_directory;
+    }
+
+    /**
+     * Get the absolute path of a file.
+     * @param string $path Optional path in storage.
+     * @return string
+     * @throws InvalidFileName If the path leaves the directory.
+     */
+    public function getAbsolutePath(string $path = ''): string
+    {
+        $path = ltrim($path, '/');
+        $result = validate_file($path);
+
+        if ($result !== 0) {
+            throw InvalidFileName::withValidationCode($path, $result);
+        }
+
+        return $this->base_directory . $path;
+    }
 }

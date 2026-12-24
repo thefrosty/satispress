@@ -1,235 +1,189 @@
 <?php
-/**
- * Composer repository transformer.
- *
- * @package SatisPress
- * @license GPL-2.0-or-later
- * @since 0.3.0
- */
 
-declare ( strict_types = 1 );
+declare(strict_types=1);
 
-namespace SatisPress\Transformer;
+namespace TheFrosty\SatisPress\Transformer;
 
 use DateTimeInterface;
+use Override;
 use Psr\Log\LoggerInterface;
-use SatisPress\Capabilities;
-use SatisPress\Exception\FileNotFound;
-use SatisPress\Exception\SatispressException;
-use SatisPress\Package;
-use SatisPress\ReleaseManager;
-use SatisPress\Repository\PackageRepository;
-use SatisPress\Route\Metadata;
-use SatisPress\VersionParser;
+use TheFrosty\SatisPress\Exception\FileNotFound;
+use TheFrosty\SatisPress\Exception\SatispressException;
+use TheFrosty\SatisPress\Package;
+use TheFrosty\SatisPress\Release;
+use TheFrosty\SatisPress\ReleaseManager;
+use TheFrosty\SatisPress\Repository\PackageRepository;
+use TheFrosty\SatisPress\Route\Metadata;
+use TheFrosty\SatisPress\VersionParser;
 use UnexpectedValueException;
+use function array_filter;
+use function array_map;
+use function array_values;
+use function esc_url_raw;
+use function sort;
 
 /**
- * Composer repository transformer class.
- *
- * @since 0.3.0
+ * Turns packages into the format of a Composer 2 repository.
+ * @package TheFrosty\SatisPress\Transformer
  */
-class ComposerRepositoryTransformer implements PackageRepositoryTransformer {
-	/**
-	 * Composer versions that can't read Composer v2 repository metadata.
-	 *
-	 * @var string
-	 */
-	const COMPOSER_V1_VERSIONS = '<2.0';
+readonly class ComposerRepositoryTransformer implements PackageRepositoryTransformer
+{
+    /**
+     * Composer versions that get a warning.
+     */
+    public const string COMPOSER_V1_VERSIONS = '<2.0';
 
-	/**
-	 * Warning shown to Composer v1 clients.
-	 *
-	 * @var string
-	 */
-	const COMPOSER_V1_WARNING = 'This SatisPress repository only supports Composer 2. Upgrade Composer to install its packages.';
+    /**
+     * Warning for Composer 1, which can't read this repository.
+     */
+    public const string COMPOSER_V1_WARNING = 'This SatisPress repository only supports Composer 2. '
+        . 'Upgrade Composer to install its packages.';
 
-	/**
-	 * Release manager.
-	 *
-	 * @var ReleaseManager
-	 */
-	protected $release_manager;
+    private const string CHECKSUM_ALGORITHM = 'sha1';
 
-	/**
-	 * Composer package transformer.
-	 *
-	 * @var PackageTransformer.
-	 */
-	protected $composer_transformer;
+    /**
+     * Packages that install plugins and themes in the right directory.
+     */
+    private const array REQUIREMENTS = ['composer/installers' => '^1.0 || ^2.0'];
 
-	/**
-	 * Logger.
-	 *
-	 * @var LoggerInterface
-	 */
-	protected $logger;
+    /**
+     * ComposerRepositoryTransformer constructor.
+     * @param PackageTransformer $composer_transformer Gives packages their Composer name and type.
+     * @param ReleaseManager $release_manager Release manager.
+     * @param VersionParser $version_parser Version parser.
+     * @param LoggerInterface $logger Logger.
+     */
+    public function __construct(
+        private PackageTransformer $composer_transformer,
+        private ReleaseManager $release_manager,
+        private VersionParser $version_parser,
+        private LoggerInterface $logger
+    ) {
+    }
 
-	/**
-	 * Version parser.
-	 *
-	 * @var VersionParser
-	 */
-	protected $version_parser;
+    /**
+     * Create the contents of `packages.json`.
+     * @param PackageRepository $repository Repository.
+     * @return array
+     */
+    #[Override]
+    public function transform(PackageRepository $repository): array
+    {
+        $names = array_map(
+            $this->getPackageName(...),
+            array_filter(
+                $repository->all(),
+                // An installed package always has a release, so there's no need to look in storage.
+                static fn(Package $package): bool => $package->isInstalled() || $package->hasReleases()
+            )
+        );
+        sort($names);
 
-	/**
-	 * Constructor.
-	 *
-	 * @since 0.3.0
-	 *
-	 * @param PackageTransformer $composer_transformer Composer package transformer.
-	 * @param ReleaseManager     $release_manager      Release manager.
-	 * @param VersionParser      $version_parser       Version parser.
-	 * @param LoggerInterface    $logger               Logger.
-	 */
-	public function __construct(
-		PackageTransformer $composer_transformer,
-		ReleaseManager $release_manager,
-		VersionParser $version_parser,
-		LoggerInterface $logger
-	) {
-		$this->composer_transformer = $composer_transformer;
-		$this->release_manager      = $release_manager;
-		$this->version_parser       = $version_parser;
-		$this->logger               = $logger;
-	}
+        return [
+            'packages' => [],
+            'metadata-url' => Metadata::getUrlTemplate(),
+            'available-packages' => $names,
+            'warning' => self::COMPOSER_V1_WARNING,
+            'warning-versions' => self::COMPOSER_V1_VERSIONS,
+        ];
+    }
 
-	/**
-	 * Transform a repository of packages into the packages.json root index.
-	 *
-	 * SatisPress serves Composer v2 metadata only. The root index lists the
-	 * available package names and a metadata URL template; Composer requests
-	 * each package's versions from that URL as needed.
-	 *
-	 * @since 0.3.0
-	 * @since 4.0.0 Returns the Composer v2 root index instead of inlining every package.
-	 *
-	 * @param PackageRepository $repository Package repository.
-	 * @return array
-	 */
-	public function transform( PackageRepository $repository ): array {
-		$names = [];
+    /**
+     * Get a package's Composer name.
+     * @param Package $package Package.
+     * @return string
+     */
+    public function getPackageName(Package $package): string
+    {
+        return $this->composer_transformer->transform($package)->getName();
+    }
 
-		foreach ( $repository->all() as $package ) {
-			/* @var Package $package Package. */
-			if ( ! $package->has_releases() ) {
-				continue;
-			}
+    /**
+     * Create the list of a package's versions, newest first.
+     *
+     * A release that can't be read is left out, so Composer can still install the others.
+     * @param Package $package Package.
+     * @return array<int, array>
+     */
+    public function transformPackage(Package $package): array
+    {
+        $package = $this->composer_transformer->transform($package);
 
-			$names[] = $this->get_package_name( $package );
-		}
+        return array_values(
+            array_filter(
+                array_map(
+                    fn(Release $release): ?array => $this->transformRelease($package, $release),
+                    $package->getReleases()
+                )
+            )
+        );
+    }
 
-		sort( $names );
+    /**
+     * Create the entry for a version.
+     * @param Package $package Package with its Composer name and type.
+     * @param Release $release Release.
+     * @return array|null Null if the release can't be installed.
+     */
+    private function transformRelease(Package $package, Release $release): ?array
+    {
+        $version = $release->getVersion();
+        $context = ['package' => $package->getName(), 'version' => $version];
 
-		return [
-			'packages'           => [],
-			'metadata-url'       => Metadata::get_url_template(),
-			'available-packages' => $names,
-			'warning'            => self::COMPOSER_V1_WARNING,
-			'warning-versions'   => self::COMPOSER_V1_VERSIONS,
-		];
-	}
+        if ($package->isInstalledRelease($release)) {
+            $this->archiveInstalledRelease($release, $context);
+        }
 
-	/**
-	 * Retrieve the Composer package name for a package.
-	 *
-	 * @since 4.0.0
-	 *
-	 * @param Package $package Package instance.
-	 * @return string
-	 */
-	public function get_package_name( Package $package ): string {
-		return $this->composer_transformer->transform( $package )->get_name();
-	}
+        try {
+            return [
+                'name' => $package->getName(),
+                'version' => $version,
+                'version_normalized' => $this->version_parser->normalize($version),
+                'dist' => [
+                    'type' => 'zip',
+                    'url' => $release->getDownloadUrl(),
+                    'shasum' => $this->release_manager->checksum(self::CHECKSUM_ALGORITHM, $release),
+                ],
+                'require' => self::REQUIREMENTS,
+                'type' => $package->getType(),
+                'authors' => [
+                    [
+                        'name' => $package->getAuthor(),
+                        'homepage' => esc_url_raw($package->getAuthorUrl()),
+                    ],
+                ],
+                'description' => $package->getDescription(),
+                'homepage' => $package->getHomepage(),
+                'published-time' => $this->release_manager
+                    ->publishedTime($release)
+                    ->format(DateTimeInterface::RFC3339),
+            ];
+        } catch (FileNotFound $exception) {
+            $this->logger->error(
+                'Package artifact could not be found for {package}:{version}.',
+                $context + ['exception' => $exception]
+            );
+        } catch (UnexpectedValueException $exception) {
+            $this->logger->error(
+                'Invalid version string for {package}:{version}.',
+                $context + ['exception' => $exception]
+            );
+        }
 
-	/**
-	 * Transform a package into the list of versions served from its metadata URL.
-	 *
-	 * @since 4.0.0
-	 *
-	 * @param Package $package Package instance.
-	 * @return array List of version data.
-	 */
-	public function transform_package( Package $package ): array {
-		if ( ! $package->has_releases() ) {
-			return [];
-		}
+        return null;
+    }
 
-		return array_values( $this->transform_item( $this->composer_transformer->transform( $package ) ) );
-	}
-
-	/**
-	 * Transform an item.
-	 *
-	 * @param Package $package Package instance.
-	 * @return array
-	 */
-	protected function transform_item( Package $package ): array {
-		$data = [];
-
-		foreach ( $package->get_releases() as $release ) {
-			// Cache the release in case an artifact doesn't already exist for
-			// the installed version.
-			if ( $package->is_installed() && $package->is_installed_release( $release ) ) {
-				try {
-					$release = $this->release_manager->archive( $release );
-				} catch ( SatispressException $e ) {
-					$this->logger->error(
-						'Error archiving {package}.',
-						[
-							'exception' => $e,
-							'package'   => $package->get_name(),
-						]
-					);
-				}
-			}
-
-			$version = $release->get_version();
-
-			try {
-				$data[ $version ] = [
-					'name'               => $package->get_name(),
-					'version'            => $version,
-					'version_normalized' => $this->version_parser->normalize( $version ),
-					'dist'               => [
-						'type'   => 'zip',
-						'url'    => $release->get_download_url(),
-						'shasum' => $this->release_manager->checksum( 'sha1', $release ),
-					],
-					'require'            => [
-						'composer/installers' => '^1.0 || ^2.0',
-					],
-					'type'               => $package->get_type(),
-					'authors'            => [
-						[
-							'name'     => $package->get_author(),
-							'homepage' => esc_url( $package->get_author_url() ),
-						],
-					],
-					'description'        => $package->get_description(),
-					'homepage'           => $package->get_homepage(),
-					'published-time'     => $this->release_manager->published_time( $release )->format( DateTimeInterface::RFC3339 ),
-				];
-			} catch ( FileNotFound $e ) {
-				$this->logger->error(
-					'Package artifact could not be found for {package}:{version}.',
-					[
-						'exception' => $e,
-						'package'   => $package->get_name(),
-						'version'   => $version,
-					]
-				);
-			} catch ( UnexpectedValueException $e ) {
-				$this->logger->error(
-					'Invalid version string for {package}:{version}.',
-					[
-						'exception' => $e,
-						'package'   => $package->get_name(),
-						'version'   => $version,
-					]
-				);
-			}
-		}
-
-		return $data;
-	}
+    /**
+     * Archive the installed release if it isn't yet, so Composer can download it.
+     * @param Release $release Release.
+     * @param array $context Context for the logger.
+     */
+    private function archiveInstalledRelease(Release $release, array $context): void
+    {
+        try {
+            $this->release_manager->archive($release);
+        } catch (SatispressException $exception) {
+            $this->logger->error('Error archiving {package}.', $context + ['exception' => $exception]);
+        }
+    }
 }

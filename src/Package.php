@@ -1,217 +1,153 @@
 <?php
-/**
- * Package interface.
- *
- * @package SatisPress
- * @license GPL-2.0-or-later
- * @since 0.3.0
- */
 
-declare ( strict_types = 1 );
+declare(strict_types=1);
 
-namespace SatisPress;
-
-use SatisPress\Exception\InvalidReleaseVersion;
+namespace TheFrosty\SatisPress;
 
 /**
- * Package interface.
- *
- * @since 0.3.0
+ * A plugin or theme that SatisPress can serve, and its releases.
+ * @package TheFrosty\SatisPress
  */
-interface Package {
-	/**
-	 * Retrieve the author.
-	 *
-	 * @since 0.3.0
-	 *
-	 * @return string
-	 */
-	public function get_author(): string;
+interface Package
+{
+    public const string TYPE_PLUGIN = 'plugin';
 
-	/**
-	 * Retrieve the author URL.
-	 *
-	 * @since 0.3.0
-	 *
-	 * @return string
-	 */
-	public function get_author_url(): string;
+    public const string TYPE_THEME = 'theme';
 
-	/**
-	 * Retrieve the description.
-	 *
-	 * @since 0.3.0
-	 *
-	 * @return string
-	 */
-	public function get_description(): string;
+    /**
+     * Get the author's name.
+     * @return string
+     */
+    public function getAuthor(): string;
 
-	/**
-	 * Retrieve the package directory.
-	 *
-	 * @since 0.3.0
-	 *
-	 * @return string
-	 */
-	public function get_directory(): string;
+    /**
+     * Get the author's URL.
+     * @return string
+     */
+    public function getAuthorUrl(): string;
 
-	/**
-	 * Retrieve the list of files in the package.
-	 *
-	 * @since 0.3.0
-	 *
-	 * @param array $excludes Optional. Array of file names to exclude.
-	 * @return array
-	 */
-	public function get_files( array $excludes = [] ): array;
+    /**
+     * Get the description.
+     * @return string
+     */
+    public function getDescription(): string;
 
-	/**
-	 * Retrieve the homepage URL.
-	 *
-	 * @since 0.3.0
-	 *
-	 * @return string
-	 */
-	public function get_homepage(): string;
+    /**
+     * Get the absolute path of the directory the package is installed in.
+     * @return string Path with a trailing slash.
+     */
+    public function getDirectory(): string;
 
-	/**
-	 * Retrieve the name.
-	 *
-	 * @since 0.3.0
-	 *
-	 * @return string
-	 */
-	public function get_name(): string;
+    /**
+     * Get the absolute paths of the installed files and directories to archive.
+     * @param string[] $excludes Names of top-level files and directories to leave out.
+     * @return string[]
+     * @throws \TheFrosty\SatisPress\Exception\PackageNotInstalled If the package isn't installed.
+     */
+    public function getFiles(array $excludes = []): array;
 
-	/**
-	 * Retrieve the path to a file in the package.
-	 *
-	 * @since 0.3.0
-	 *
-	 * @param string $path Optional. Path relative to the package root.
-	 * @return string
-	 */
-	public function get_path( string $path = '' ): string;
+    /**
+     * Get the package's URL.
+     * @return string
+     */
+    public function getHomepage(): string;
 
-	/**
-	 * Retrieve the slug.
-	 *
-	 * @since 0.3.0
-	 *
-	 * @return string
-	 */
-	public function get_slug(): string;
+    /**
+     * Get the name.
+     * @return string
+     */
+    public function getName(): string;
 
-	/**
-	 * Retrieve the package type.
-	 *
-	 * @since 0.3.0
-	 *
-	 * @return string
-	 */
-	public function get_type(): string;
+    /**
+     * Get the absolute path of a file in the package's directory.
+     * @param string $path Optional relative path.
+     * @return string
+     */
+    public function getPath(string $path = ''): string;
 
-	/**
-	 * Whether the package is installed.
-	 *
-	 * @since 0.3.0
-	 *
-	 * @return bool
-	 */
-	public function is_installed(): bool;
+    /**
+     * Get the slug.
+     * @return string
+     */
+    public function getSlug(): string;
 
-	/**
-	 * Whether the package has any releases.
-	 *
-	 * @since 0.3.0
-	 *
-	 * @return bool
-	 */
-	public function has_releases(): bool;
+    /**
+     * Get the type, usually one of this interface's `TYPE_*` constants.
+     * @return string
+     */
+    public function getType(): string;
 
-	/**
-	 * Retrieve a release by version.
-	 *
-	 * @since 0.3.0
-	 *
-	 * @param string $version Version string.
-	 * @throws InvalidReleaseVersion If the version is invalid.
-	 * @return Release
-	 */
-	public function get_release( string $version ): Release;
+    /**
+     * Whether the package is installed.
+     * @return bool
+     */
+    public function isInstalled(): bool;
 
-	/**
-	 * Retrieve releases.
-	 *
-	 * @since 0.3.0
-	 *
-	 * @return Release[]
-	 */
-	public function get_releases(): array;
+    /**
+     * Whether the package has any releases.
+     * @return bool
+     */
+    public function hasReleases(): bool;
 
-	/**
-	 * Retrieve the installed version.
-	 *
-	 * @since 0.3.0
-	 *
-	 * @return string
-	 */
-	public function get_installed_version(): string;
-	/**
-	 * Retrieve the installed release.
-	 *
-	 * @since 0.3.0
-	 *
-	 * @return Release
-	 */
-	public function get_installed_release(): Release;
+    /**
+     * Get a release by its version.
+     * @param string $version Version.
+     * @return Release
+     * @throws \TheFrosty\SatisPress\Exception\InvalidReleaseVersion If the package has no such release.
+     */
+    public function getRelease(string $version): Release;
 
-	/**
-	 * Whether a given release is the currently installed version.
-	 *
-	 * @since 0.3.0
-	 *
-	 * @param Release $release Release.
-	 * @return bool
-	 */
-	public function is_installed_release( Release $release ): bool;
+    /**
+     * Get the releases, newest first.
+     * @return array<int|string, Release> Releases keyed by version.
+     */
+    public function getReleases(): array;
 
-	/**
-	 * Retrieve the version for the latest release.
-	 *
-	 * @since 0.3.0
-	 *
-	 * @throws InvalidReleaseVersion If the package doesn't have any releases.
-	 * @return string
-	 */
-	public function get_latest_version(): string;
+    /**
+     * Get the installed version.
+     * @return string
+     * @throws \TheFrosty\SatisPress\Exception\PackageNotInstalled If the package isn't installed.
+     */
+    public function getInstalledVersion(): string;
 
-	/**
-	 * Retrieve the latest release.
-	 *
-	 * @since 0.3.0
-	 *
-	 * @throws InvalidReleaseVersion If the package doesn't have any releases.
-	 * @return Release
-	 */
-	public function get_latest_release(): Release;
+    /**
+     * Get the installed release.
+     * @return Release
+     * @throws \TheFrosty\SatisPress\Exception\PackageNotInstalled If the package isn't installed.
+     * @throws \TheFrosty\SatisPress\Exception\InvalidReleaseVersion If the installed version isn't one of the package's releases.
+     */
+    public function getInstalledRelease(): Release;
 
-	/**
-	 * Retrieve a link to download the latest release.
-	 *
-	 * @since 0.3.0
-	 *
-	 * @throws InvalidReleaseVersion If the package doesn't have any releases.
-	 * @return string
-	 */
-	public function get_latest_download_url(): string;
+    /**
+     * Whether a release is the installed one.
+     * @param Release $release Release.
+     * @return bool
+     */
+    public function isInstalledRelease(Release $release): bool;
 
-	/**
-	 * Whether an update is available.
-	 *
-	 * @since 0.3.0
-	 *
-	 * @return bool
-	 */
-	public function is_update_available(): bool;
+    /**
+     * Get the latest version.
+     * @return string
+     * @throws \TheFrosty\SatisPress\Exception\InvalidReleaseVersion If the package has no releases.
+     */
+    public function getLatestVersion(): string;
+
+    /**
+     * Get the latest release.
+     * @return Release
+     * @throws \TheFrosty\SatisPress\Exception\InvalidReleaseVersion If the package has no releases.
+     */
+    public function getLatestRelease(): Release;
+
+    /**
+     * Get the URL that always downloads the latest release.
+     * @return string
+     */
+    public function getLatestDownloadUrl(): string;
+
+    /**
+     * Whether a newer release than the installed one is available.
+     * @return bool
+     */
+    public function isUpdateAvailable(): bool;
 }
