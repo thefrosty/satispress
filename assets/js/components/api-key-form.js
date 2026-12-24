@@ -1,35 +1,9 @@
-import { components, data, element, html, i18n } from '@satispress/utils'
+import { components, element, html, i18n } from '@satispress/utils'
+import UserSearch from '@satispress/components/user-search'
 
-const { Button, SelectControl, TextControl } = components
-const { useSelect } = data
+const { Button, TextControl } = components
 const { forwardRef, useState } = element
 const { __ } = i18n
-
-const MAXIMUM_USERS = 100
-
-function UserSelect ({ capability, onChange, userId }) {
-  const users = useSelect((select) => select('core').getUsers({
-    _fields: 'id,name',
-    capabilities: capability,
-    context: 'view',
-    per_page: MAXIMUM_USERS
-  }), [capability])
-
-  const options = users
-    ? users.map(({ id, name }) => ({ value: id, label: name }))
-    : [{ value: userId, label: __('Loading…', 'satispress') }]
-
-  return html`
-    <${SelectControl}
-      label=${__('User', 'satispress')}
-      options=${options}
-      value=${userId}
-      onChange=${(value) => onChange(Number(value))}
-      __nextHasNoMarginBottom
-      __next40pxDefaultSize
-    />
-  `
-}
 
 /**
  * Form that creates an API key. Its ref is the name field.
@@ -66,7 +40,7 @@ const ApiKeyForm = forwardRef(({ canSelectUser, capability, onSelectUser, onSubm
   return html`
     <div className="satispress-api-key-form" role="group" aria-label=${__('Create an API key', 'satispress')}>
       ${canSelectUser && html`
-        <${UserSelect} capability=${capability} userId=${userId} onChange=${onSelectUser} />
+        <${UserSearch} capability=${capability} userId=${userId} onChange=${onSelectUser} />
       `}
       <${TextControl}
         ref=${ref}
