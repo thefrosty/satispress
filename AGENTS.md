@@ -74,6 +74,6 @@ Tests in `tests/unit` mirror `src/` and run on the WordPress test suite (wp-phpu
 
 1. Set the version in `satispress.php` (the header and `VERSION`) and `package.json`, and add it to `CHANGELOG.md`.
 2. Publish a GitHub release with the version as its tag, and _Set as a pre-release_ checked. `.github/workflows/publish.yml` builds `satispress.zip` with wp-utilities-dev's `publish-plugin` action and adds it to the release. It fails if the tag isn't the version in the plugin's header.
-3. When `satispress.zip` is on the release, edit it to _Set as the latest release_. Sites that installed the zip get the update from there, and Composer sites from Packagist. SatisPress 4 offers the source archive, without the dependencies, for a latest release that doesn't have its zip yet, so don't skip the pre-release.
+3. When `satispress.zip` is on the release, edit it to _Set as the latest release_. Sites that installed the zip get the update from there, and Composer sites from Packagist. SatisPress 4 offers the source archive, without the dependencies, for a latest release that doesn't have its zip yet, so don't skip the pre-release. `.github/workflows/store.yml` then updates the store's download with wp-utilities-dev's `edd-release` action.
 
 For a release candidate, do steps 1 and 2 with a version such as `5.0.0-RC1`, and leave it a pre-release. The plugin's version needs the suffix too, or sites that tested it aren't offered the final release.
