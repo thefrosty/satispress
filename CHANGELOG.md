@@ -11,7 +11,7 @@ SatisPress is now built on [thefrosty/wp-utilities](https://github.com/thefrosty
 * Other plugins can serve their own packages with the `satispress_repositories` filter, and store archives somewhere else with the `satispress_storage` filter. `ReleaseManager::archiveFile()` archives a release from a file on the same server. See [Extending SatisPress](docs/extending.md).
 * `wp satispress warm` archives and hashes releases ahead of time, and `wp satispress status` lists the managed packages. See [WP-CLI](docs/cli.md).
 * The Plugins screen says that updates are managed with Composer for Composer installs, and WordPress doesn't update them automatically.
-* API keys have to be confirmed before they're revoked.
+* API keys can be replaced with a new one, which is useful if you lose a key. Replacing and revoking a key have to be confirmed.
 * The user field for API keys searches by name, username and email address, so it works on sites with many users.
 
 ### Changed

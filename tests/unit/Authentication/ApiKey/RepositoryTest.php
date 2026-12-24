@@ -97,6 +97,36 @@ class RepositoryTest extends TestCase
         $this->assertNotNull($this->repository->findByToken((string)$kept->getToken()));
     }
 
+    public function testReplacementTakesOverFromTheOldKey(): void
+    {
+        $factory = new Factory();
+        $old = $this->repository->save($factory->create($this->user));
+        $kept = $this->repository->save($factory->create($this->user));
+        $new = $factory->create($this->user, [ApiKey::DATA_NAME => 'Laptop']);
+        // Fills the caches.
+        $this->assertNotNull($this->repository->findByToken((string)$old->getToken()));
+
+        $this->assertSame($new, $this->repository->replace($old, $new));
+
+        $this->assertNull($this->repository->findByToken((string)$old->getToken()));
+        $this->assertSame('Laptop', $this->repository->findByToken((string)$new->getToken())?->getName());
+        $this->assertNotNull($this->repository->findByToken((string)$kept->getToken()));
+        $this->assertCount(2, $this->repository->findForUser($this->user));
+    }
+
+    public function testKeyIsOnlyReplacedOnce(): void
+    {
+        $factory = new Factory();
+        $old = $this->repository->save($factory->create($this->user));
+        $first = $factory->create($this->user);
+        $second = $factory->create($this->user);
+
+        $this->assertSame($first, $this->repository->replace($old, $first));
+        $this->assertNull($this->repository->replace($old, $second));
+        $this->assertNotNull($this->repository->findByToken((string)$first->getToken()));
+        $this->assertNull($this->repository->findByToken((string)$second->getToken()));
+    }
+
     public function testUpdateChangesTheDetails(): void
     {
         $api_key = $this->repository->save(new Factory()->create($this->user, [ApiKey::DATA_NAME => 'Laptop']));

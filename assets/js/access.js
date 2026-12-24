@@ -17,7 +17,7 @@ function App () {
   const [error, setError] = useState('')
   const formRef = useRef()
 
-  const { createApiKey, revokeApiKey } = useDispatch(STORE_KEY)
+  const { createApiKey, replaceApiKey, revokeApiKey } = useDispatch(STORE_KEY)
   const { apiKeys, loadingError } = useSelect((select) => ({
     apiKeys: select(STORE_KEY).getApiKeys(userId),
     loadingError: select(STORE_KEY).getResolutionError('getApiKeys', [userId])
@@ -42,6 +42,17 @@ function App () {
     }
   }
 
+  const onReplace = async (apiKey) => {
+    setError('')
+    setNewApiKey(null)
+
+    try {
+      setNewApiKey(await replaceApiKey(apiKey.id, userId))
+    } catch (replaceError) {
+      setError(getErrorMessage(replaceError))
+    }
+  }
+
   const onRevoke = async (apiKey) => {
     setError('')
 
@@ -61,6 +72,12 @@ function App () {
     }
   }
 
+  const onCloseNewApiKey = () => {
+    setNewApiKey(null)
+    // The button that had the focus is gone.
+    formRef.current?.focus()
+  }
+
   const message = error || (loadingError && getErrorMessage(loadingError))
 
   return html`
@@ -69,7 +86,7 @@ function App () {
         <${Notice} status="error" isDismissible=${false}>${message}</${Notice}>
       `}
       ${newApiKey && html`
-        <${NewApiKey} key=${newApiKey.id} apiKey=${newApiKey} onClose=${() => setNewApiKey(null)} />
+        <${NewApiKey} key=${newApiKey.id} apiKey=${newApiKey} onClose=${onCloseNewApiKey} />
       `}
       <${ApiKeyForm}
         ref=${formRef}
@@ -79,7 +96,7 @@ function App () {
         onSelectUser=${onSelectUser}
         onSubmit=${onCreate}
       />
-      ${apiKeys && html`<${AccessTable} apiKeys=${apiKeys} onRevoke=${onRevoke} />`}
+      ${apiKeys && html`<${AccessTable} apiKeys=${apiKeys} onReplace=${onReplace} onRevoke=${onRevoke} />`}
       ${!apiKeys && !loadingError && html`<${Spinner} />`}
     </div>
   `

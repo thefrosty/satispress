@@ -8,7 +8,7 @@ msgstr ""
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "MIME-Version: 1.0\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
-"POT-Creation-Date: 2026-12-24T05:55:22+00:00\n"
+"POT-Creation-Date: 2026-12-24T16:27:28+00:00\n"
 "Project-Id-Version: SatisPress 5.0.0\n"
 "Report-Msgid-Bugs-To: https://github.com/thefrosty/satispress/issues\n"
 "X-Domain: satispress\n"
@@ -62,40 +62,40 @@ msgid "Manage Options"
 msgstr ""
 
 #. translators: %s: URL of the permalinks screen
-#: src/Provider/HealthCheck.php:83
+#: src/Provider/HealthCheck.php:84
 #, php-format
 msgid "SatisPress needs pretty permalinks. <a href=\"%s\">Turn on permalinks</a>."
 msgstr ""
 
 #. translators: %s: error message
-#: src/Provider/HealthCheck.php:116
+#: src/Provider/HealthCheck.php:117
 #, php-format
 msgid "The authorization header check got an unexpected error. %s"
 msgstr ""
 
-#: src/Provider/HealthCheck.php:124
+#: src/Provider/HealthCheck.php:125
 msgid "The authorization header check failed, because the response isn’t valid."
 msgstr ""
 
 #. translators: %s: URL of the documentation
-#: src/Provider/HealthCheck.php:146
+#: src/Provider/HealthCheck.php:147
 #, php-format
 msgid "The authorization header check failed, because the header is missing. <a href=\"%s\">Learn how to fix this</a>."
 msgstr ""
 
-#: src/Provider/HealthCheck.php:158
+#: src/Provider/HealthCheck.php:159
 msgid "The authorization header check failed, because the username is missing."
 msgstr ""
 
-#: src/Provider/HealthCheck.php:165
+#: src/Provider/HealthCheck.php:166
 msgid "The authorization header check failed, because the password isn’t what was sent."
 msgstr ""
 
-#: src/Provider/HealthCheck.php:190
+#: src/Provider/HealthCheck.php:191
 msgid "Health Check"
 msgstr ""
 
-#: src/Provider/UpdateChecker.php:92
+#: src/Provider/UpdateChecker.php:107
 msgid "Updates are managed with Composer."
 msgstr ""
 
@@ -129,66 +129,70 @@ msgstr ""
 msgid "Type of package."
 msgstr ""
 
-#: src/REST/ApiKeysController.php:90
-#: src/REST/ApiKeysController.php:279
+#: src/REST/ApiKeysController.php:85
+#: src/REST/ApiKeysController.php:322
 msgid "The API key ID."
 msgstr ""
 
-#: src/REST/ApiKeysController.php:96
-#: src/REST/ApiKeysController.php:312
+#: src/REST/ApiKeysController.php:91
+#: src/REST/ApiKeysController.php:355
 msgid "The ID of the user the API key belongs to."
 msgstr ""
 
-#: src/REST/ApiKeysController.php:116
+#: src/REST/ApiKeysController.php:131
 msgid "Sorry, you are not allowed to view API keys for this user."
 msgstr ""
 
-#: src/REST/ApiKeysController.php:151
+#: src/REST/ApiKeysController.php:166
 msgid "Sorry, you are not allowed to create API keys for this user."
 msgstr ""
 
-#: src/REST/ApiKeysController.php:168
+#: src/REST/ApiKeysController.php:183
 msgid "Give the API key a name."
 msgstr ""
 
-#: src/REST/ApiKeysController.php:198
+#: src/REST/ApiKeysController.php:209
 msgid "Sorry, you are not allowed to delete API keys for this user."
 msgstr ""
 
-#: src/REST/ApiKeysController.php:215
-msgid "Invalid API key ID."
+#: src/REST/ApiKeysController.php:246
+msgid "Sorry, you are not allowed to replace API keys for this user."
 msgstr ""
 
-#: src/REST/ApiKeysController.php:253
+#: src/REST/ApiKeysController.php:296
 msgid "The ID of the user the API keys belong to."
 msgstr ""
 
-#: src/REST/ApiKeysController.php:273
+#: src/REST/ApiKeysController.php:316
 msgid "The date the API key was created."
 msgstr ""
 
-#: src/REST/ApiKeysController.php:285
+#: src/REST/ApiKeysController.php:328
 msgid "The last four characters of the API key."
 msgstr ""
 
-#: src/REST/ApiKeysController.php:291
+#: src/REST/ApiKeysController.php:334
 msgid "The date the API key was last used."
 msgstr ""
 
-#: src/REST/ApiKeysController.php:297
+#: src/REST/ApiKeysController.php:340
 msgid "A name that describes what uses the API key."
 msgstr ""
 
-#: src/REST/ApiKeysController.php:306
+#: src/REST/ApiKeysController.php:349
 msgid "The API key. Only the response that creates it has this."
 msgstr ""
 
-#: src/REST/ApiKeysController.php:318
+#: src/REST/ApiKeysController.php:361
 msgid "The username of the user the API key belongs to."
 msgstr ""
 
-#: src/REST/ApiKeysController.php:348
+#: src/REST/ApiKeysController.php:391
 msgid "Invalid user ID."
+msgstr ""
+
+#: src/REST/ApiKeysController.php:422
+msgid "Invalid API key ID."
 msgstr ""
 
 #: src/REST/InstalledPackagesController.php:65
@@ -330,7 +334,7 @@ msgid "Read more about using SatisPress with Composer"
 msgstr ""
 
 #. translators: %s: API key name
-#: assets/js/access.js:56
+#: assets/js/access.js:67
 #, js-format
 msgid "Revoked the API key \"%s\"."
 msgstr ""
@@ -344,74 +348,91 @@ msgid "Never"
 msgstr ""
 
 #. translators: %s: API key name
-#: assets/js/components/access-table.js:27
+#: assets/js/components/access-table.js:26
+#, js-format
+msgid "Replace \"%s\""
+msgstr ""
+
+#: assets/js/components/access-table.js:30
+#: assets/js/components/access-table.js:86
+msgid "Replace"
+msgstr ""
+
+#. translators: %s: API key name
+#: assets/js/components/access-table.js:37
 #, js-format
 msgid "Revoke \"%s\""
 msgstr ""
 
-#: assets/js/components/access-table.js:31
-#: assets/js/components/access-table.js:70
+#: assets/js/components/access-table.js:41
+#: assets/js/components/access-table.js:101
 msgid "Revoke"
 msgstr ""
 
-#: assets/js/components/access-table.js:42
+#: assets/js/components/access-table.js:53
 msgid "There are no API keys for this user yet."
 msgstr ""
 
-#: assets/js/components/access-table.js:49
+#: assets/js/components/access-table.js:60
 msgid "API keys"
 msgstr ""
 
-#: assets/js/components/access-table.js:52
-#: assets/js/components/api-key-form.js:73
+#: assets/js/components/access-table.js:63
+#: assets/js/components/api-key-form.js:47
 #: assets/js/components/package.js:66
 msgid "Name"
 msgstr ""
 
-#: assets/js/components/access-table.js:53
-#: assets/js/components/api-key-form.js:24
+#: assets/js/components/access-table.js:64
+#: assets/js/components/user-search.js:133
 msgid "User"
 msgstr ""
 
-#: assets/js/components/access-table.js:54
+#: assets/js/components/access-table.js:65
 msgid "API key"
 msgstr ""
 
-#: assets/js/components/access-table.js:55
+#: assets/js/components/access-table.js:66
 msgid "Last used"
 msgstr ""
 
-#: assets/js/components/access-table.js:56
+#: assets/js/components/access-table.js:67
 msgid "Created"
 msgstr ""
 
-#: assets/js/components/access-table.js:57
+#: assets/js/components/access-table.js:68
 msgid "Actions"
 msgstr ""
 
-#: assets/js/components/access-table.js:69
+#: assets/js/components/access-table.js:85
+msgid "Replace the API key"
+msgstr ""
+
+#. translators: %s: API key name
+#: assets/js/components/access-table.js:95
+#, js-format
+msgid "Replace \"%s\" with a new API key? Anything that uses the current one loses access until you change it."
+msgstr ""
+
+#: assets/js/components/access-table.js:100
 msgid "Revoke the API key"
 msgstr ""
 
 #. translators: %s: API key name
-#: assets/js/components/access-table.js:79
+#: assets/js/components/access-table.js:110
 #, js-format
 msgid "Revoke \"%s\"? Anything that uses this API key loses access right away."
 msgstr ""
 
-#: assets/js/components/api-key-form.js:20
-msgid "Loading…"
-msgstr ""
-
-#: assets/js/components/api-key-form.js:67
+#: assets/js/components/api-key-form.js:41
 msgid "Create an API key"
 msgstr ""
 
-#: assets/js/components/api-key-form.js:74
+#: assets/js/components/api-key-form.js:48
 msgid "Describe what uses it, such as a project or a server."
 msgstr ""
 
-#: assets/js/components/api-key-form.js:91
+#: assets/js/components/api-key-form.js:65
 msgid "Create API key"
 msgstr ""
 
@@ -541,6 +562,36 @@ msgstr ""
 #: assets/js/components/release.js:37
 #, js-format
 msgid "Download %s"
+msgstr ""
+
+#. translators: %d: number of users
+#: assets/js/components/user-search.js:25
+#, js-format
+msgid "Only the first %d users are listed. Search to find others."
+msgstr ""
+
+#. translators: %d: number of users
+#: assets/js/components/user-search.js:29
+#, js-format
+msgid "%d user found."
+msgid_plural "%d users found."
+msgstr[0] ""
+msgstr[1] ""
+
+#: assets/js/components/user-search.js:29
+msgid "No users found."
+msgstr ""
+
+#: assets/js/components/user-search.js:58
+msgid "Searching…"
+msgstr ""
+
+#: assets/js/components/user-search.js:134
+msgid "Search by name, username or email address."
+msgstr ""
+
+#: assets/js/components/user-search.js:154
+msgid "Users"
 msgstr ""
 
 #: assets/js/repository.js:17

@@ -97,6 +97,26 @@ final readonly class Repository implements ApiKeyRepository
     }
 
     #[Override]
+    public function replace(ApiKey $api_key, ApiKey $replacement): ?ApiKey
+    {
+        $user_id = $api_key->getUser()->ID;
+
+        // It's one query, so there's never a moment when both keys work, or neither of them. If two people replace the
+        // same key at once, only one of them gets a new key.
+        $replaced = $this->database->update(
+            $this->database->usermeta,
+            [
+                'meta_key' => self::META_PREFIX . $replacement->getId(),
+                'meta_value' => maybe_serialize($replacement->getData()),
+            ],
+            ['user_id' => $user_id, 'meta_key' => self::META_PREFIX . $api_key->getId()]
+        );
+        wp_cache_delete($user_id, 'user_meta');
+
+        return $replaced ? $replacement : null;
+    }
+
+    #[Override]
     public function revoke(ApiKey $api_key): void
     {
         delete_user_meta($api_key->getUser()->ID, self::META_PREFIX . $api_key->getId());

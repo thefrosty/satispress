@@ -219,6 +219,7 @@
   vertical-align: middle;
 }
 
+.satispress-api-key-table .column-actions,
 .satispress-api-key-table .column-key {
   white-space: nowrap;
 }
