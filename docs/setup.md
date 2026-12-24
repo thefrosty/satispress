@@ -40,6 +40,10 @@ Cached packages are automatically protected, so you'll need to create an API key
 
 ![Access tab with a new API key in a field with a Copy button](images/new-api-key.png)
 
+A key has the same access as the user it belongs to. To create one for someone else, find them by name, username or email address.
+
+![User field with a list of the users that were found](images/select-user.png)
+
 See the documentation on [Security](security.md) for more information.
 
 ![Access tab with a list of API keys. Each one shows its last four characters, when it was last used, and Replace and Revoke buttons](images/api-keys.png)
