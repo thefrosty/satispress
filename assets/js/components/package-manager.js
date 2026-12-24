@@ -32,7 +32,9 @@ const matches = ({ author, name, slug }, words) => {
  * A checkbox that adds a plugin or theme to the repository, or removes it.
  */
 function PackageCheckbox ({ isChecked, item, onError }) {
-  const [isSaving, setIsSaving] = useState(false)
+  // Whether it's going to be checked, while saving.
+  const [nextChecked, setNextChecked] = useState(null)
+  const isSaving = nextChecked !== null
   const { addPackage, removePackage } = useDispatch(STORE_KEY)
 
   const onChange = async () => {
@@ -41,7 +43,7 @@ function PackageCheckbox ({ isChecked, item, onError }) {
       return
     }
 
-    setIsSaving(true)
+    setNextChecked(!isChecked)
     onError(null)
 
     try {
@@ -60,14 +62,14 @@ function PackageCheckbox ({ isChecked, item, onError }) {
       onError(error)
     }
 
-    setIsSaving(false)
+    setNextChecked(null)
   }
 
   return html`
     <li>
       <${CheckboxControl}
         label=${item.name}
-        checked=${isSaving ? !isChecked : isChecked}
+        checked=${nextChecked ?? isChecked}
         onChange=${onChange}
         aria-disabled=${isSaving}
         __nextHasNoMarginBottom
