@@ -10,7 +10,7 @@
  * Plugin Name: SatisPress
  * Plugin URI: https://github.com/thefrosty/satispress
  * Description: Generate a Composer repository from installed WordPress plugins and themes.
- * Version: 4.1.0
+ * Version: 4.2.0
  * Author: Austin
  * Author URI: https://austin.passy.co/
  * License: GPL-2.0-or-later
@@ -39,7 +39,7 @@ if ( ! \defined( 'ABSPATH' ) ) {
  *
  * @var string
  */
-const VERSION = '4.1.0';
+const VERSION = '4.2.0';
 
 // Load the Composer autoloader.
 if ( file_exists( __DIR__ . '/vendor/autoload.php' ) ) {
