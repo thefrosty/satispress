@@ -1,170 +1,108 @@
 <?php
-/**
- * Local storage adapter.
- *
- * @package TheFrosty\SatisPress
- * @license GPL-2.0-or-later
- * @since 0.3.0
- */
 
 declare(strict_types=1);
 
 namespace TheFrosty\SatisPress\Storage;
 
-use DirectoryIterator;
+use FilesystemIterator;
+use Override;
 use TheFrosty\SatisPress\Exception\FileNotFound;
+use TheFrosty\SatisPress\Exception\InvalidFileName;
 use TheFrosty\SatisPress\HTTP\Response;
 use function dirname;
 use function file_exists;
 use function filemtime;
 use function hash_file;
-use function iterator_count;
+use function is_dir;
+use function is_file;
 use function ltrim;
 use function rename;
 use function rtrim;
 use function touch;
+use function uniqid;
 use function unlink;
+use function validate_file;
 use function wp_mkdir_p;
 
 /**
- * Local storage adapter class.
- *
- * @since 0.3.0
+ * Stores archives in a directory on the server.
+ * @package TheFrosty\SatisPress\Storage
  */
 class Local implements Storage
 {
-    /**
-     * Base directory.
-     *
-     * @var string
-     */
-    protected string $base_directory = '';
+    private const string ARCHIVE_EXTENSION = 'zip';
 
     /**
-     * Constructor.
-     *
-     * @since 0.3.0
-     *
-     * @param string $base_directory Base storage directory.
+     * Absolute path of the directory, with a trailing slash.
+     * @var string
+     */
+    private readonly string $base_directory;
+
+    /**
+     * Local constructor.
+     * @param string $base_directory Absolute path of the directory.
      */
     public function __construct(string $base_directory)
     {
-        $this->setBaseDirectory($base_directory);
+        $this->base_directory = rtrim($base_directory, '/') . '/';
     }
 
-    /**
-     * Retrieve the hash value of the contents of a file.
-     *
-     * @since 0.3.0
-     *
-     * @param string $algorithm Algorithm.
-     * @param string $file Relative file path.
-     * @throws FileNotFound If the file doesn't exist.
-     * @return string
-     */
+    #[Override]
     public function checksum(string $algorithm, string $file): string
     {
         $filename = $this->getAbsolutePath($file);
 
-        if (!file_exists($filename)) {
+        if (!is_file($filename)) {
             throw FileNotFound::forInvalidChecksum($filename);
         }
 
-        return hash_file($algorithm, $filename);
+        return (string)hash_file($algorithm, $filename);
     }
 
-    /**
-     * Delete a file.
-     *
-     * @since 0.3.0
-     *
-     * @param string $file Relative file path.
-     * @return bool
-     */
+    #[Override]
     public function delete(string $file): bool
     {
-        return unlink($this->getAbsolutePath($file));
+        $filename = $this->getAbsolutePath($file);
+
+        return is_file($filename) && unlink($filename);
     }
 
-    /**
-     * Whether a file exists.
-     *
-     * @since 0.3.0
-     *
-     * @param string $file Relative file path.
-     * @return bool
-     */
+    #[Override]
     public function exists(string $file): bool
     {
-        $filename = $this->getAbsolutePath($file);
-        return file_exists($filename);
+        return file_exists($this->getAbsolutePath($file));
     }
 
-    /**
-     * List files.
-     *
-     * @since 0.3.0
-     *
-     * @param string $path Relative path.
-     * @return array Array of relative file paths.
-     */
+    #[Override]
     public function listFiles(string $path): array
     {
         $directory = $this->getAbsolutePath($path);
-        if (!file_exists($directory)) {
-            return [];
-        }
 
-        $iterator = new DirectoryIterator($directory);
-        if (iterator_count($iterator) < 1) {
+        if (!is_dir($directory)) {
             return [];
         }
 
         $files = [];
-        foreach ($iterator as $fileinfo) {
-            if (!$fileinfo->isFile() || $fileinfo->getExtension() !== 'zip') {
-                continue;
-            }
 
-            $files[] = $fileinfo->getFilename();
+        foreach (new FilesystemIterator($directory) as $file) {
+            if ($file->isFile() && $file->getExtension() === self::ARCHIVE_EXTENSION) {
+                $files[] = $file->getFilename();
+            }
         }
 
         return $files;
     }
 
-    /**
-     * Retrieve the time a file or directory was last modified.
-     *
-     * Release artifacts are written once when they're archived, so this is
-     * effectively the time SatisPress first stored the release.
-     *
-     * @since 4.0.0
-     *
-     * @param string $file Relative file or directory path.
-     * @throws FileNotFound If the file doesn't exist.
-     * @return int Unix timestamp.
-     */
+    #[Override]
     public function modifiedTime(string $file): int
     {
         $filename = $this->getAbsolutePath($file);
         $time = file_exists($filename) ? filemtime($filename) : false;
 
-        if ($time === false) {
-            throw FileNotFound::forInvalidModifiedTime($filename);
-        }
-
-        return $time;
+        return $time === false ? throw FileNotFound::forInvalidModifiedTime($filename) : $time;
     }
 
-    /**
-     * Move a file.
-     *
-     * @since 0.3.0
-     *
-     * @param string $source Absolute path to a file on the local file system.
-     * @param string $destination Relative destination path; includes the file name.
-     * @return bool
-     */
+    #[Override]
     public function move(string $source, string $destination): bool
     {
         $filename = $this->getAbsolutePath($destination);
@@ -173,37 +111,29 @@ class Local implements Storage
             return false;
         }
 
-        if (!rename($source, $filename)) {
+        // The source can be on another disk, where moving it means copying it. Give it its final name once it's
+        // complete, so a download at the same time never gets part of a file.
+        $temporary = $filename . '.' . uniqid();
+
+        if (!rename($source, $temporary)) {
             return false;
         }
 
-        // Stamp the artifact with the time it was stored, since rename()
-        // keeps the source file's modified time.
-        touch($filename);
+        // Moving a file keeps its modified time, but this has to be the time it was stored.
+        touch($temporary);
 
-        return true;
+        return rename($temporary, $filename);
     }
 
-    /**
-     * Send a file for client download.
-     *
-     * @since 0.3.0
-     *
-     * @param string $file Relative file path.
-     * @return Response
-     */
+    #[Override]
     public function send(string $file): Response
     {
-        $filename = $this->getAbsolutePath($file);
-        return Response::forFile($filename);
+        return Response::forFile($this->getAbsolutePath($file));
     }
 
     /**
-     * Retrieve the base storage directory.
-     *
-     * @since 0.3.0
-     *
-     * @return string
+     * Get the absolute path of the directory.
+     * @return string Path with a trailing slash.
      */
     public function getBaseDirectory(): string
     {
@@ -211,29 +141,20 @@ class Local implements Storage
     }
 
     /**
-     * Set the base storage directory.
-     *
-     * @since 0.3.0
-     *
-     * @param string $directory Absolute path.
-     * @return $this
-     */
-    public function setBaseDirectory(string $directory): Storage
-    {
-        $this->base_directory = rtrim($directory, '/') . '/';
-        return $this;
-    }
-
-    /**
-     * Join a relative path with the base storage directory.
-     *
-     * @since 0.3.0
-     *
-     * @param string $path Relative path.
+     * Get the absolute path of a file.
+     * @param string $path Optional path in storage.
      * @return string
+     * @throws InvalidFileName If the path leaves the directory.
      */
     public function getAbsolutePath(string $path = ''): string
     {
-        return $this->getBaseDirectory() . ltrim($path, '/');
+        $path = ltrim($path, '/');
+        $result = validate_file($path);
+
+        if ($result !== 0) {
+            throw InvalidFileName::withValidationCode($path, $result);
+        }
+
+        return $this->base_directory . $path;
     }
 }

@@ -1,63 +1,44 @@
 <?php
-/**
- * Invalid package artifact exception.
- *
- * @package TheFrosty\SatisPress
- * @license GPL-2.0-or-later
- * @since 0.7.0
- */
 
 declare(strict_types=1);
 
 namespace TheFrosty\SatisPress\Exception;
 
 use RuntimeException;
-use Throwable;
 
 /**
- * Invalid package artifact exception class.
- *
- * @since 0.7.0
+ * A downloaded archive is not a valid package.
+ * @package TheFrosty\SatisPress\Exception
  */
-class InvalidPackageArtifact extends RuntimeException implements SatispressException
+final class InvalidPackageArtifact extends RuntimeException implements SatispressException
 {
     /**
-     * Create an exception for artifact that is unreadable as a zip archive.
-     *
-     * @since 0.7.0
-     *
+     * Create an exception for an archive with a `__MACOSX` directory, which WordPress would install.
      * @param string $filename File name.
-     * @param int $code Optional. The Exception code.
-     * @param Throwable|null $previous Optional. The previous throwable used for the exception chaining.
-     * @return InvalidPackageArtifact
+     * @return self
      */
-    public static function unreadableZip(
-        string $filename,
-        int $code = 0,
-        ?Throwable $previous = null
-    ): self {
-        $message = "Unable to parse {$filename} as a valid zip archive.";
-
-        return new static($message, $code, $previous);
+    public static function containsMacOsxDirectory(string $filename): self
+    {
+        return new self("Package artifact {$filename} has a top level __MACOSX directory.");
     }
 
     /**
-     * Create an exception for artifact with a top level __MACOSX directory.
-     *
-     * @since 0.7.0
-     *
+     * Create an exception for an archive that a validator did not accept.
      * @param string $filename File name.
-     * @param int $code Optional. The Exception code.
-     * @param Throwable|null $previous Optional. The previous throwable used for the exception chaining.
-     * @return InvalidPackageArtifact
+     * @return self
      */
-    public static function containsMacOsxDirectory(
-        string $filename,
-        int $code = 0,
-        ?Throwable $previous = null
-    ): self {
-        $message = "Package artifact {$filename} has a top level __MACOSX directory.";
+    public static function rejected(string $filename): self
+    {
+        return new self("Package artifact {$filename} is not valid.");
+    }
 
-        return new static($message, $code, $previous);
+    /**
+     * Create an exception for an archive that is not a zip file.
+     * @param string $filename File name.
+     * @return self
+     */
+    public static function unreadableZip(string $filename): self
+    {
+        return new self("Unable to parse {$filename} as a valid zip archive.");
     }
 }

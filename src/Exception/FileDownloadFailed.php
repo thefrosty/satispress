@@ -1,43 +1,24 @@
 <?php
-/**
- * Failed file download exception.
- *
- * @package TheFrosty\SatisPress
- * @license GPL-2.0-or-later
- * @since 0.3.0
- */
 
 declare(strict_types=1);
 
 namespace TheFrosty\SatisPress\Exception;
 
 use RuntimeException;
-use Throwable;
 
 /**
- * Failed file download exception class.
- *
- * @since 0.3.0
+ * A release could not be downloaded.
+ * @package TheFrosty\SatisPress\Exception
  */
-class FileDownloadFailed extends RuntimeException implements SatispressException
+final class FileDownloadFailed extends RuntimeException implements SatispressException
 {
     /**
-     * Create an exception for artifact download failure.
-     *
-     * @since 0.3.0.
-     *
+     * Create an exception for an archive that could not be downloaded.
      * @param string $filename File name.
-     * @param int $code Optional. The Exception code.
-     * @param Throwable|null $previous Optional. The previous throwable used for the exception chaining.
-     * @return FileDownloadFailed
+     * @return self
      */
-    public static function forFileName(
-        string $filename,
-        int $code = 0,
-        ?Throwable $previous = null
-    ): self {
-        $message = "Artifact download failed for file {$filename}.";
-
-        return new static($message, $code, $previous);
+    public static function forFileName(string $filename): self
+    {
+        return new self("Artifact download failed for file {$filename}.");
     }
 }

@@ -1,62 +1,118 @@
 <?php
+
 declare(strict_types=1);
 
 namespace TheFrosty\Tests\SatisPress\Storage;
 
+use PHPUnit\Framework\Attributes\DataProvider;
 use TheFrosty\SatisPress\Exception\FileNotFound;
+use TheFrosty\SatisPress\Exception\InvalidFileName;
 use TheFrosty\SatisPress\Storage\Local;
 use TheFrosty\Tests\SatisPress\TestCase;
+use function array_diff;
+use function array_values;
 use function clearstatcache;
 use function file_put_contents;
 use function mkdir;
-use function rmdir;
-use function sys_get_temp_dir;
+use function scandir;
+use function sha1;
 use function touch;
-use function uniqid;
-use function unlink;
 
+/**
+ * Tests storing archives in a directory.
+ * @package TheFrosty\Tests\SatisPress\Storage
+ */
 class LocalTest extends TestCase
 {
-    const FILE = 'basic/basic-1.0.zip';
+    private const string FILE = 'basic/basic-1.0.zip';
 
-    const MODIFIED_TIME = 1735689600;
+    private const int MODIFIED_TIME = 1735689600;
 
-    protected string $directory;
+    private string $directory;
+
+    private Local $storage;
+
+    public static function unsafePathProvider(): array
+    {
+        return [
+            'parent directory' => ['../wp-config.php'],
+            'parent of a package' => ['basic/../../wp-config.php'],
+        ];
+    }
 
     public function setUp(): void
     {
         parent::setUp();
 
-        $this->directory = sys_get_temp_dir() . '/satispress-' . uniqid();
-        mkdir($this->directory . '/basic', 0777, true);
+        $this->directory = $this->createDirectory();
+        $this->storage = new Local($this->directory);
     }
 
-    public function tearDown(): void
+    public function testMoveStoresACompleteFile(): void
     {
-        @unlink($this->directory . '/' . self::FILE);
-        @rmdir($this->directory . '/basic');
-        @rmdir($this->directory);
+        $source = $this->directory . '/source.tmp';
+        file_put_contents($source, 'zip');
+        touch($source, self::MODIFIED_TIME);
 
-        parent::tearDown();
+        $this->assertTrue($this->storage->move($source, self::FILE));
+
+        $this->assertFileDoesNotExist($source);
+        $this->assertStringEqualsFile($this->directory . '/' . self::FILE, 'zip');
+        $this->assertSame(['basic-1.0.zip'], array_values(array_diff(scandir($this->directory . '/basic'), ['.', '..'])));
+        $this->assertGreaterThan(self::MODIFIED_TIME, $this->storage->modifiedTime(self::FILE), 'The time it was stored.');
     }
 
-    public function testModifiedTimeReturnsFileModifiedTime(): void
+    public function testReadsStoredFiles(): void
     {
-        $filename = $this->directory . '/' . self::FILE;
-        file_put_contents($filename, 'zip');
-        touch($filename, self::MODIFIED_TIME);
-        clearstatcache();
+        $this->store();
 
-        $storage = new Local($this->directory);
-
-        $this->assertSame(self::MODIFIED_TIME, $storage->modifiedTime(self::FILE));
+        $this->assertTrue($this->storage->exists(self::FILE));
+        $this->assertSame(self::MODIFIED_TIME, $this->storage->modifiedTime(self::FILE));
+        $this->assertSame(sha1('zip'), $this->storage->checksum('sha1', self::FILE));
     }
 
-    public function testModifiedTimeForMissingFileThrowsException(): void
+    public function testListsOnlyArchives(): void
+    {
+        $this->store();
+        touch($this->directory . '/basic/index.php');
+
+        $this->assertSame(['basic-1.0.zip'], $this->storage->listFiles('basic'));
+        $this->assertSame([], $this->storage->listFiles('missing'));
+    }
+
+    public function testDelete(): void
+    {
+        $this->store();
+
+        $this->assertTrue($this->storage->delete(self::FILE));
+        $this->assertFalse($this->storage->exists(self::FILE));
+        $this->assertFalse($this->storage->delete(self::FILE));
+    }
+
+    public function testModifiedTimeOfAMissingFileThrowsException(): void
     {
         $this->expectException(FileNotFound::class);
+        $this->storage->modifiedTime(self::FILE);
+    }
 
-        $storage = new Local($this->directory);
-        $storage->modifiedTime(self::FILE);
+    public function testChecksumOfAMissingFileThrowsException(): void
+    {
+        $this->expectException(FileNotFound::class);
+        $this->storage->checksum('sha1', self::FILE);
+    }
+
+    #[DataProvider('unsafePathProvider')]
+    public function testPathsCannotLeaveTheDirectory(string $path): void
+    {
+        $this->expectException(InvalidFileName::class);
+        $this->storage->exists($path);
+    }
+
+    private function store(): void
+    {
+        mkdir($this->directory . '/basic');
+        file_put_contents($this->directory . '/' . self::FILE, 'zip');
+        touch($this->directory . '/' . self::FILE, self::MODIFIED_TIME);
+        clearstatcache();
     }
 }
