@@ -2,7 +2,7 @@
 
 ## [Unreleased]
 
-* `packages.json` and the `p2/` metadata now only include packages the user can view (`satispress_view_package`, checked per package). A package the user can't view is reported as not found. Integrations can use this to limit a user to some packages.
+* The `satispress_authentication_servers` filter now runs when a request is authenticated instead of while SatisPress loads, so plugins that load after SatisPress can add authentication servers.
 
 ## [4.1.0] - 2026-12-23
 

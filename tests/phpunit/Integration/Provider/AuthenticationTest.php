@@ -138,6 +138,31 @@ class AuthenticationTest extends TestCase {
 		$this->assertNull( $result );
 	}
 
+	public function test_servers_are_resolved_when_first_needed(): void {
+		$container = plugin()->get_container();
+		$resolved  = 0;
+		$provider  = new Authentication(
+			function () use ( $container, &$resolved ) {
+				++$resolved;
+
+				// Like the container entry, read the filter only when resolving.
+				return new ServiceIterator( $container, apply_filters( 'satispress_authentication_servers', [] ) );
+			},
+			new Request()
+		);
+
+		$this->assertSame( 0, $resolved );
+
+		// A plugin that loads after SatisPress adds a server.
+		add_filter( 'satispress_authentication_servers', fn( $servers ) => $servers + [ 20 => 'authentication.api_key' ] );
+
+		$allcaps = $provider->maybe_allow_public_access( [] );
+		$provider->maybe_allow_public_access( [] );
+
+		$this->assertSame( 1, $resolved );
+		$this->assertArrayNotHasKey( Caps::DOWNLOAD_PACKAGES, $allcaps, 'The late server should disable public access.' );
+	}
+
 	public function test_public_access_when_authentication_is_disabled() {
 		$container = plugin()->get_container();
 		$servers   = new ServiceIterator( $container, [] );
