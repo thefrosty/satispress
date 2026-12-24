@@ -152,6 +152,14 @@ class ServiceProvider extends DefaultServiceProvider
     public const string WORKING_DIRECTORY_OPTION_NAME = 'satispress_working_directory';
 
     /**
+     * AddPluginIcons' keys. Its own constants are new in wp-utilities 4.8.4, and another plugin can load an older version
+     * of that class.
+     */
+    private const string ICON_1X = '1x';
+    private const string ICON_2X = '2x';
+    private const string ICON_SVG = 'svg';
+
+    /**
      * Length of the random part of the working directory's name.
      */
     private const int WORKING_DIRECTORY_SUFFIX_LENGTH = 12;
@@ -223,9 +231,9 @@ class ServiceProvider extends DefaultServiceProvider
                 $plugin = $container->get(Bootstrap::SLUG);
 
                 return new AddPluginIcons([
-                    AddPluginIcons::ICON_SVG => $plugin->getUrl('images/icon.svg'),
-                    AddPluginIcons::ICON_1X => $plugin->getUrl('images/icon-128x128.png'),
-                    AddPluginIcons::ICON_2X => $plugin->getUrl('images/icon-256x256.png'),
+                    self::ICON_SVG => $plugin->getUrl('images/icon.svg'),
+                    self::ICON_1X => $plugin->getUrl('images/icon-128x128.png'),
+                    self::ICON_2X => $plugin->getUrl('images/icon-256x256.png'),
                 ]);
             },
             Provider\ArchiveCleanup::class => static fn(

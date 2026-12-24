@@ -26,6 +26,7 @@ Sites and Composer clients depend on these:
 - PHP 8.4 with strict types, PSR-12 formatting and camelCase methods. Import functions with `use function`.
 - No magic strings or numbers where a constant exists or belongs. Hook priorities and argument counts are written as literals.
 - Prefer wp-utilities' helpers over the raw WordPress calls they wrap.
+- Only use what the oldest wp-utilities in `composer.json` has. Every plugin's zip has its own copy, and PHP uses the first one it finds for all of them, so a newer class, method or constant can be missing even if SatisPress' own copy has it.
 - Don't `composer require` a package that a dependency (such as wp-utilities) already brings.
 - WordPress plugins and themes used as dev dependencies come from [WP Packages](https://wp-packages.org/) (`wp-plugin/*`, `wp-theme/*`), never WPackagist.
 - Admin screens meet WCAG 2.2 AA.
