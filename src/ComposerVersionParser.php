@@ -2,21 +2,21 @@
 /**
  * Composer version parser.
  *
- * @package SatisPress
+ * @package TheFrosty\SatisPress
  * @license GPL-2.0-or-later
  * @since 0.3.0
  */
 
 declare(strict_types=1);
 
-namespace SatisPress;
+namespace TheFrosty\SatisPress;
 
 use Composer\Semver\VersionParser as SemverVersionParser;
 
 /**
  * Composer version parser class.
  *
- * @package SatisPress
+ * @package TheFrosty\SatisPress
  * @since 0.3.0
  */
 final readonly class ComposerVersionParser implements VersionParser

@@ -1,12 +1,12 @@
 <?php
 declare(strict_types=1);
 
-namespace SatisPress\Test\Unit\Provider;
+namespace TheFrosty\Tests\SatisPress\Unit\Provider;
 
 use Brain\Monkey\Filters;
 use Cedaro\WP\Plugin\PluginInterface;
-use SatisPress\Provider\UpdateChecker;
-use SatisPress\Test\Unit\TestCase;
+use TheFrosty\SatisPress\Provider\UpdateChecker;
+use TheFrosty\Tests\SatisPress\Unit\TestCase;
 use function ltrim;
 use function mkdir;
 use function rmdir;

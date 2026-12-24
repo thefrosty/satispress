@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-namespace SatisPress\Test\Integration;
+namespace TheFrosty\Tests\SatisPress\Integration;
 
 use WP_UnitTestCase;
 

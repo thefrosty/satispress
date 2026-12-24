@@ -1,13 +1,13 @@
 <?php
 declare(strict_types=1);
 
-namespace SatisPress\Test\Unit\Transformer;
+namespace TheFrosty\Tests\SatisPress\Unit\Transformer;
 
-use SatisPress\Package;
-use SatisPress\PackageFactory;
-use SatisPress\ReleaseManager;
-use SatisPress\Test\Unit\TestCase;
-use SatisPress\Transformer\ComposerPackageTransformer;
+use TheFrosty\SatisPress\Package;
+use TheFrosty\SatisPress\PackageFactory;
+use TheFrosty\SatisPress\ReleaseManager;
+use TheFrosty\SatisPress\Transformer\ComposerPackageTransformer;
+use TheFrosty\Tests\SatisPress\Unit\TestCase;
 
 class ComposerPackageTransformerTest extends TestCase
 {

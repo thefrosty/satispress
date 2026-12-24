@@ -2,14 +2,14 @@
 /**
  * Response body interface.
  *
- * @package SatisPress
+ * @package TheFrosty\SatisPress
  * @license GPL-2.0-or-later
  * @since 0.3.0
  */
 
 declare(strict_types=1);
 
-namespace SatisPress\HTTP\ResponseBody;
+namespace TheFrosty\SatisPress\HTTP\ResponseBody;
 
 /**
  * Response body interface.

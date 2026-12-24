@@ -1,12 +1,12 @@
 <?php
 declare(strict_types=1);
 
-namespace SatisPress\Test\Integration\Validator;
+namespace TheFrosty\Tests\SatisPress\Integration\Validator;
 
-use SatisPress\Exception\InvalidPackageArtifact;
-use SatisPress\Release;
-use SatisPress\Test\Unit\TestCase;
-use SatisPress\Validator\ZipValidator;
+use TheFrosty\SatisPress\Exception\InvalidPackageArtifact;
+use TheFrosty\SatisPress\Release;
+use TheFrosty\SatisPress\Validator\ZipValidator;
+use TheFrosty\Tests\SatisPress\Unit\TestCase;
 use const SATISPRESS_TESTS_DIR;
 
 class ZipValidatorTest extends TestCase

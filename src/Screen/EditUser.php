@@ -2,25 +2,25 @@
 /**
  * Edit User screen provider.
  *
- * @package SatisPress
+ * @package TheFrosty\SatisPress
  * @license GPL-2.0-or-later
  * @since 0.3.0
  */
 
 declare(strict_types=1);
 
-namespace SatisPress\Screen;
+namespace TheFrosty\SatisPress\Screen;
 
 use Cedaro\WP\Plugin\AbstractHookProvider;
-use SatisPress\Authentication\ApiKey\ApiKeyRepository;
-use SatisPress\Capabilities;
+use TheFrosty\SatisPress\Authentication\ApiKey\ApiKeyRepository;
+use TheFrosty\SatisPress\Capabilities;
 use WP_User;
 use function add_action;
 use function esc_attr;
 use function esc_html__;
 use function printf;
-use function SatisPress\get_edited_user_id;
-use function SatisPress\preload_rest_data;
+use function TheFrosty\SatisPress\get_edited_user_id;
+use function TheFrosty\SatisPress\preload_rest_data;
 use function user_can;
 use function wp_enqueue_script;
 use function wp_enqueue_style;

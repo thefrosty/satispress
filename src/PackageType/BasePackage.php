@@ -2,20 +2,20 @@
 /**
  * Base package.
  *
- * @package SatisPress
+ * @package TheFrosty\SatisPress
  * @license GPL-2.0-or-later
  * @since 0.3.0
  */
 
 declare(strict_types=1);
 
-namespace SatisPress\PackageType;
+namespace TheFrosty\SatisPress\PackageType;
 
 use ArrayAccess;
-use SatisPress\Exception\InvalidReleaseVersion;
-use SatisPress\Exception\PackageNotInstalled;
-use SatisPress\Package;
-use SatisPress\Release;
+use TheFrosty\SatisPress\Exception\InvalidReleaseVersion;
+use TheFrosty\SatisPress\Exception\PackageNotInstalled;
+use TheFrosty\SatisPress\Package;
+use TheFrosty\SatisPress\Release;
 use function array_diff;
 use function array_map;
 use function array_values;

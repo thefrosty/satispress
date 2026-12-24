@@ -1,18 +1,18 @@
 <?php
 declare(strict_types=1);
 
-namespace SatisPress\Test\Unit\Provider;
+namespace TheFrosty\Tests\SatisPress\Unit\Provider;
 
 use Brain\Monkey\Filters;
 use Cedaro\WP\Plugin\PluginInterface;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Psr\Log\NullLogger;
-use SatisPress\Package;
-use SatisPress\Provider\PackageArchiver;
-use SatisPress\Release;
-use SatisPress\ReleaseManager;
-use SatisPress\Repository\PackageRepository;
-use SatisPress\Test\Unit\TestCase;
+use TheFrosty\SatisPress\Package;
+use TheFrosty\SatisPress\Provider\PackageArchiver;
+use TheFrosty\SatisPress\Release;
+use TheFrosty\SatisPress\ReleaseManager;
+use TheFrosty\SatisPress\Repository\PackageRepository;
+use TheFrosty\Tests\SatisPress\Unit\TestCase;
 use function apply_filters;
 
 class PackageArchiverTest extends TestCase

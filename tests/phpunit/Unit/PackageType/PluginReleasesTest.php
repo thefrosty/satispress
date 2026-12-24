@@ -1,18 +1,18 @@
 <?php
 declare(strict_types=1);
 
-namespace SatisPress\Test\Unit\PackageType;
+namespace TheFrosty\Tests\SatisPress\Unit\PackageType;
 
 use Brain\Monkey\Functions;
 use Psr\Log\NullLogger;
-use SatisPress\Archiver;
-use SatisPress\PackageType\PackageBuilder;
-use SatisPress\PackageType\Plugin;
-use SatisPress\PackageType\PluginBuilder;
-use SatisPress\Release;
-use SatisPress\ReleaseManager;
-use SatisPress\Storage\Local as LocalStorage;
-use SatisPress\Test\Unit\TestCase;
+use TheFrosty\SatisPress\Archiver;
+use TheFrosty\SatisPress\PackageType\PackageBuilder;
+use TheFrosty\SatisPress\PackageType\Plugin;
+use TheFrosty\SatisPress\PackageType\PluginBuilder;
+use TheFrosty\SatisPress\Release;
+use TheFrosty\SatisPress\ReleaseManager;
+use TheFrosty\SatisPress\Storage\Local as LocalStorage;
+use TheFrosty\Tests\SatisPress\Unit\TestCase;
 use const SATISPRESS_TESTS_DIR;
 
 class PluginReleasesTest extends TestCase

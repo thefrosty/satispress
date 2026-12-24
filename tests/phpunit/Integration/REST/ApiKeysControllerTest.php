@@ -1,10 +1,10 @@
 <?php
 declare(strict_types=1);
 
-namespace SatisPress\Test\Integration\REST;
+namespace TheFrosty\Tests\SatisPress\Integration\REST;
 
-use SatisPress\Capabilities;
-use SatisPress\Test\Integration\TestCase;
+use TheFrosty\SatisPress\Capabilities;
+use TheFrosty\Tests\SatisPress\Integration\TestCase;
 use WP_Http as HTTP;
 use WP_REST_Request;
 use function rest_do_request;

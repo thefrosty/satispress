@@ -5,14 +5,14 @@
  * A copy of TheFrosty\WpUtilities\WpAdmin\AddPluginIcons, to use until
  * SatisPress moves from cedaro/wp-plugin to thefrosty/wp-utilities.
  *
- * @package SatisPress
+ * @package TheFrosty\SatisPress
  * @license GPL-2.0-or-later
  * @since 4.1.0
  */
 
 declare(strict_types=1);
 
-namespace SatisPress\Provider;
+namespace TheFrosty\SatisPress\Provider;
 
 use Cedaro\WP\Plugin\AbstractHookProvider;
 use function add_filter;

@@ -2,14 +2,14 @@
 /**
  * Envato Market plugin integration.
  *
- * @package SatisPress
+ * @package TheFrosty\SatisPress
  * @license GPL-2.0-or-later
  * @since 0.7.0
  */
 
 declare(strict_types=1);
 
-namespace SatisPress\Integration;
+namespace TheFrosty\SatisPress\Integration;
 
 use Cedaro\WP\Plugin\AbstractHookProvider;
 use function add_filter;

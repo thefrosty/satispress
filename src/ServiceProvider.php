@@ -2,14 +2,14 @@
 /**
  * Plugin service definitions.
  *
- * @package SatisPress
+ * @package TheFrosty\SatisPress
  * @license GPL-2.0-or-later
  * @since 0.3.0
  */
 
 declare(strict_types=1);
 
-namespace SatisPress;
+namespace TheFrosty\SatisPress;
 
 use Cedaro\WP\Plugin\Provider\I18n;
 use Composer\Semver\VersionParser;
@@ -18,12 +18,12 @@ use Pimple\Psr11\ServiceLocator;
 use Pimple\ServiceIterator;
 use Pimple\ServiceProviderInterface;
 use Psr\Log\LogLevel;
-use SatisPress\Authentication\ApiKey;
-use SatisPress\HTTP\Request;
-use SatisPress\PackageType\Plugin;
-use SatisPress\PackageType\Theme;
-use SatisPress\Transformer\ComposerPackageTransformer;
-use SatisPress\Transformer\ComposerRepositoryTransformer;
+use TheFrosty\SatisPress\Authentication\ApiKey;
+use TheFrosty\SatisPress\HTTP\Request;
+use TheFrosty\SatisPress\PackageType\Plugin;
+use TheFrosty\SatisPress\PackageType\Theme;
+use TheFrosty\SatisPress\Transformer\ComposerPackageTransformer;
+use TheFrosty\SatisPress\Transformer\ComposerRepositoryTransformer;
 use function apply_filters;
 use function defined;
 use function delete_option;

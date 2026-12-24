@@ -2,18 +2,18 @@
 /**
  * API Keys REST controller.
  *
- * @package SatisPress
+ * @package TheFrosty\SatisPress
  * @license GPL-2.0-or-later
  * @since 1.0.0
  */
 
 declare(strict_types=1);
 
-namespace SatisPress\REST;
+namespace TheFrosty\SatisPress\REST;
 
-use SatisPress\Authentication\ApiKey\ApiKeyRepository;
-use SatisPress\Authentication\ApiKey\Factory;
-use SatisPress\Capabilities;
+use TheFrosty\SatisPress\Authentication\ApiKey\ApiKeyRepository;
+use TheFrosty\SatisPress\Authentication\ApiKey\Factory;
+use TheFrosty\SatisPress\Capabilities;
 use WP_Error;
 use WP_Http as HTTP;
 use WP_REST_Controller;

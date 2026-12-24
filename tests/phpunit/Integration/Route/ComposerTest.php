@@ -1,17 +1,17 @@
 <?php
 declare(strict_types=1);
 
-namespace SatisPress\Test\Integration\Route;
+namespace TheFrosty\Tests\SatisPress\Integration\Route;
 
-use SatisPress\Capabilities;
-use SatisPress\Exception\HttpException;
-use SatisPress\HTTP\Request;
-use SatisPress\Package;
-use SatisPress\Repository\AbstractRepository;
-use SatisPress\Repository\PackageRepository;
-use SatisPress\Route\Composer;
-use SatisPress\Test\Integration\TestCase;
-use SatisPress\Transformer\PackageRepositoryTransformer;
+use TheFrosty\SatisPress\Capabilities;
+use TheFrosty\SatisPress\Exception\HttpException;
+use TheFrosty\SatisPress\HTTP\Request;
+use TheFrosty\SatisPress\Package;
+use TheFrosty\SatisPress\Repository\AbstractRepository;
+use TheFrosty\SatisPress\Repository\PackageRepository;
+use TheFrosty\SatisPress\Route\Composer;
+use TheFrosty\SatisPress\Transformer\PackageRepositoryTransformer;
+use TheFrosty\Tests\SatisPress\Integration\TestCase;
 use WP_Http as HTTP;
 use function add_filter;
 use function array_map;

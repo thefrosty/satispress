@@ -2,19 +2,19 @@
 /**
  * Settings screen provider.
  *
- * @package SatisPress
+ * @package TheFrosty\SatisPress
  * @license GPL-2.0-or-later
  * @since 0.2.0
  */
 
 declare(strict_types=1);
 
-namespace SatisPress\Screen;
+namespace TheFrosty\SatisPress\Screen;
 
 use Cedaro\WP\Plugin\AbstractHookProvider;
-use SatisPress\Authentication\ApiKey\ApiKeyRepository;
-use SatisPress\Capabilities;
-use SatisPress\Provider\HealthCheck;
+use TheFrosty\SatisPress\Authentication\ApiKey\ApiKeyRepository;
+use TheFrosty\SatisPress\Capabilities;
+use TheFrosty\SatisPress\Provider\HealthCheck;
 use function add_action;
 use function add_filter;
 use function add_settings_field;
@@ -36,9 +36,9 @@ use function is_network_admin;
 use function menu_page_url;
 use function preg_replace;
 use function register_setting;
-use function SatisPress\get_packages_permalink;
-use function SatisPress\preload_rest_data;
 use function sprintf;
+use function TheFrosty\SatisPress\get_packages_permalink;
+use function TheFrosty\SatisPress\preload_rest_data;
 use function wp_enqueue_script;
 use function wp_enqueue_style;
 use function wp_localize_script;

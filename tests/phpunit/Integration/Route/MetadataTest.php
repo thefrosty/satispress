@@ -1,22 +1,22 @@
 <?php
 declare(strict_types=1);
 
-namespace SatisPress\Test\Integration\Route;
+namespace TheFrosty\Tests\SatisPress\Integration\Route;
 
 use Composer\MetadataMinifier\MetadataMinifier;
 use DateTimeImmutable;
 use PHPUnit\Framework\Attributes\DataProvider;
-use SatisPress\Capabilities;
-use SatisPress\Exception\HttpException;
-use SatisPress\HTTP\Request;
-use SatisPress\HTTP\ResponseBody\JsonBody;
-use SatisPress\HTTP\ResponseBody\NullBody;
-use SatisPress\Package;
-use SatisPress\ReleaseManager;
-use SatisPress\Repository\PackageRepository;
-use SatisPress\Route\Metadata;
-use SatisPress\Test\Integration\TestCase;
-use SatisPress\Transformer\ComposerRepositoryTransformer;
+use TheFrosty\SatisPress\Capabilities;
+use TheFrosty\SatisPress\Exception\HttpException;
+use TheFrosty\SatisPress\HTTP\Request;
+use TheFrosty\SatisPress\HTTP\ResponseBody\JsonBody;
+use TheFrosty\SatisPress\HTTP\ResponseBody\NullBody;
+use TheFrosty\SatisPress\Package;
+use TheFrosty\SatisPress\ReleaseManager;
+use TheFrosty\SatisPress\Repository\PackageRepository;
+use TheFrosty\SatisPress\Route\Metadata;
+use TheFrosty\SatisPress\Transformer\ComposerRepositoryTransformer;
+use TheFrosty\Tests\SatisPress\Integration\TestCase;
 use WP_Http as HTTP;
 use function add_filter;
 use function json_decode;

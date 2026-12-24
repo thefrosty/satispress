@@ -2,23 +2,23 @@
 /**
  * Composer packages.json endpoint.
  *
- * @package SatisPress
+ * @package TheFrosty\SatisPress
  * @license GPL-2.0-or-later
  * @since 0.3.0
  */
 
 declare(strict_types=1);
 
-namespace SatisPress\Route;
+namespace TheFrosty\SatisPress\Route;
 
-use SatisPress\Capabilities;
-use SatisPress\Exception\HttpException;
-use SatisPress\HTTP\Request;
-use SatisPress\HTTP\Response;
-use SatisPress\HTTP\ResponseBody\JsonBody;
-use SatisPress\Package;
-use SatisPress\Repository\PackageRepository;
-use SatisPress\Transformer\PackageRepositoryTransformer;
+use TheFrosty\SatisPress\Capabilities;
+use TheFrosty\SatisPress\Exception\HttpException;
+use TheFrosty\SatisPress\HTTP\Request;
+use TheFrosty\SatisPress\HTTP\Response;
+use TheFrosty\SatisPress\HTTP\ResponseBody\JsonBody;
+use TheFrosty\SatisPress\Package;
+use TheFrosty\SatisPress\Repository\PackageRepository;
+use TheFrosty\SatisPress\Transformer\PackageRepositoryTransformer;
 use WP_Http as HTTP;
 use function current_user_can;
 use function get_option;

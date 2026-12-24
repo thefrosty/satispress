@@ -2,21 +2,21 @@
 /**
  * Release manager.
  *
- * @package SatisPress
+ * @package TheFrosty\SatisPress
  * @license GPL-2.0-or-later
  * @since 0.3.0
  */
 
 declare(strict_types=1);
 
-namespace SatisPress;
+namespace TheFrosty\SatisPress;
 
 use DateTimeImmutable;
-use SatisPress\Exception\FileNotFound;
-use SatisPress\Exception\FileOperationFailed;
-use SatisPress\Exception\InvalidReleaseSource;
-use SatisPress\HTTP\Response;
-use SatisPress\Storage\Storage;
+use TheFrosty\SatisPress\Exception\FileNotFound;
+use TheFrosty\SatisPress\Exception\FileOperationFailed;
+use TheFrosty\SatisPress\Exception\InvalidReleaseSource;
+use TheFrosty\SatisPress\HTTP\Response;
+use TheFrosty\SatisPress\Storage\Storage;
 use function basename;
 use function do_action;
 use function max;
@@ -136,7 +136,7 @@ class ReleaseManager
      * @since 4.0.0
      *
      * @param Release $release Release instance.
-     * @throws \SatisPress\Exception\FileNotFound If the release artifact doesn't exist.
+     * @throws \TheFrosty\SatisPress\Exception\FileNotFound If the release artifact doesn't exist.
      * @return DateTimeImmutable Publication time in UTC.
      */
     public function published_time(Release $release): DateTimeImmutable

@@ -2,21 +2,21 @@
 /**
  * Plugin builder.
  *
- * @package SatisPress
+ * @package TheFrosty\SatisPress
  * @license GPL-2.0-or-later
  * @since 0.3.0
  */
 
 declare(strict_types=1);
 
-namespace SatisPress\PackageType;
+namespace TheFrosty\SatisPress\PackageType;
 
 use Override;
-use SatisPress\Package;
+use TheFrosty\SatisPress\Package;
 use function basename;
 use function dirname;
 use function get_plugin_data;
-use function SatisPress\is_plugin_file;
+use function TheFrosty\SatisPress\is_plugin_file;
 use const WP_PLUGIN_DIR;
 
 /**

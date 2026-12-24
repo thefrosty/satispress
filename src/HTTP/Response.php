@@ -2,22 +2,22 @@
 /**
  * HTTP response.
  *
- * @package SatisPress
+ * @package TheFrosty\SatisPress
  * @license GPL-2.0-or-later
  * @since 0.3.0
  */
 
 declare(strict_types=1);
 
-namespace SatisPress\HTTP;
+namespace TheFrosty\SatisPress\HTTP;
 
 use InvalidArgumentException;
-use SatisPress\Exception\AuthenticationException;
-use SatisPress\Exception\HttpException;
-use SatisPress\HTTP\ResponseBody\ErrorBody;
-use SatisPress\HTTP\ResponseBody\FileBody;
-use SatisPress\HTTP\ResponseBody\JsonBody;
-use SatisPress\HTTP\ResponseBody\ResponseBody;
+use TheFrosty\SatisPress\Exception\AuthenticationException;
+use TheFrosty\SatisPress\Exception\HttpException;
+use TheFrosty\SatisPress\HTTP\ResponseBody\ErrorBody;
+use TheFrosty\SatisPress\HTTP\ResponseBody\FileBody;
+use TheFrosty\SatisPress\HTTP\ResponseBody\JsonBody;
+use TheFrosty\SatisPress\HTTP\ResponseBody\ResponseBody;
 use Throwable;
 use WP_Error;
 use WP_Http as HTTP;

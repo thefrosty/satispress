@@ -3,16 +3,16 @@
  * Capabilities.
  *
  * Meta capabilities are mapped to primitive capabilities in
- * \SatisPress\Provider\Capabilities.
+ * \TheFrosty\SatisPress\Provider\Capabilities.
  *
- * @package SatisPress
+ * @package TheFrosty\SatisPress
  * @license GPL-2.0-or-later
  * @since 0.3.0
  */
 
 declare(strict_types=1);
 
-namespace SatisPress;
+namespace TheFrosty\SatisPress;
 
 use function wp_roles;
 

@@ -2,14 +2,14 @@
 /**
  * Views: Access tab content.
  *
- * @package SatisPress
+ * @package TheFrosty\SatisPress
  * @license GPL-2.0-or-later
  * @since 0.8.0
  */
 
 declare(strict_types=1);
 
-namespace SatisPress;
+namespace TheFrosty\SatisPress;
 
 use function esc_html__;
 use function esc_html_e;

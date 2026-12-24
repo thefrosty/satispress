@@ -2,14 +2,14 @@
 /**
  * Plugin activation routines.
  *
- * @package SatisPress
+ * @package TheFrosty\SatisPress
  * @license GPL-2.0-or-later
  * @since 0.3.0
  */
 
 declare(strict_types=1);
 
-namespace SatisPress\Provider;
+namespace TheFrosty\SatisPress\Provider;
 
 use Cedaro\WP\Plugin\AbstractHookProvider;
 use function register_activation_hook;
@@ -39,7 +39,7 @@ class Activation extends AbstractHookProvider
      *   registered.
      * - Registers capabilities for the admin role.
      *
-     * @see \SatisPress\Provider\RewriteRules::maybe_flush_rewrite_rules()
+     * @see \TheFrosty\SatisPress\Provider\RewriteRules::maybe_flush_rewrite_rules()
      *
      * @since 0.3.0
      */

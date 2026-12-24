@@ -2,24 +2,24 @@
 /**
  * Download request handler.
  *
- * @package SatisPress
+ * @package TheFrosty\SatisPress
  * @license GPL-2.0-or-later
  * @since 0.3.0
  */
 
 declare(strict_types=1);
 
-namespace SatisPress\Route;
+namespace TheFrosty\SatisPress\Route;
 
-use SatisPress\Capabilities;
-use SatisPress\Exception\HttpException;
-use SatisPress\Exception\InvalidReleaseVersion;
-use SatisPress\Exception\SatispressException;
-use SatisPress\HTTP\Request;
-use SatisPress\HTTP\Response;
-use SatisPress\Package;
-use SatisPress\ReleaseManager;
-use SatisPress\Repository\PackageRepository;
+use TheFrosty\SatisPress\Capabilities;
+use TheFrosty\SatisPress\Exception\HttpException;
+use TheFrosty\SatisPress\Exception\InvalidReleaseVersion;
+use TheFrosty\SatisPress\Exception\SatispressException;
+use TheFrosty\SatisPress\HTTP\Request;
+use TheFrosty\SatisPress\HTTP\Response;
+use TheFrosty\SatisPress\Package;
+use TheFrosty\SatisPress\ReleaseManager;
+use TheFrosty\SatisPress\Repository\PackageRepository;
 use function current_user_can;
 use function preg_replace;
 

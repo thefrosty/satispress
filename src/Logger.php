@@ -4,14 +4,14 @@
  *
  * Logs messages to error_log().
  *
- * @package SatisPress
+ * @package TheFrosty\SatisPress
  * @license GPL-2.0-or-later
  * @since 0.4.0
  */
 
 declare(strict_types=1);
 
-namespace SatisPress;
+namespace TheFrosty\SatisPress;
 
 use Psr\Log\AbstractLogger;
 use Psr\Log\LogLevel;

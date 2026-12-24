@@ -2,22 +2,22 @@
 /**
  * Route interface.
  *
- * @package SatisPress
+ * @package TheFrosty\SatisPress
  * @license GPL-2.0-or-later
  * @since 0.3.0
  */
 
 declare(strict_types=1);
 
-namespace SatisPress\Route;
+namespace TheFrosty\SatisPress\Route;
 
-use SatisPress\HTTP\Request;
-use SatisPress\HTTP\Response;
+use TheFrosty\SatisPress\HTTP\Request;
+use TheFrosty\SatisPress\HTTP\Response;
 
 /**
  * Route interface.
  *
- * @package SatisPress
+ * @package TheFrosty\SatisPress
  * @since 0.3.0
  */
 interface Route

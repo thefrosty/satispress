@@ -1,13 +1,13 @@
 <?php
 declare(strict_types=1);
 
-namespace SatisPress\Test\Unit\PackageType;
+namespace TheFrosty\Tests\SatisPress\Unit\PackageType;
 
-use SatisPress\Package;
-use SatisPress\PackageType\BasePackage;
-use SatisPress\PackageType\PackageBuilder;
-use SatisPress\ReleaseManager;
-use SatisPress\Test\Unit\TestCase;
+use TheFrosty\SatisPress\Package;
+use TheFrosty\SatisPress\PackageType\BasePackage;
+use TheFrosty\SatisPress\PackageType\PackageBuilder;
+use TheFrosty\SatisPress\ReleaseManager;
+use TheFrosty\Tests\SatisPress\Unit\TestCase;
 
 class PackageBuilderTest extends TestCase
 {

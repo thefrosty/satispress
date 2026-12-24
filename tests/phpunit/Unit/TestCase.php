@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-namespace SatisPress\Test\Unit;
+namespace TheFrosty\Tests\SatisPress\Unit;
 
 use Brain\Monkey;
 use Mockery;

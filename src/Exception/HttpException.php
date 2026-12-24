@@ -2,18 +2,18 @@
 /**
  * HTTP exception.
  *
- * @package SatisPress
+ * @package TheFrosty\SatisPress
  * @license GPL-2.0-or-later
  * @since 0.3.0
  */
 
 declare(strict_types=1);
 
-namespace SatisPress\Exception;
+namespace TheFrosty\SatisPress\Exception;
 
 use Exception;
-use SatisPress\Package;
-use SatisPress\Release;
+use TheFrosty\SatisPress\Package;
+use TheFrosty\SatisPress\Release;
 use Throwable;
 use WP_Http as HTTP;
 use function get_current_user_id;

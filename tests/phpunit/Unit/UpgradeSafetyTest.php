@@ -1,7 +1,7 @@
 <?php
 declare(strict_types=1);
 
-namespace SatisPress\Test\Unit;
+namespace TheFrosty\Tests\SatisPress\Unit;
 
 use RecursiveDirectoryIterator;
 use RecursiveIteratorIterator;
@@ -83,9 +83,9 @@ class UpgradeSafetyTest extends TestCase
     {
         $name = preg_quote($function, '/');
 
-        // `use function SatisPress\name;` or a call that isn't a method,
+        // `use function TheFrosty\SatisPress\name;` or a call that isn't a method,
         // static method or function declaration.
-        return (bool)preg_match('/use\s+function\s+SatisPress\\\\' . $name . '\s*;/', $code)
-            || (bool)preg_match('/(?<![\w>:$\\\\])(?<!function\s)(?:\\\\?SatisPress\\\\)?' . $name . '\s*\(/', $code);
+        return (bool)preg_match('/use\s+function\s+TheFrosty\\\\SatisPress\\\\' . $name . '\s*;/', $code)
+            || (bool)preg_match('/(?<![\w>:$\\\\])(?<!function\s)(?:\\\\?TheFrosty\\\\SatisPress\\\\)?' . $name . '\s*\(/', $code);
     }
 }

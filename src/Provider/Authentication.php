@@ -2,23 +2,23 @@
 /**
  * Authentication provider.
  *
- * @package SatisPress
+ * @package TheFrosty\SatisPress
  * @license GPL-2.0-or-later
  * @since 0.3.0
  */
 
 declare(strict_types=1);
 
-namespace SatisPress\Provider;
+namespace TheFrosty\SatisPress\Provider;
 
 use Cedaro\WP\Plugin\AbstractHookProvider;
 use Closure;
 use LogicException;
 use Pimple\ServiceIterator;
-use SatisPress\Authentication\Server;
-use SatisPress\Capabilities as Caps;
-use SatisPress\Exception\AuthenticationException;
-use SatisPress\HTTP\Request;
+use TheFrosty\SatisPress\Authentication\Server;
+use TheFrosty\SatisPress\Capabilities as Caps;
+use TheFrosty\SatisPress\Exception\AuthenticationException;
+use TheFrosty\SatisPress\HTTP\Request;
 use WP_Error;
 use function add_filter;
 use function defined;
@@ -124,7 +124,7 @@ class Authentication extends AbstractHookProvider
 
         foreach ($this->get_servers() as $server) {
             if (!$server instanceof Server) {
-                throw new LogicException('Authentication servers must implement \SatisPress\Authentication\Server.');
+                throw new LogicException('Authentication servers must implement \TheFrosty\SatisPress\Authentication\Server.');
             }
 
             if (!$server->check_scheme($this->request)) {

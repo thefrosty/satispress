@@ -2,17 +2,17 @@
 /**
  * Installed packages REST controller.
  *
- * @package SatisPress
+ * @package TheFrosty\SatisPress
  * @license GPL-2.0-or-later
  * @since 1.0.0
  */
 
 declare(strict_types=1);
 
-namespace SatisPress\REST;
+namespace TheFrosty\SatisPress\REST;
 
-use SatisPress\Capabilities;
-use SatisPress\Repository\PackageRepository;
+use TheFrosty\SatisPress\Capabilities;
+use TheFrosty\SatisPress\Repository\PackageRepository;
 use WP_Error;
 use WP_REST_Controller;
 use WP_REST_Response;
