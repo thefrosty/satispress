@@ -1,0 +1,27 @@
+name: Store
+
+# Updates the download on the store when a version becomes a full release: when its pre-release is changed to the latest
+# release (publish.yml attached the zip before that), or when it's published as one. Release candidates don't run this.
+on:
+  release:
+    types: [ released ]
+
+permissions:
+  contents: read
+
+jobs:
+  store:
+    name: Update the download on the store
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      # Free plugin: the store's download links to the release's satispress.zip asset.
+      - name: Update the download on the store
+        uses: thefrosty/wp-utilities-dev/actions/edd-release@main
+        with:
+          store-url: https://frosty.media
+          download-id: '248231'
+          username: ${{ secrets.EDD_STORE_USER }}
+          application-password: ${{ secrets.EDD_STORE_APPLICATION_PASSWORD }}
