@@ -55,7 +55,7 @@ class ApiKeysControllerTest extends TestCase
         $request = new WP_REST_Request('GET', self::ROUTE);
         $request->set_param('user', PHP_INT_MAX);
 
-        $this->assertSame(HTTP::NOT_FOUND, rest_do_request($request)->getStatus());
+        $this->assertSame(HTTP::NOT_FOUND, rest_do_request($request)->get_status());
     }
 
     public function testCreatingKeyForUnknownUserReturnsNotFound(): void
@@ -66,7 +66,7 @@ class ApiKeysControllerTest extends TestCase
         $request->set_param('user', PHP_INT_MAX);
         $request->set_param('name', 'Test');
 
-        $this->assertSame(HTTP::NOT_FOUND, rest_do_request($request)->getStatus());
+        $this->assertSame(HTTP::NOT_FOUND, rest_do_request($request)->get_status());
     }
 
     public function testListingKeysRequiresUserParam(): void
