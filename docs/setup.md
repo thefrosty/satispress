@@ -36,7 +36,7 @@ Packages that other plugins add with the [`satispress_repositories` filter](exte
 
 ## Create an API Key
 
-Cached packages are automatically protected, so you'll need to create an API key on the **Access** tab to access them from Composer. You can search for the user it belongs to by name, username or email address. Copy it right away: SatisPress only stores a hash of the key and can't show it again.
+Cached packages are automatically protected, so you'll need to create an API key on the **Access** tab to access them from Composer. Copy it right away: SatisPress only stores a hash of the key and can't show it again.
 
 ![Access tab with a new API key in a field with a Copy button](images/new-api-key.png)
 
