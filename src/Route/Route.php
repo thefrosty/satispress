@@ -1,11 +1,4 @@
 <?php
-/**
- * Route interface.
- *
- * @package TheFrosty\SatisPress
- * @license GPL-2.0-or-later
- * @since 0.3.0
- */
 
 declare(strict_types=1);
 
@@ -15,20 +8,16 @@ use TheFrosty\SatisPress\HTTP\Request;
 use TheFrosty\SatisPress\HTTP\Response;
 
 /**
- * Route interface.
- *
- * @package TheFrosty\SatisPress
- * @since 0.3.0
+ * Answers requests to one of SatisPress' URLs.
+ * @package TheFrosty\SatisPress\Route
  */
 interface Route
 {
     /**
-     * Handle a request.
-     *
-     * @since 0.3.0
-     *
-     * @param Request $request HTTP request.
+     * Create the response to a request.
+     * @param Request $request Request.
      * @return Response
+     * @throws \TheFrosty\SatisPress\Exception\HttpException If the request can't be answered.
      */
     public function handle(Request $request): Response;
 }

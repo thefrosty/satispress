@@ -1,133 +1,77 @@
 <?php
-/**
- * Authentication exception.
- *
- * @package TheFrosty\SatisPress
- * @license GPL-2.0-or-later
- * @since 0.4.0
- */
 
 declare(strict_types=1);
 
 namespace TheFrosty\SatisPress\Exception;
 
-use Throwable;
-use WP_Http as HTTP;
+use WP_Http;
 
 /**
- * Authentication exception class.
- *
- * @since 0.4.0
+ * A request without valid credentials. The response has the message and headers.
+ * @package TheFrosty\SatisPress\Exception
  */
-class AuthenticationException extends HttpException
+final class AuthenticationException extends HttpException
 {
     /**
-     * Error code.
-     *
-     * @var string
+     * Headers that make a client ask for a username and password.
      */
-    protected $code = ''; // phpcs:ignore SlevomatCodingStandard.TypeHints.PropertyTypeHint -- Exception::$code is untyped.
+    public const array CHALLENGE_HEADERS = ['WWW-Authenticate' => 'Basic realm="SatisPress"'];
 
     /**
-     * Response headers.
-     *
-     * @var array
-     */
-    protected array $headers;
-
-    /**
-     * Constructor.
-     *
-     * @since 0.4.0
-     *
-     * @param string $code Exception code.
-     * @param string $message Message.
-     * @param int $status_code Optional. HTTP status code. Defaults to 500.
-     * @param array $headers Optional. Response headers.
-     * @param Throwable|null $previous Optional. Previous exception.
+     * AuthenticationException constructor.
+     * @param string $error_code Error code for REST API responses.
+     * @param string $message Message for the client.
+     * @param int $status_code HTTP status code.
+     * @param array<string, string> $headers Response headers.
      */
     public function __construct(
-        string $code,
+        private readonly string $error_code,
         string $message,
-        int $status_code = HTTP::INTERNAL_SERVER_ERROR,
-        array $headers = [],
-        ?Throwable $previous = null
+        int $status_code = WP_Http::UNAUTHORIZED,
+        private readonly array $headers = self::CHALLENGE_HEADERS
     ) {
-        $this->code = $code;
-        $this->headers = $headers;
-
-        parent::__construct($message, $status_code, 0, $previous);
+        parent::__construct($message, $status_code);
     }
 
     /**
-     * Create an exception for requests that require authentication.
-     *
-     * @since 0.4.0
-     *
-     * @param array $headers Response headers.
-     * @param string $code Optional. The Exception code.
-     * @param Throwable|null $previous Optional. The previous throwable used for the exception chaining.
-     * @return HttpException
+     * Create an exception for a request without credentials.
+     * @return self
      */
-    public static function forAuthenticationRequired(
-        array $headers = [],
-        string $code = 'invalid_request',
-        ?Throwable $previous = null
-    ): HttpException {
-        $headers = $headers ?: ['WWW-Authenticate' => 'Basic realm="SatisPress"'];
-        $message = 'Authentication is required for this resource.';
-
-        return new static($code, $message, HTTP::UNAUTHORIZED, $headers, $previous);
+    public static function forAuthenticationRequired(): self
+    {
+        return new self('invalid_request', 'Authentication is required for this resource.');
     }
 
     /**
-     * Create an exception for invalid credentials.
-     *
-     * @since 0.4.0
-     *
-     * @param array $headers Response headers.
-     * @param string $code Optional. The Exception code.
-     * @param Throwable|null $previous Optional. The previous throwable used for the exception chaining.
-     * @return HttpException
+     * Create an exception for credentials that aren't valid.
+     * @return self
      */
-    public static function forInvalidCredentials(
-        array $headers = [],
-        string $code = 'invalid_credentials',
-        ?Throwable $previous = null
-    ): HttpException {
-        $headers = $headers ?: ['WWW-Authenticate' => 'Basic realm="SatisPress"'];
-        $message = 'Invalid credentials.';
-
-        return new static($code, $message, HTTP::UNAUTHORIZED, $headers, $previous);
+    public static function forInvalidCredentials(): self
+    {
+        return new self('invalid_credentials', 'Invalid credentials.');
     }
 
     /**
-     * Create an exception for a missing authorization header.
-     *
-     * @since 0.4.0
-     *
-     * @param array $headers Response headers.
-     * @param string $code Optional. The Exception code.
-     * @param Throwable|null $previous Optional. The previous throwable used for the exception chaining.
-     * @return HttpException
+     * Create an exception for a request whose credentials didn't reach PHP.
+     * @return self
      */
-    public static function forMissingAuthorizationHeader(
-        array $headers = [],
-        string $code = 'invalid_credentials',
-        ?Throwable $previous = null
-    ): HttpException {
-        $headers = $headers ?: ['WWW-Authenticate' => 'Basic realm="SatisPress"'];
-        $message = 'Missing authorization header.';
-
-        return new static($code, $message, HTTP::UNAUTHORIZED, $headers, $previous);
+    public static function forMissingAuthorizationHeader(): self
+    {
+        return new self('invalid_credentials', 'Missing authorization header.');
     }
 
     /**
-     * Retrieve the response headers.
-     *
-     * @since 0.4.0
-     *
-     * @return array Map of header name to header value.
+     * Get the error code.
+     * @return string
+     */
+    public function getErrorCode(): string
+    {
+        return $this->error_code;
+    }
+
+    /**
+     * Get the response headers.
+     * @return array<string, string>
      */
     public function getHeaders(): array
     {

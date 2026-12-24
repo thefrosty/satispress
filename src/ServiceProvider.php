@@ -226,7 +226,8 @@ class ServiceProvider extends DefaultServiceProvider
                 ContainerInterface $container
             ): Provider\RequestHandler => new Provider\RequestHandler(
                 $container->get(self::HTTP_REQUEST),
-                $container->get(self::ROUTE_CONTROLLERS)
+                $container->get(self::ROUTE_CONTROLLERS),
+                $container->get(self::LOGGER)
             ),
             Provider\REST::class => static fn(ContainerInterface $container): Provider\REST => new Provider\REST(
                 $container->get(self::REST_CONTROLLERS)
