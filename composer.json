@@ -56,7 +56,6 @@
     "yahnis-elsts/plugin-update-checker": "^6.0"
   },
   "require-dev": {
-    "brain/monkey": "^2.2",
     "phpunit/phpunit": "^11.1",
     "rector/rector": "^2.0",
     "roots/wordpress": "^7.0",
@@ -67,7 +66,7 @@
   },
   "autoload": {
     "psr-4": {
-      "TheFrosty\\SatisPress\\": "src/"
+      "TheFrosty\\SatisPress\\": "src"
     },
     "files": [
       "src/functions.php"
@@ -75,7 +74,7 @@
   },
   "autoload-dev": {
     "psr-4": {
-      "TheFrosty\\Tests\\SatisPress\\": "tests/phpunit/"
+      "TheFrosty\\Tests\\SatisPress\\": "tests/unit"
     }
   },
   "scripts": {
@@ -83,12 +82,7 @@
     "install-codestandards": "Dealerdirect\\Composer\\Plugin\\Installers\\PHPCodeSniffer\\Plugin::run",
     "phpcs": "bash ./vendor/bin/phpcs.sh --standard=phpcs-ruleset.xml",
     "phpcs:fix": "bash ./vendor/bin/phpcbf.sh --standard=phpcs-ruleset.xml",
-    "phpunit": [
-      "@phpunit:unit",
-      "@phpunit:integration"
-    ],
-    "phpunit:integration": "./vendor/bin/phpunit --testsuite=Integration --colors=always",
-    "phpunit:unit": "./vendor/bin/phpunit --testsuite=Unit --colors=always",
+    "phpunit": "./vendor/bin/phpunit --colors",
     "refactor": "rector --ansi",
     "test:refactor": "rector --dry-run --debug --ansi",
     "tests": [

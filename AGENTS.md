@@ -40,10 +40,17 @@ While WordPress replaces SatisPress' files, the request keeps running the old ve
 ## Commands
 
 ```bash
-composer phpcs                # lint the PHP files changed against the default branch (or $CHANGED_FILES)
-composer phpcs:fix            # fix what PHPCBF can
-composer phpunit:unit         # unit tests
-composer phpunit:integration  # integration tests, with WordPress and MySQL (see tests/phpunit/wp-tests-config.php)
-composer eslint               # lint the changed JavaScript files
-composer refactor             # run Rector ("composer test:refactor" for a dry run)
+composer phpcs      # lint the PHP files changed against the default branch (or $CHANGED_FILES)
+composer phpcs:fix  # fix what PHPCBF can
+composer phpunit    # run the tests
+composer eslint     # lint the changed JavaScript files
+composer refactor   # run Rector ("composer test:refactor" for a dry run)
 ```
+
+## Tests
+
+Tests in `tests/unit` mirror `src/` and run on the WordPress test suite (wp-phpunit, with core from roots/wordpress), so they need MySQL or MariaDB. Connection settings are in `tests/wp-tests-config.php`.
+
+- Use real options, transients and hooks rather than mocks of WordPress functions.
+- `TestCase::createDirectory()` makes a temporary directory that's deleted after the test. `TestCase::setUpdates()` sets the pending plugin or theme updates.
+- The suite's working directory is temporary. `tests/fixtures` is read-only: SatisPress' own hooks run during tests and would delete archives there.

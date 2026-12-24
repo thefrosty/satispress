@@ -56,38 +56,11 @@ jobs:
         run: cs2pr ./phpcs-report.xml
 
   run-phpunit:
-    name: Run PHPUnit (Unit)
+    name: Run PHPUnit
     runs-on: ubuntu-latest
     strategy:
       matrix:
-        php-version: [ "8.4" ]
-
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v7
-
-      - name: Setup
-        id: ci-setup
-        uses: thefrosty/wp-utilities-dev/actions/ci-setup@main
-        with:
-          extensions: 'curl, zip'
-          extensions-cache-key: run-phpunit-${{ matrix.php-version }}
-          php-version: ${{ matrix.php-version }}
-          token: ${{ secrets.GITHUB_TOKEN }}
-          tools: 'composer, phpunit:11'
-
-      - name: Run PHPUnit
-        id: phpunit
-        run: composer phpunit:unit
-        env:
-          CHANGED_FILES: ${{ steps.ci-setup.outputs.files }}
-
-  run-phpunit-integration:
-    name: Run PHPUnit (Integration)
-    runs-on: ubuntu-latest
-    strategy:
-      matrix:
-        php-version: [ "8.4" ]
+        php-version: [ "8.4", "8.5" ]
     env:
       WORDPRESS_DB_NAME: wordpress_test
       WORDPRESS_DB_PASS: root
@@ -103,7 +76,7 @@ jobs:
         uses: thefrosty/wp-utilities-dev/actions/ci-setup@main
         with:
           extensions: 'curl, mysql, mysqli, zip'
-          extensions-cache-key: run-phpunit-integration-${{ matrix.php-version }}
+          extensions-cache-key: run-phpunit-${{ matrix.php-version }}
           mysql: 'true'
           php-version: ${{ matrix.php-version }}
           token: ${{ secrets.GITHUB_TOKEN }}
@@ -113,9 +86,9 @@ jobs:
         run: mysql --host=127.0.0.1 --user=root --password=root --execute='CREATE DATABASE wordpress_test'
 
       # The WordPress test library comes from wp-phpunit/wp-phpunit and core
-      # from roots/wordpress (see tests/phpunit/wp-tests-config.php).
+      # from roots/wordpress (see tests/wp-tests-config.php).
       - name: Run PHPUnit
         id: phpunit
-        run: composer phpunit:integration
+        run: composer phpunit
         env:
           CHANGED_FILES: ${{ steps.ci-setup.outputs.files }}
