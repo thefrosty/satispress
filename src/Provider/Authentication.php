@@ -59,9 +59,9 @@ class Authentication extends AbstractHookProvider {
 	 * Constructor.
 	 *
 	 * @param ServiceIterator|\Closure $servers Authentication servers, or a closure that returns them.
-	 *                                         A closure delays the `satispress_authentication_servers`
-	 *                                         filter until a request is authenticated.
-	 * @param Request                 $request Request instance.
+	 *                                          A closure delays the `satispress_authentication_servers`
+	 *                                          filter until a request is authenticated.
+	 * @param Request                  $request Request instance.
 	 */
 	public function __construct( ServiceIterator|\Closure $servers, Request $request ) {
 		$this->servers = $servers;
