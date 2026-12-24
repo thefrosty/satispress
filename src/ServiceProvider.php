@@ -1,412 +1,473 @@
 <?php
-/**
- * Plugin service definitions.
- *
- * @package TheFrosty\SatisPress
- * @license GPL-2.0-or-later
- * @since 0.3.0
- */
 
 declare(strict_types=1);
 
 namespace TheFrosty\SatisPress;
 
-use Cedaro\WP\Plugin\Provider\I18n;
-use Composer\Semver\VersionParser;
-use Pimple\Container as PimpleContainer;
-use Pimple\Psr11\ServiceLocator;
-use Pimple\ServiceIterator;
-use Pimple\ServiceProviderInterface;
+use Composer\Semver\VersionParser as SemverVersionParser;
+use Override;
+use Psr\Container\ContainerInterface;
+use Psr\Log\LoggerInterface;
 use Psr\Log\LogLevel;
 use TheFrosty\SatisPress\Authentication\ApiKey;
+use TheFrosty\SatisPress\Authentication\UnauthorizedServer;
+use TheFrosty\SatisPress\Container\ServiceLocator;
 use TheFrosty\SatisPress\HTTP\Request;
 use TheFrosty\SatisPress\PackageType\Plugin;
 use TheFrosty\SatisPress\PackageType\Theme;
+use TheFrosty\SatisPress\Repository\PackageRepository;
 use TheFrosty\SatisPress\Transformer\ComposerPackageTransformer;
 use TheFrosty\SatisPress\Transformer\ComposerRepositoryTransformer;
+use TheFrosty\WpUtilities\Plugin\DefaultServiceProvider;
+use TheFrosty\WpUtilities\WpAdmin\AddPluginIcons;
 use function apply_filters;
+use function array_merge;
+use function constant;
 use function defined;
 use function delete_option;
 use function dirname;
 use function filemtime;
 use function get_option;
 use function in_array;
+use function ksort;
 use function path_join;
-use function sanitize_text_field;
 use function sprintf;
 use function trailingslashit;
 use function update_option;
-use function wp_unslash;
 use function wp_upload_dir;
 use const MONTH_IN_SECONDS;
-use const SATISPRESS_WORKING_DIRECTORY;
 use const WP_DEBUG;
 
 /**
- * Plugin service provider class.
+ * Container entries.
  *
- * @since 0.3.0
+ * Entries are created once, when they're first used. To replace one, set it on the container in a
+ * `satispress_compose` callback. Classes that only depend on entries with a class or interface name don't need a
+ * definition here: PHP-DI creates them from their constructor.
+ * @package TheFrosty\SatisPress
  */
-class ServiceProvider implements ServiceProviderInterface
+class ServiceProvider extends DefaultServiceProvider
 {
+    public const string API_KEY_FACTORY = 'api_key.factory';
+
+    public const string API_KEY_REPOSITORY = 'api_key.repository';
+
+    public const string ARCHIVER = 'archiver';
+
+    public const string AUTHENTICATION_API_KEY = 'authentication.api_key';
+
+    public const string AUTHENTICATION_SERVERS = 'authentication.servers';
+
+    public const string AUTHENTICATION_UNAUTHORIZED = 'authentication.unauthorized';
+
+    public const string HTACCESS = 'htaccess.handler';
+
+    public const string HTTP_REQUEST = 'http.request';
+
+    public const string LOGGER = 'logger';
+
+    public const string LOGGER_LEVEL = 'logger.level';
+
+    public const string PACKAGE_FACTORY = 'package.factory';
+
+    public const string RELEASE_MANAGER = 'release.manager';
+
+    public const string REPOSITORY_INSTALLED = 'repository.installed';
+
+    public const string REPOSITORY_MANAGED = 'repository.managed';
+
+    public const string REPOSITORY_PLUGINS = 'repository.plugins';
+
+    public const string REPOSITORY_THEMES = 'repository.themes';
+
+    public const string REST_CONTROLLERS = 'rest.controllers';
+
+    public const string REST_CONTROLLER_API_KEYS = 'rest.controller.api_keys';
+
+    public const string REST_CONTROLLER_PACKAGES = 'rest.controller.packages';
+
+    public const string REST_CONTROLLER_PLUGINS = 'rest.controller.plugins';
+
+    public const string REST_CONTROLLER_THEMES = 'rest.controller.themes';
+
+    public const string REST_NAMESPACE = 'satispress/v1';
+
+    public const string ROUTE_COMPOSER = 'route.composer';
+
+    public const string ROUTE_CONTROLLERS = 'route.controllers';
+
+    public const string ROUTE_DOWNLOAD = 'route.download';
+
+    public const string ROUTE_METADATA = 'route.metadata';
+
+    public const string STORAGE_LOCAL = 'storage.local';
+
+    public const string STORAGE_PACKAGES = 'storage.packages';
+
+    public const string STORAGE_WORKING_DIRECTORY = 'storage.working_directory';
+
+    public const string STORAGE_WORKING_DIRECTORY_NAME = 'storage.working_directory_name';
+
+    public const string TRANSFORMER_COMPOSER_PACKAGE = 'transformer.composer_package';
+
+    public const string TRANSFORMER_COMPOSER_REPOSITORY = 'transformer.composer_repository';
+
+    public const string VALIDATORS_ARTIFACT = 'validators.artifact';
+
+    public const string VALIDATOR_HIDDEN_DIRECTORY = 'validator.hidden_directory';
+
+    public const string VALIDATOR_ZIP = 'validator.zip';
+
+    public const string VERSION_PARSER = 'version.parser';
+
     /**
-     * Register services.
-     *
-     * @param PimpleContainer $container Container instance.
+     * Get the container entries, keyed by ID.
+     * @return array<string, mixed>
      */
-    public function register(PimpleContainer $container): void
+    #[Override]
+    public function getDefinitions(): array
     {
-        $container['api_key.factory'] = static fn() => new ApiKey\Factory();
-
-        $container['api_key.repository'] = static fn($container) => new ApiKey\Repository(
-            $container['api_key.factory']
+        return array_merge(
+            parent::getDefinitions(),
+            $this->getAuthenticationDefinitions(),
+            $this->getHookProviderDefinitions(),
+            $this->getLoggerDefinitions(),
+            $this->getPackageDefinitions(),
+            $this->getRestDefinitions(),
+            $this->getRouteDefinitions(),
+            $this->getStorageDefinitions(),
         );
+    }
 
-        $container['archiver'] = static fn($container) => new Archiver($container['logger'])
-                ->registerValidators($container['validators.artifact']);
+    /**
+     * Directories the shared View loads templates from.
+     * @return string[]
+     */
+    #[Override]
+    protected function getViewPaths(): array
+    {
+        return [dirname(__DIR__) . '/views/'];
+    }
 
-        $container['authentication.servers'] = static function ($container) {
-            $servers = apply_filters(
-                'satispress_authentication_servers',
-                [
-                    20 => 'authentication.api_key',
-                    100 => 'authentication.unauthorized',
-                ]
-            );
+    /**
+     * API keys and authentication servers.
+     * @return array<string, mixed>
+     */
+    private function getAuthenticationDefinitions(): array
+    {
+        return [
+            self::API_KEY_FACTORY => static fn(): ApiKey\Factory => new ApiKey\Factory(),
+            self::API_KEY_REPOSITORY => static fn(
+                ContainerInterface $container
+            ): ApiKey\ApiKeyRepository => new ApiKey\Repository($container->get(self::API_KEY_FACTORY)),
+            self::AUTHENTICATION_API_KEY => static fn(ContainerInterface $container): ApiKey\Server => new ApiKey\Server(
+                $container->get(self::API_KEY_REPOSITORY)
+            ),
+            self::AUTHENTICATION_SERVERS => static function (ContainerInterface $container): ServiceLocator {
+                $servers = (array)apply_filters('satispress_authentication_servers', [
+                    20 => self::AUTHENTICATION_API_KEY,
+                    100 => self::AUTHENTICATION_UNAUTHORIZED,
+                ]);
+                ksort($servers);
 
-            return new ServiceIterator($container, $servers);
-        };
+                return new ServiceLocator($container, $servers);
+            },
+            self::AUTHENTICATION_UNAUTHORIZED => static fn(): UnauthorizedServer => new UnauthorizedServer(),
+        ];
+    }
 
-        $container['authentication.api_key'] = static fn($container) => new ApiKey\Server(
-            $container['api_key.repository']
-        );
+    /**
+     * Hook providers, keyed by class name. Providers without constructor arguments don't need an entry.
+     * @return array<string, mixed>
+     */
+    private function getHookProviderDefinitions(): array
+    {
+        return [
+            AddPluginIcons::class => static function (ContainerInterface $container): AddPluginIcons {
+                $plugin = $container->get(Bootstrap::SLUG);
 
-        $container['authentication.unauthorized'] = static fn() => new Authentication\UnauthorizedServer();
+                return new AddPluginIcons([
+                    AddPluginIcons::ICON_SVG => $plugin->getUrl('images/icon.svg'),
+                    AddPluginIcons::ICON_1X => $plugin->getUrl('images/icon-128x128.png'),
+                    AddPluginIcons::ICON_2X => $plugin->getUrl('images/icon-256x256.png'),
+                ]);
+            },
+            Provider\ArchiveCleanup::class => static fn(
+                ContainerInterface $container
+            ): Provider\ArchiveCleanup => new Provider\ArchiveCleanup(
+                $container->get(self::STORAGE_LOCAL),
+                $container->get(self::LOGGER)
+            ),
+            // This provider is created while SatisPress loads, so get the servers when a request is authenticated.
+            // Plugins that load after SatisPress can then still add servers.
+            Provider\Authentication::class => static fn(
+                ContainerInterface $container
+            ): Provider\Authentication => new Provider\Authentication(
+                static fn(): ServiceLocator => $container->get(self::AUTHENTICATION_SERVERS),
+                $container->get(self::HTTP_REQUEST)
+            ),
+            Provider\HealthCheck::class => static fn(
+                ContainerInterface $container
+            ): Provider\HealthCheck => new Provider\HealthCheck($container->get(self::HTTP_REQUEST)),
+            Provider\PackageArchiver::class => static fn(
+                ContainerInterface $container
+            ): Provider\PackageArchiver => new Provider\PackageArchiver(
+                $container->get(self::REPOSITORY_INSTALLED),
+                $container->get(self::REPOSITORY_MANAGED),
+                $container->get(self::RELEASE_MANAGER),
+                $container->get(self::LOGGER)
+            ),
+            Provider\RequestHandler::class => static fn(
+                ContainerInterface $container
+            ): Provider\RequestHandler => new Provider\RequestHandler(
+                $container->get(self::HTTP_REQUEST),
+                $container->get(self::ROUTE_CONTROLLERS)
+            ),
+            Provider\REST::class => static fn(ContainerInterface $container): Provider\REST => new Provider\REST(
+                $container->get(self::REST_CONTROLLERS)
+            ),
+            Provider\Upgrade::class => static fn(
+                ContainerInterface $container
+            ): Provider\Upgrade => new Provider\Upgrade(
+                $container->get(self::REPOSITORY_MANAGED),
+                $container->get(self::RELEASE_MANAGER),
+                $container->get(self::STORAGE_LOCAL),
+                $container->get(self::HTACCESS),
+                $container->get(self::LOGGER)
+            ),
+            Screen\EditUser::class => static fn(ContainerInterface $container): Screen\EditUser => new Screen\EditUser(
+                $container->get(self::API_KEY_REPOSITORY)
+            ),
+            Screen\Settings::class => static fn(ContainerInterface $container): Screen\Settings => new Screen\Settings(
+                $container->get(self::API_KEY_REPOSITORY)
+            ),
+        ];
+    }
 
-        $container['hooks.activation'] = static fn() => new Provider\Activation();
+    /**
+     * The logger, which records warnings and above while `WP_DEBUG` is on.
+     * @return array<string, mixed>
+     */
+    private function getLoggerDefinitions(): array
+    {
+        return [
+            self::LOGGER => static fn(ContainerInterface $container): LoggerInterface => new Logger(
+                $container->get(self::LOGGER_LEVEL)
+            ),
+            self::LOGGER_LEVEL => static fn(): string => defined('WP_DEBUG') && WP_DEBUG ? LogLevel::WARNING : '',
+        ];
+    }
 
-        $container['hooks.add_plugin_icons'] = static fn() => new Provider\AddPluginIcons(
-            [
-                Provider\AddPluginIcons::ICON_SVG => plugin()->get_url('images/icon.svg'),
-                Provider\AddPluginIcons::ICON_1X => plugin()->get_url('images/icon-128x128.png'),
-                Provider\AddPluginIcons::ICON_2X => plugin()->get_url('images/icon-256x256.png'),
-            ]
-        );
+    /**
+     * Package repositories, releases and transformers.
+     * @return array<string, mixed>
+     */
+    private function getPackageDefinitions(): array
+    {
+        return [
+            self::ARCHIVER => static fn(ContainerInterface $container): Archiver => new Archiver(
+                $container->get(self::LOGGER)
+            )->registerValidators($container->get(self::VALIDATORS_ARTIFACT)),
+            self::PACKAGE_FACTORY => static fn(ContainerInterface $container): PackageFactory => new PackageFactory(
+                $container->get(self::RELEASE_MANAGER)
+            ),
+            self::RELEASE_MANAGER => static fn(ContainerInterface $container): ReleaseManager => new ReleaseManager(
+                $container->get(self::STORAGE_PACKAGES),
+                $container->get(self::ARCHIVER)
+            ),
+            self::REPOSITORY_INSTALLED => static fn(
+                ContainerInterface $container
+            ): PackageRepository => new Repository\MultiRepository([
+                $container->get(self::REPOSITORY_PLUGINS),
+                $container->get(self::REPOSITORY_THEMES),
+            ]),
+            self::REPOSITORY_MANAGED => static function (ContainerInterface $container): PackageRepository {
+                $plugins = (array)apply_filters('satispress_plugins', (array)get_option('satispress_plugins', []));
+                $themes = (array)apply_filters('satispress_themes', (array)get_option('satispress_themes', []));
 
-        $container['hooks.admin_assets'] = static fn() => new Provider\AdminAssets();
-
-        $container['hooks.archive_cleanup'] = static fn($container) => new Provider\ArchiveCleanup(
-            $container['storage.local'],
-            $container['logger']
-        );
-
-        // The provider is created while SatisPress loads, so resolve the servers
-        // when a request is authenticated. Plugins that load after SatisPress
-        // can then still add servers with `satispress_authentication_servers`.
-        $container['hooks.authentication'] = static fn($container) => new Provider\Authentication(
-            static fn() => $container['authentication.servers'],
-            $container['http.request']
-        );
-
-        $container['hooks.capabilities'] = static fn() => new Provider\Capabilities();
-
-        $container['hooks.custom_vendor'] = static fn() => new Provider\CustomVendor();
-
-        $container['hooks.deactivation'] = static fn() => new Provider\Deactivation();
-
-        $container['hooks.health_check'] = static fn($container) => new Provider\HealthCheck(
-            $container['http.request']
-        );
-
-        $container['hooks.i18n'] = static fn() => new I18n();
-
-        $container['hooks.package_archiver'] = ( static fn($container) => new Provider\PackageArchiver(
-            $container['repository.installed'],
-            $container['repository.managed'],
-            $container['release.manager'],
-            $container['logger']
-        ) );
-
-        $container['hooks.request_handler'] = static fn($container) => new Provider\RequestHandler(
-            $container['http.request'],
-            $container['route.controllers']
-        );
-
-        $container['hooks.rest'] = static fn($container) => new Provider\REST($container['rest.controllers']);
-
-        $container['hooks.rewrite_rules'] = static fn() => new Provider\RewriteRules();
-
-        $container['hooks.update_checker'] = static fn() => new Provider\UpdateChecker();
-
-        $container['hooks.upgrade'] = ( static fn($container) => new Provider\Upgrade(
-            $container['repository.managed'],
-            $container['release.manager'],
-            $container['storage.local'],
-            $container['htaccess.handler'],
-            $container['logger']
-        ) );
-
-        $container['htaccess.handler'] = static fn($container) => new Htaccess($container['storage.working_directory']);
-
-        $container['http.request'] = static function () {
-            $request = new Request($_SERVER['REQUEST_METHOD'] ?? '');
-
-            $request->set_query_params(wp_unslash($_GET));
-            $request->set_header('Authorization', get_authorization_header());
-
-            if (isset($_SERVER['PHP_AUTH_USER'])) {
-                $request->set_header('PHP_AUTH_USER', $_SERVER['PHP_AUTH_USER']);
-                $request->set_header('PHP_AUTH_PW', $_SERVER['PHP_AUTH_PW'] ?? null);
-            }
-
-            if (isset($_SERVER['HTTP_IF_MODIFIED_SINCE'])) {
-                $request->set_header('If-Modified-Since', sanitize_text_field(wp_unslash($_SERVER['HTTP_IF_MODIFIED_SINCE'])));
-            }
-
-            return $request;
-        };
-
-        $container['logger'] = static fn($container) => new Logger($container['logger.level']);
-
-        $container['logger.level'] = static function () {
-            // Log warnings and above when WP_DEBUG is enabled.
-            if (defined('WP_DEBUG') && WP_DEBUG) {
-                $level = LogLevel::WARNING;
-            }
-
-            return $level ?? '';
-        };
-
-        $container['package.factory'] = static fn($container) => new PackageFactory(
-            $container['release.manager']
-        );
-
-        $container['plugin.envato_market'] = static fn() => new Integration\EnvatoMarket();
-
-        $container['plugin.members'] = static fn() => new Integration\Members();
-
-        $container['release.manager'] = static fn($container) => new ReleaseManager(
-            $container['storage.packages'],
-            $container['archiver']
-        );
-
-        $container['repository.installed'] = static fn($container) => new Repository\MultiRepository(
-            [
-                $container['repository.plugins'],
-                $container['repository.themes'],
-            ]
-        );
-
-        $container['repository.managed'] = static function ($container) {
-            /**
-             * Filter the list of allowed plugins.
-             *
-             * Plugins should be added to the allowlist by appending a plugin's
-             * basename to the array. The basename is the main plugin file's
-             * relative path from the root plugin directory.
-             *
-             * Example: plugin-name/plugin-name.php
-             *
-             * @since 0.3.0
-             *
-             * @param array $plugins Array of plugin basenames.
-             */
-            $plugins = apply_filters('satispress_plugins', (array)get_option('satispress_plugins', []));
-
-            /**
-             * Filter the list of allowed themes.
-             *
-             * @since 0.3.0
-             *
-             * @param array $themes Array of theme slugs.
-             */
-            $themes = apply_filters('satispress_themes', (array)get_option('satispress_themes', []));
-
-            $repository = $container['repository.installed']
-                ->withFilter(
-                    static function ($package) use ($plugins) {
-                        if (!$package instanceof Plugin) {
-                            return true;
-                        }
-
-                        return in_array($package->getBasename(), $plugins, true);
-                    }
-                )
-                ->withFilter(
-                    static function ($package) use ($themes) {
-                        if (!$package instanceof Theme) {
-                            return true;
-                        }
-
-                        return in_array($package->getSlug(), $themes, true);
+                $repository = $container->get(self::REPOSITORY_INSTALLED)->withFilter(
+                    static fn(Package $package): bool => match (true) {
+                        $package instanceof Plugin => in_array($package->getBasename(), $plugins, true),
+                        $package instanceof Theme => in_array($package->getSlug(), $themes, true),
+                        default => true,
                     }
                 );
 
-            return new Repository\ManagedPackages(
-                $repository,
-                $container['package.factory']
-            );
-        };
+                return new Repository\ManagedPackages($repository, $container->get(self::PACKAGE_FACTORY));
+            },
+            self::REPOSITORY_PLUGINS => static fn(
+                ContainerInterface $container
+            ): PackageRepository => new Repository\CachedRepository(
+                new Repository\InstalledPlugins($container->get(self::PACKAGE_FACTORY))
+            ),
+            self::REPOSITORY_THEMES => static fn(
+                ContainerInterface $container
+            ): PackageRepository => new Repository\CachedRepository(
+                new Repository\InstalledThemes($container->get(self::PACKAGE_FACTORY))
+            ),
+            self::TRANSFORMER_COMPOSER_PACKAGE => static fn(
+                ContainerInterface $container
+            ): ComposerPackageTransformer => new ComposerPackageTransformer($container->get(self::PACKAGE_FACTORY)),
+            self::TRANSFORMER_COMPOSER_REPOSITORY => static fn(
+                ContainerInterface $container
+            ): ComposerRepositoryTransformer => new ComposerRepositoryTransformer(
+                $container->get(self::TRANSFORMER_COMPOSER_PACKAGE),
+                $container->get(self::RELEASE_MANAGER),
+                $container->get(self::VERSION_PARSER),
+                $container->get(self::LOGGER)
+            ),
+            self::VALIDATORS_ARTIFACT => static function (ContainerInterface $container): ServiceLocator {
+                $validators = (array)apply_filters('satispress_artifact_validators', [
+                    10 => self::VALIDATOR_ZIP,
+                    20 => self::VALIDATOR_HIDDEN_DIRECTORY,
+                ]);
+                ksort($validators);
 
-        $container['repository.plugins'] = ( static fn($container) => new Repository\CachedRepository(
-            new Repository\InstalledPlugins(
-                $container['package.factory']
-            )
-        ) );
+                return new ServiceLocator($container, $validators);
+            },
+            self::VALIDATOR_HIDDEN_DIRECTORY => static fn(): Validator\ArtifactValidator => new Validator\HiddenDirectoryValidator(),
+            self::VALIDATOR_ZIP => static fn(): Validator\ArtifactValidator => new Validator\ZipValidator(),
+            self::VERSION_PARSER => static fn(): VersionParser => new ComposerVersionParser(new SemverVersionParser()),
+        ];
+    }
 
-        $container['repository.themes'] = ( static fn($container) => new Repository\CachedRepository(
-            new Repository\InstalledThemes(
-                $container['package.factory']
-            )
-        ) );
-
-        $container['rest.controller.api_keys'] = ( static fn($container) => new REST\ApiKeysController(
-            'satispress/v1',
-            'apikeys',
-            $container['api_key.factory'],
-            $container['api_key.repository']
-        ) );
-
-        $container['rest.controller.packages'] = ( static fn($container) => new REST\PackagesController(
-            'satispress/v1',
-            'packages',
-            $container['repository.managed'],
-            $container['repository.installed'],
-            $container['transformer.composer_package'],
-            $container['package.factory']
-        ) );
-
-        $container['rest.controller.plugins'] = ( static fn($container) => new REST\InstalledPackagesController(
-            'satispress/v1',
-            'plugins',
-            $container['repository.plugins']
-        ) );
-
-        $container['rest.controller.themes'] = ( static fn($container) => new REST\InstalledPackagesController(
-            'satispress/v1',
-            'themes',
-            $container['repository.themes']
-        ) );
-
-        $container['rest.controllers'] = ( static fn($container) => new ServiceIterator(
-            $container,
-            [
-                'api_keys' => 'rest.controller.api_keys',
-                'packages' => 'rest.controller.packages',
-                'plugins' => 'rest.controller.plugins',
-                'themes' => 'rest.controller.themes',
-            ]
-        ) );
-
-        $container['route.composer'] = ( static fn($container) => new Route\Composer(
-            $container['repository.managed'],
-            $container['transformer.composer_repository']
-        ) );
-
-        $container['route.metadata'] = ( static fn($container) => new Route\Metadata(
-            $container['repository.managed'],
-            $container['transformer.composer_repository'],
-            $container['release.manager'],
-            // Report SatisPress updates as metadata changes so Composer
-            // refreshes cached metadata when the output format changes.
-            (int)filemtime(dirname(__DIR__) . '/satispress.php')
-        ) );
-
-        $container['route.download'] = ( static fn($container) => new Route\Download(
-            $container['repository.managed'],
-            $container['release.manager']
-        ) );
-
-        $container['route.controllers'] = ( static fn($container) => new ServiceLocator(
-            $container,
-            [
-                'composer' => 'route.composer',
-                'download' => 'route.download',
-                'metadata' => 'route.metadata',
-            ]
-        ) );
-
-        $container['screen.edit_user'] = ( static fn($container) => new Screen\EditUser(
-            $container['api_key.repository']
-        ) );
-
-        $container['screen.settings'] = ( static fn($container) => new Screen\Settings($container['api_key.repository']) );
-
-        $container['storage.local'] = static function ($container) {
-            $path = path_join($container['storage.working_directory'], 'packages/');
-            return new Storage\Local($path);
-        };
-
-        $container['storage.packages'] = static function ($container) {
-            /**
-             * Filter the time to live for cached checksums.
-             *
-             * @since 3.0.0
-             *
-             * @param int $cache_ttl Time to live in seconds.
-             */
-            $cache_ttl = (int)apply_filters('satispress_checksum_cache_ttl', MONTH_IN_SECONDS);
-
-            return new Storage\CachedStorage($container['storage.local'], $cache_ttl);
-        };
-
-        $container['storage.working_directory'] = static function ($container) {
-            if (defined('SATISPRESS_WORKING_DIRECTORY')) {
-                return SATISPRESS_WORKING_DIRECTORY;
-            }
-
-            $upload_config = wp_upload_dir();
-            $path = path_join($upload_config['basedir'], $container['storage.working_directory_name']);
-
-            return (string)trailingslashit(apply_filters('satispress_working_directory', $path));
-        };
-
-        $container['storage.working_directory_name'] = static function () {
-            $directory = get_option('satispress_working_directory');
-
-            if (!empty($directory)) {
-                return $directory;
-            }
-
-            // Use old option name if it exists.
-            $directory = get_option('satispress_cache_directory');
-            delete_option('satispress_cache_directory');
-
-            if (empty($directory)) {
-                // Append a random string to help hide it from nosey visitors.
-                $directory = sprintf('satispress-%s', generate_random_string());
-            }
-
-            update_option('satispress_working_directory', $directory);
-
-            return $directory;
-        };
-
-        $container['transformer.composer_package'] = static fn($container) => new ComposerPackageTransformer($container['package.factory']);
-
-        $container['transformer.composer_repository'] = static fn($container) => new ComposerRepositoryTransformer(
-            $container['transformer.composer_package'],
-            $container['release.manager'],
-            $container['version.parser'],
-            $container['logger']
-        );
-
-        $container['validator.hidden_directory'] = static fn() => new Validator\HiddenDirectoryValidator();
-
-        $container['validator.zip'] = static fn() => new Validator\ZipValidator();
-
-        $container['validators.artifact'] = static function ($container) {
-            $servers = apply_filters(
-                'satispress_artifact_validators',
+    /**
+     * REST API controllers.
+     * @return array<string, mixed>
+     */
+    private function getRestDefinitions(): array
+    {
+        return [
+            self::REST_CONTROLLERS => static fn(ContainerInterface $container): ServiceLocator => new ServiceLocator(
+                $container,
                 [
-                    10 => 'validator.zip',
-                    20 => 'validator.hidden_directory',
+                    'api_keys' => self::REST_CONTROLLER_API_KEYS,
+                    'packages' => self::REST_CONTROLLER_PACKAGES,
+                    'plugins' => self::REST_CONTROLLER_PLUGINS,
+                    'themes' => self::REST_CONTROLLER_THEMES,
                 ]
-            );
+            ),
+            self::REST_CONTROLLER_API_KEYS => static fn(
+                ContainerInterface $container
+            ): REST\ApiKeysController => new REST\ApiKeysController(
+                self::REST_NAMESPACE,
+                'apikeys',
+                $container->get(self::API_KEY_FACTORY),
+                $container->get(self::API_KEY_REPOSITORY)
+            ),
+            self::REST_CONTROLLER_PACKAGES => static fn(
+                ContainerInterface $container
+            ): REST\PackagesController => new REST\PackagesController(
+                self::REST_NAMESPACE,
+                'packages',
+                $container->get(self::REPOSITORY_MANAGED),
+                $container->get(self::REPOSITORY_INSTALLED),
+                $container->get(self::TRANSFORMER_COMPOSER_PACKAGE),
+                $container->get(self::PACKAGE_FACTORY)
+            ),
+            self::REST_CONTROLLER_PLUGINS => static fn(
+                ContainerInterface $container
+            ): REST\InstalledPackagesController => new REST\InstalledPackagesController(
+                self::REST_NAMESPACE,
+                'plugins',
+                $container->get(self::REPOSITORY_PLUGINS)
+            ),
+            self::REST_CONTROLLER_THEMES => static fn(
+                ContainerInterface $container
+            ): REST\InstalledPackagesController => new REST\InstalledPackagesController(
+                self::REST_NAMESPACE,
+                'themes',
+                $container->get(self::REPOSITORY_THEMES)
+            ),
+        ];
+    }
 
-            return new ServiceIterator($container, $servers);
-        };
+    /**
+     * The request and the routes Composer uses.
+     * @return array<string, mixed>
+     */
+    private function getRouteDefinitions(): array
+    {
+        return [
+            self::HTTP_REQUEST => static fn(ContainerInterface $container): Request => Request::fromHttpFoundation(
+                $container->get(self::REQUEST)
+            ),
+            self::ROUTE_COMPOSER => static fn(ContainerInterface $container): Route\Route => new Route\Composer(
+                $container->get(self::REPOSITORY_MANAGED),
+                $container->get(self::TRANSFORMER_COMPOSER_REPOSITORY)
+            ),
+            self::ROUTE_CONTROLLERS => static fn(ContainerInterface $container): ServiceLocator => new ServiceLocator(
+                $container,
+                [
+                    'composer' => self::ROUTE_COMPOSER,
+                    'download' => self::ROUTE_DOWNLOAD,
+                    'metadata' => self::ROUTE_METADATA,
+                ]
+            ),
+            self::ROUTE_DOWNLOAD => static fn(ContainerInterface $container): Route\Route => new Route\Download(
+                $container->get(self::REPOSITORY_MANAGED),
+                $container->get(self::RELEASE_MANAGER)
+            ),
+            self::ROUTE_METADATA => static fn(ContainerInterface $container): Route\Route => new Route\Metadata(
+                $container->get(self::REPOSITORY_MANAGED),
+                $container->get(self::TRANSFORMER_COMPOSER_REPOSITORY),
+                $container->get(self::RELEASE_MANAGER),
+                // Report SatisPress updates as metadata changes, so Composer refreshes its cached metadata when the
+                // output format changes.
+                (int)filemtime(dirname(__DIR__) . '/satispress.php')
+            ),
+        ];
+    }
 
-        $container['version.parser'] = static fn() => new ComposerVersionParser(new VersionParser());
+    /**
+     * Where archives are stored.
+     * @return array<string, mixed>
+     */
+    private function getStorageDefinitions(): array
+    {
+        return [
+            self::HTACCESS => static fn(ContainerInterface $container): Htaccess => new Htaccess(
+                $container->get(self::STORAGE_WORKING_DIRECTORY)
+            ),
+            self::STORAGE_LOCAL => static fn(ContainerInterface $container): Storage\Local => new Storage\Local(
+                path_join($container->get(self::STORAGE_WORKING_DIRECTORY), 'packages/')
+            ),
+            self::STORAGE_PACKAGES => static fn(ContainerInterface $container): Storage\Storage => new Storage\CachedStorage(
+                $container->get(self::STORAGE_LOCAL),
+                (int)apply_filters('satispress_checksum_cache_ttl', MONTH_IN_SECONDS)
+            ),
+            self::STORAGE_WORKING_DIRECTORY => static function (ContainerInterface $container): string {
+                if (defined('SATISPRESS_WORKING_DIRECTORY')) {
+                    return (string)constant('SATISPRESS_WORKING_DIRECTORY');
+                }
+
+                $path = path_join(
+                    wp_upload_dir()['basedir'],
+                    $container->get(self::STORAGE_WORKING_DIRECTORY_NAME)
+                );
+
+                return trailingslashit((string)apply_filters('satispress_working_directory', $path));
+            },
+            self::STORAGE_WORKING_DIRECTORY_NAME => static function (): string {
+                $directory = get_option('satispress_working_directory');
+
+                if (!empty($directory)) {
+                    return (string)$directory;
+                }
+
+                // SatisPress used another option name before 0.7.0.
+                $directory = get_option('satispress_cache_directory');
+                delete_option('satispress_cache_directory');
+
+                if (empty($directory)) {
+                    // A random name makes the directory hard to guess.
+                    $directory = sprintf('satispress-%s', generate_random_string());
+                }
+
+                update_option('satispress_working_directory', $directory);
+
+                return (string)$directory;
+            },
+        ];
     }
 }

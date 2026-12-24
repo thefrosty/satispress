@@ -11,60 +11,19 @@ declare(strict_types=1);
 
 namespace TheFrosty\SatisPress;
 
-use function __;
 use function add_query_arg;
-use function array_change_key_case;
 use function array_reduce;
-use function function_exists;
 use function get_current_user_id;
 use function get_option;
-use function getallheaders;
 use function home_url;
 use function is_string;
 use function network_home_url;
-use function printf;
 use function random_int;
 use function sprintf;
 use function str_ends_with;
-use function stripslashes;
 use function strlen;
 use function wp_add_inline_script;
 use function wp_json_encode;
-use function wp_kses;
-use const ABSPATH;
-use const CASE_LOWER;
-
-/**
- * Retrieve the main plugin instance.
- *
- * @since 0.3.0
- *
- * @return Plugin
- */
-function plugin(): Plugin
-{
-    static $instance;
-    $instance = $instance ?: new Plugin();
-    return $instance;
-}
-
-/**
- * Autoload mapped classes.
- *
- * @since 0.3.0
- *
- * @param string $class_name Class name.
- */
-function autoloader_classmap(string $class_name): void
-{
-    $class_map = [
-        'PclZip' => ABSPATH . 'wp-admin/includes/class-pclzip.php',
-    ];
-
-    if (isset($class_map[ $class_name ])) {
-        require_once $class_map[ $class_name ];
-    }
-}
 
 /**
  * Generate a random string.
@@ -85,38 +44,6 @@ function generate_random_string(int $length = 12): string
     }
 
     return $str;
-}
-
-/**
- * Retrieve the authorization header.
- *
- * On certain systems and configurations, the Authorization header will be
- * stripped out by the server or PHP. Typically this is then used to
- * generate `PHP_AUTH_USER`/`PHP_AUTH_PASS` but not passed on. We use
- * `getallheaders` here to try and grab it out instead.
- *
- * From https://github.com/WP-API/OAuth1
- *
- * @return string|null Authorization header if set, null otherwise
- */
-function get_authorization_header(): ?string
-{
-    if (!empty($_SERVER['HTTP_AUTHORIZATION'])) {
-        return stripslashes((string)$_SERVER['HTTP_AUTHORIZATION']);
-    }
-
-    if (function_exists('getallheaders')) {
-        // Check for the authorization header case-insensitively.
-        $headers = array_change_key_case(getallheaders(), CASE_LOWER);
-
-        foreach ($headers as $name => $value) {
-            if ($name === 'authorization') {
-                return $value;
-            }
-        }
-    }
-
-    return null;
 }
 
 /**
@@ -246,34 +173,6 @@ function get_edited_user_id(): int
 function is_plugin_file($plugin_file): bool
 {
     return is_string($plugin_file) && str_ends_with($plugin_file, '.php');
-}
-
-/**
- * Display a notice about missing dependencies.
- *
- * @since 0.3.1
- */
-function display_missing_dependencies_notice(): void
-{
-    $message = sprintf(
-        /* translators: %s: documentation URL */
-        __('SatisPress is missing required dependencies. <a href="%s" target="_blank" rel="noopener noreferrer">Learn more.</a>', 'satispress'),
-        'https://github.com/thefrosty/satispress/blob/develop/docs/installation.md'
-    );
-
-    printf(
-        '<div class="satispress-compatibility-notice notice notice-error"><p>%s</p></div>',
-        wp_kses(
-            $message,
-            [
-                'a' => [
-                    'href' => true,
-                    'rel' => true,
-                    'target' => true,
-                ],
-            ]
-        )
-    );
 }
 
 /**

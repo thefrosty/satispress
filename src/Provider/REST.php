@@ -11,11 +11,10 @@ declare(strict_types=1);
 
 namespace TheFrosty\SatisPress\Provider;
 
-use Cedaro\WP\Plugin\AbstractHookProvider;
 use LogicException;
-use Pimple\ServiceIterator;
+use TheFrosty\SatisPress\Container\ServiceLocator;
+use TheFrosty\WpUtilities\Plugin\AbstractHookProvider;
 use WP_REST_Controller;
-use function add_action;
 
 /**
  * REST provider class.
@@ -27,16 +26,16 @@ class REST extends AbstractHookProvider
     /**
      * REST controllers.
      *
-     * @var ServiceIterator
+     * @var ServiceLocator
      */
-    protected ServiceIterator $controllers;
+    protected ServiceLocator $controllers;
 
     /**
      * Constructor.
      *
-     * @param ServiceIterator $controllers REST controllers.
+     * @param ServiceLocator $controllers REST controllers.
      */
-    public function __construct(ServiceIterator $controllers)
+    public function __construct(ServiceLocator $controllers)
     {
         $this->controllers = $controllers;
     }
@@ -46,9 +45,9 @@ class REST extends AbstractHookProvider
      *
      * @since 1.0.0
      */
-    public function register_hooks(): void
+    public function addHooks(): void
     {
-        add_action('rest_api_init', [$this, 'registerRestControllers']);
+        $this->addAction('rest_api_init', [$this, 'registerRestControllers']);
     }
 
     /**
@@ -58,7 +57,7 @@ class REST extends AbstractHookProvider
      *
      * @throws \LogicException If a registered controller doesn't extend WP_REST_Controller.
      */
-    public function registerRestControllers(): void
+    protected function registerRestControllers(): void
     {
         foreach ($this->controllers as $controller) {
             if (!$controller instanceof WP_REST_Controller) {

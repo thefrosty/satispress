@@ -11,9 +11,7 @@ declare(strict_types=1);
 
 namespace TheFrosty\SatisPress\Provider;
 
-use Cedaro\WP\Plugin\AbstractHookProvider;
-use function add_action;
-use function add_filter;
+use TheFrosty\WpUtilities\Plugin\AbstractHookProvider;
 use function filemtime;
 use function in_array;
 use function str_replace;
@@ -31,10 +29,10 @@ class AdminAssets extends AbstractHookProvider
     /**
      * Register hooks.
      */
-    public function register_hooks(): void
+    public function addHooks(): void
     {
-        add_action('admin_enqueue_scripts', [$this, 'registerAssets'], 1);
-        add_filter('script_loader_tag', [$this, 'filterScriptType'], 10, 3);
+        $this->addAction('admin_enqueue_scripts', [$this, 'registerAssets'], 1);
+        $this->addFilter('script_loader_tag', [$this, 'filterScriptType'], 10, 3);
     }
 
     /**
@@ -42,11 +40,11 @@ class AdminAssets extends AbstractHookProvider
      *
      * @since 0.3.0
      */
-    public function registerAssets(): void
+    protected function registerAssets(): void
     {
         wp_register_script(
             'satispress-admin',
-            $this->plugin->get_url('assets/js/admin.js'),
+            $this->getPlugin()->getUrl('assets/js/admin.js'),
             ['jquery'],
             '20210215',
             true
@@ -54,35 +52,35 @@ class AdminAssets extends AbstractHookProvider
 
         wp_register_script(
             'satispress-access',
-            $this->plugin->get_url('assets/js/access.js'),
+            $this->getPlugin()->getUrl('assets/js/access.js'),
             ['wp-components', 'wp-data', 'wp-data-controls', 'wp-element', 'wp-i18n'],
-            filemtime($this->plugin->get_path('assets/js/access.js')),
+            filemtime($this->getPlugin()->getPath('assets/js/access.js')),
             true
         );
 
         wp_set_script_translations(
             'satispress-access',
             'satispress',
-            $this->plugin->get_path('languages')
+            $this->getPlugin()->getPath('languages')
         );
 
         wp_register_script(
             'satispress-repository',
-            $this->plugin->get_url('assets/js/repository.js'),
+            $this->getPlugin()->getUrl('assets/js/repository.js'),
             ['wp-components', 'wp-data', 'wp-data-controls', 'wp-element', 'wp-i18n'],
-            filemtime($this->plugin->get_path('assets/js/repository.js')),
+            filemtime($this->getPlugin()->getPath('assets/js/repository.js')),
             true
         );
 
         wp_set_script_translations(
             'satispress-repository',
             'satispress',
-            $this->plugin->get_path('languages')
+            $this->getPlugin()->getPath('languages')
         );
 
         wp_register_style(
             'satispress-admin',
-            $this->plugin->get_url('assets/css/admin.css'),
+            $this->getPlugin()->getUrl('assets/css/admin.css'),
             ['wp-components'],
             '20180816'
         );
@@ -97,7 +95,7 @@ class AdminAssets extends AbstractHookProvider
      * @param string $handle Script identifier.
      * @return string
      */
-    public function filterScriptType(string $tag, string $handle): string
+    protected function filterScriptType(string $tag, string $handle): string
     {
         $modules = [
             'satispress-access',

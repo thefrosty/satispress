@@ -5,8 +5,11 @@ declare(strict_types=1);
 namespace TheFrosty\Tests\SatisPress;
 
 use FilesystemIterator;
+use Psr\Container\ContainerInterface;
 use RecursiveDirectoryIterator;
 use RecursiveIteratorIterator;
+use TheFrosty\SatisPress\Bootstrap;
+use TheFrosty\WpUtilities\Plugin\PluginFactory;
 use WP_UnitTestCase;
 use function add_filter;
 use function get_temp_dir;
@@ -39,6 +42,15 @@ abstract class TestCase extends WP_UnitTestCase
 
         $this->directories = [];
         parent::tearDown();
+    }
+
+    /**
+     * Get SatisPress' container.
+     * @return ContainerInterface
+     */
+    protected static function getContainer(): ContainerInterface
+    {
+        return PluginFactory::getInstance(Bootstrap::SLUG)->getContainer();
     }
 
     /**

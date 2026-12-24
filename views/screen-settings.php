@@ -51,7 +51,7 @@ use function printf;
                 $active_tab === $tab_id ? ' is-active' : ''
             );
 
-            require $this->plugin->get_path("views/tabs/{$tab_id}.php");
+            require $this->getPlugin()->getPath("views/tabs/{$tab_id}.php");
 
             echo '</div>';
         }

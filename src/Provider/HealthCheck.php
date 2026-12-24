@@ -11,14 +11,13 @@ declare(strict_types=1);
 
 namespace TheFrosty\SatisPress\Provider;
 
-use Cedaro\WP\Plugin\AbstractHookProvider;
 use RuntimeException;
 use TheFrosty\SatisPress\HTTP\Request;
+use TheFrosty\WpUtilities\Plugin\AbstractHookProvider;
 use Throwable;
 use UnexpectedValueException;
 use WP_Http as HTTP;
 use function __;
-use function add_action;
 use function add_query_arg;
 use function admin_url;
 use function apply_filters;
@@ -154,9 +153,34 @@ class HealthCheck extends AbstractHookProvider
      *
      * @since 0.7.1
      */
-    public function register_hooks(): void
+    public function addHooks(): void
     {
-        add_action('admin_post_nopriv_satispress_check_authorization_header', [$this, 'handleAuthorizationRequest']);
+        $this->addAction('admin_post_nopriv_satispress_check_authorization_header', [$this, 'handleAuthorizationRequest']);
+    }
+
+    /**
+     * Display a notice.
+     *
+     * @since 0.7.1
+     *
+     * @param string $message Message to display.
+     */
+    protected static function displayNotice($message): void
+    {
+        printf(
+            '<div class="notice notice-error"><p><strong>%s:</strong> %s</p></div>',
+            esc_html__('Health Check', 'satispress'),
+            wp_kses(
+                $message,
+                [
+                    'a' => [
+                        'href' => true,
+                        'rel' => true,
+                        'target' => true,
+                    ],
+                ]
+            )
+        );
     }
 
     /**
@@ -164,7 +188,7 @@ class HealthCheck extends AbstractHookProvider
      *
      * @since 0.7.1
      */
-    public function handleAuthorizationRequest(): void
+    protected function handleAuthorizationRequest(): void
     {
         $header = $this->request->get_header('authorization');
         if (empty($header)) {
@@ -194,31 +218,6 @@ class HealthCheck extends AbstractHookProvider
         }
 
         wp_send_json_success();
-    }
-
-    /**
-     * Display a notice.
-     *
-     * @since 0.7.1
-     *
-     * @param string $message Message to display.
-     */
-    protected static function displayNotice($message): void
-    {
-        printf(
-            '<div class="notice notice-error"><p><strong>%s:</strong> %s</p></div>',
-            esc_html__('Health Check', 'satispress'),
-            wp_kses(
-                $message,
-                [
-                    'a' => [
-                        'href' => true,
-                        'rel' => true,
-                        'target' => true,
-                    ],
-                ]
-            )
-        );
     }
 
     /**

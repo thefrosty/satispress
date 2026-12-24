@@ -6,13 +6,15 @@ Messages are logged via PHP's `error_log()` function, which typically saves them
 
 ## Changing the Log Level
 
-To log more or less information, the log level can be adjusted in the DI container.
+To log more or less information, the log level can be changed in the [PHP-DI](https://php-di.org/) container.
 
 ```php
 <?php
-add_action( 'satispress_compose', function( $plugin, $container ) {
-	$container['logger.level'] = 'debug';
-}, 10, 2 );
+use TheFrosty\SatisPress\ServiceProvider;
+
+add_action('satispress_compose', static function ($plugin, $container): void {
+    $container->set(ServiceProvider::LOGGER_LEVEL, 'debug');
+}, 10, 2);
 ```
 
 _Assigning an empty string or invalid level will prevent messages from being logged, effectively disabling the logger._
@@ -23,22 +25,23 @@ The example below demonstrates how to retrieve the SatisPress container and regi
 
 ```php
 <?php
-use Monolog\Logger;
 use Monolog\Handler\ErrorLogHandler;
+use Monolog\Level;
+use Monolog\Logger;
 use Monolog\Processor\PsrLogMessageProcessor;
+use Psr\Log\LoggerInterface;
+use TheFrosty\SatisPress\ServiceProvider;
 
-/**
- * Register the logger before SatisPress is composed.
- */
-add_action( 'satispress_compose', function( $plugin, $container ) {
-	$container['logger'] = function() {
-		$logger = new Logger( 'satispress' );
-		$logger->pushHandler( new ErrorLogHandler( ErrorLogHandler::OPERATING_SYSTEM, LOGGER::WARNING ) );
-		$logger->pushProcessor( new PsrLogMessageProcessor );
+// Replace the logger before SatisPress creates it.
+add_action('satispress_compose', static function ($plugin, $container): void {
+    $container->set(ServiceProvider::LOGGER, static function (): LoggerInterface {
+        $logger = new Logger('satispress');
+        $logger->pushHandler(new ErrorLogHandler(ErrorLogHandler::OPERATING_SYSTEM, Level::Warning));
+        $logger->pushProcessor(new PsrLogMessageProcessor());
 
-		return $logger;
-	};
-}, 10, 2 );
+        return $logger;
+    });
+}, 10, 2);
 ```
 
 _Monolog should be required with Composer and the autoloader needs to be included before using it in your project._

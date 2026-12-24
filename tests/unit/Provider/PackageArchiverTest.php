@@ -3,7 +3,6 @@ declare(strict_types=1);
 
 namespace TheFrosty\Tests\SatisPress\Provider;
 
-use Cedaro\WP\Plugin\PluginInterface;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Psr\Log\NullLogger;
 use TheFrosty\SatisPress\Package;
@@ -12,6 +11,7 @@ use TheFrosty\SatisPress\Release;
 use TheFrosty\SatisPress\ReleaseManager;
 use TheFrosty\SatisPress\Repository\PackageRepository;
 use TheFrosty\Tests\SatisPress\TestCase;
+use TheFrosty\WpUtilities\Plugin\PluginInterface;
 use function add_filter;
 use function apply_filters;
 use function remove_all_filters;
@@ -115,7 +115,7 @@ class PackageArchiverTest extends TestCase
         $packages->method('firstWhere')->willReturn($this->createMock(Package::class));
 
         $archiver = new PackageArchiver($packages, $managed, $release_manager, new NullLogger());
-        $archiver->set_plugin($this->getPlugin());
+        $archiver->setPlugin($this->getPlugin());
 
         $this->assertTrue($archiver->archiveOnUpgrade(true, $hook_extra, $data));
 
@@ -129,7 +129,7 @@ class PackageArchiverTest extends TestCase
         $managed->expects($this->once())->method('contains')->willReturn(false);
 
         $archiver = new PackageArchiver($this->createMock(PackageRepository::class), $managed, $this->getReleaseManager(), new NullLogger());
-        $archiver->set_plugin($this->getPlugin());
+        $archiver->setPlugin($this->getPlugin());
 
         $archiver->archiveOnUpgrade(true, ['plugin' => 'basic/basic.php', 'type' => 'plugin'], ['destination_name' => 'basic']);
     }
@@ -137,7 +137,7 @@ class PackageArchiverTest extends TestCase
     protected function getPlugin(): PluginInterface
     {
         $plugin = $this->createMock(PluginInterface::class);
-        $plugin->method('get_basename')->willReturn(self::SATISPRESS_BASENAME);
+        $plugin->method('getBasename')->willReturn(self::SATISPRESS_BASENAME);
 
         return $plugin;
     }

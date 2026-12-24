@@ -11,9 +11,8 @@ declare(strict_types=1);
 
 namespace TheFrosty\SatisPress\Integration;
 
-use Cedaro\WP\Plugin\AbstractHookProvider;
 use TheFrosty\SatisPress\Capabilities;
-use function add_action;
+use TheFrosty\WpUtilities\Plugin\AbstractHookProvider;
 use function esc_html__;
 use function members_register_cap;
 use function members_register_cap_group;
@@ -30,10 +29,10 @@ class Members extends AbstractHookProvider
      *
      * @since 0.3.0
      */
-    public function register_hooks(): void
+    public function addHooks(): void
     {
-        add_action('members_register_cap_groups', [$this, 'registerCapabilityGroup']);
-        add_action('members_register_caps', [$this, 'registerCapabilities']);
+        $this->addAction('members_register_cap_groups', [$this, 'registerCapabilityGroup']);
+        $this->addAction('members_register_caps', [$this, 'registerCapabilities']);
     }
 
     /**
@@ -43,7 +42,7 @@ class Members extends AbstractHookProvider
      *
      * @link https://wordpress.org/plugins/members/
      */
-    public function registerCapabilityGroup(): void
+    protected function registerCapabilityGroup(): void
     {
         members_register_cap_group(
             'satispress',
@@ -63,7 +62,7 @@ class Members extends AbstractHookProvider
      *
      * @link https://wordpress.org/plugins/members/
      */
-    public function registerCapabilities(): void
+    protected function registerCapabilities(): void
     {
         members_register_cap(
             Capabilities::DOWNLOAD_PACKAGES,

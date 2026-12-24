@@ -3,11 +3,11 @@ declare(strict_types=1);
 
 namespace TheFrosty\Tests\SatisPress\Provider;
 
-use Cedaro\WP\Plugin\PluginInterface;
 use TheFrosty\SatisPress\Provider\UpdateChecker;
 use TheFrosty\Tests\SatisPress\TestCase;
+use TheFrosty\WpUtilities\Plugin\Plugin;
+use TheFrosty\WpUtilities\Plugin\PluginInterface;
 use function add_filter;
-use function ltrim;
 use function mkdir;
 use function touch;
 
@@ -49,7 +49,7 @@ class UpdateCheckerTest extends TestCase
         $update_checker = new class () extends UpdateChecker {
             public const array GIT_UPDATER_CLASSES = [UpdateCheckerTest::class];
         };
-        $update_checker->set_plugin($this->getPlugin());
+        $update_checker->setPlugin($this->getPlugin());
 
         $this->assertFalse($update_checker->isEnabled());
     }
@@ -70,16 +70,13 @@ class UpdateCheckerTest extends TestCase
     protected function getUpdateChecker(): UpdateChecker
     {
         $update_checker = new UpdateChecker();
-        $update_checker->set_plugin($this->getPlugin());
+        $update_checker->setPlugin($this->getPlugin());
 
         return $update_checker;
     }
 
     protected function getPlugin(): PluginInterface
     {
-        $plugin = $this->createMock(PluginInterface::class);
-        $plugin->method('get_path')->willReturnCallback(fn(string $path = '') => $this->directory . ltrim($path, '/'));
-
-        return $plugin;
+        return new Plugin()->setDirectory($this->directory);
     }
 }

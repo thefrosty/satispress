@@ -11,11 +11,10 @@ declare(strict_types=1);
 
 namespace TheFrosty\SatisPress\Screen;
 
-use Cedaro\WP\Plugin\AbstractHookProvider;
 use TheFrosty\SatisPress\Authentication\ApiKey\ApiKeyRepository;
 use TheFrosty\SatisPress\Capabilities;
+use TheFrosty\WpUtilities\Plugin\AbstractHookProvider;
 use WP_User;
-use function add_action;
 use function esc_attr;
 use function esc_html__;
 use function printf;
@@ -55,7 +54,7 @@ class EditUser extends AbstractHookProvider
      *
      * @since 0.3.0
      */
-    public function register_hooks(): void
+    public function addHooks(): void
     {
         $user_id = get_edited_user_id();
 
@@ -67,8 +66,8 @@ class EditUser extends AbstractHookProvider
             return;
         }
 
-        add_action('load-profile.php', [$this, 'loadScreen']);
-        add_action('load-user-edit.php', [$this, 'loadScreen']);
+        $this->addAction('load-profile.php', [$this, 'loadScreen']);
+        $this->addAction('load-user-edit.php', [$this, 'loadScreen']);
     }
 
     /**
@@ -76,11 +75,11 @@ class EditUser extends AbstractHookProvider
      *
      * @since 0.3.0
      */
-    public function loadScreen(): void
+    protected function loadScreen(): void
     {
-        add_action('admin_enqueue_scripts', [$this, 'enqueueAssets']);
-        add_action('edit_user_profile', [$this, 'renderApiKeysSection']);
-        add_action('show_user_profile', [$this, 'renderApiKeysSection']);
+        $this->addAction('admin_enqueue_scripts', [$this, 'enqueueAssets']);
+        $this->addAction('edit_user_profile', [$this, 'renderApiKeysSection']);
+        $this->addAction('show_user_profile', [$this, 'renderApiKeysSection']);
     }
 
     /**
@@ -88,7 +87,7 @@ class EditUser extends AbstractHookProvider
      *
      * @since 0.3.0
      */
-    public function enqueueAssets(): void
+    protected function enqueueAssets(): void
     {
         wp_enqueue_script('satispress-admin');
         wp_enqueue_style('satispress-admin');
@@ -115,7 +114,7 @@ class EditUser extends AbstractHookProvider
      *
      * @param WP_User $user WordPress user instance.
      */
-    public function renderApiKeysSection(WP_User $user): void
+    protected function renderApiKeysSection(WP_User $user): void
     {
         printf('<h2>%s</h2>', esc_html__('SatisPress API Keys', 'satispress'));
         printf('<div id="satispress-api-key-manager" data-user-id="%s"></div>', esc_attr($user->ID));

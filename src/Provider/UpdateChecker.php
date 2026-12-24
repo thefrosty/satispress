@@ -11,7 +11,8 @@ declare(strict_types=1);
 
 namespace TheFrosty\SatisPress\Provider;
 
-use Cedaro\WP\Plugin\AbstractHookProvider;
+use TheFrosty\WpUtilities\Plugin\AbstractHookProvider;
+use TheFrosty\WpUtilities\Utils\Composer;
 use YahnisElsts\PluginUpdateChecker\v6\PucFactory;
 use function apply_filters;
 use function class_exists;
@@ -53,7 +54,7 @@ class UpdateChecker extends AbstractHookProvider
      *
      * @since 4.0.0
      */
-    public function register_hooks(): void
+    public function addHooks(): void
     {
         if (!$this->isEnabled()) {
             return;
@@ -61,8 +62,8 @@ class UpdateChecker extends AbstractHookProvider
 
         $update_checker = PucFactory::buildUpdateChecker(
             self::REPOSITORY_URL,
-            $this->plugin->get_file(),
-            $this->plugin->get_slug()
+            $this->getPlugin()->getFile(),
+            $this->getPlugin()->getSlug()
         );
 
         // Only install the built release asset. The source zipball GitHub
@@ -85,8 +86,8 @@ class UpdateChecker extends AbstractHookProvider
      */
     public function isEnabled(): bool
     {
-        $is_enabled = file_exists($this->plugin->get_path('vendor/autoload.php'))
-            && !file_exists($this->plugin->get_path('.git'))
+        $is_enabled = !Composer::isComposerInstall($this->getPlugin())
+            && !file_exists($this->getPlugin()->getPath('.git'))
             && !$this->isGitUpdaterActive();
 
         /**

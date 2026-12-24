@@ -38,6 +38,6 @@ class JsonBody implements ResponseBody
      */
     public function emit(): void
     {
-        echo wp_json_encode($this->data);
+        echo \wp_json_encode($this->data);
     }
 }

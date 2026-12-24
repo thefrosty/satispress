@@ -5,11 +5,11 @@ namespace TheFrosty\Tests\SatisPress\PackageType;
 
 use TheFrosty\SatisPress\PackageFactory;
 use TheFrosty\SatisPress\PackageType\Theme;
+use TheFrosty\SatisPress\ServiceProvider;
 use TheFrosty\Tests\SatisPress\TestCase;
 use function delete_site_transient;
 use function get_theme_root;
 use function register_theme_directory;
-use function TheFrosty\SatisPress\plugin;
 use const SATISPRESS_TESTS_DIR;
 
 class ThemeTest extends TestCase
@@ -26,7 +26,7 @@ class ThemeTest extends TestCase
         register_theme_directory(SATISPRESS_TESTS_DIR . '/fixtures/wp-content/themes');
         delete_site_transient('theme_roots');
 
-        $this->package_factory = plugin()->get_container()->get('package.factory');
+        $this->package_factory = $this->getContainer()->get(ServiceProvider::PACKAGE_FACTORY);
     }
 
     public function teardDown(): void
