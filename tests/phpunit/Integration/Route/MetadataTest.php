@@ -126,6 +126,28 @@ class MetadataTest extends TestCase {
 		$this->assertSame( HTTP::OK, $this->get_route()->handle( $request )->get_status() );
 	}
 
+	public function test_package_the_user_cannot_view_is_not_found(): void {
+		$this->deny_view_package();
+
+		$this->assert_http_exception( HTTP::NOT_FOUND, $this->get_route(), self::PACKAGE_NAME );
+	}
+
+	public function test_package_the_user_cannot_view_is_not_confirmed_from_cache(): void {
+		$this->deny_view_package();
+
+		$request = $this->get_request( self::PACKAGE_NAME );
+		$request->set_header( 'If-Modified-Since', self::LAST_MODIFIED_HEADER );
+
+		try {
+			$this->get_route()->handle( $request );
+		} catch ( HttpException $e ) {
+			$this->assertSame( HTTP::NOT_FOUND, $e->getStatusCode() );
+			return;
+		}
+
+		$this->fail( 'Expected an HttpException instead of a Not Modified response.' );
+	}
+
 	public function test_minimum_modified_time_is_reported(): void {
 		$minimum  = self::LAST_MODIFIED + DAY_IN_SECONDS;
 		$response = $this->get_route( null, $minimum )->handle( $this->get_request( self::PACKAGE_NAME ) );
@@ -142,6 +164,15 @@ class MetadataTest extends TestCase {
 		}
 
 		$this->fail( 'Expected an HttpException.' );
+	}
+
+	protected function deny_view_package(): void {
+		add_filter(
+			'map_meta_cap',
+			fn( $caps, $cap ) => Capabilities::VIEW_PACKAGE === $cap ? [ 'do_not_allow' ] : $caps,
+			10,
+			2
+		);
 	}
 
 	protected function get_route( ?PackageRepository $repository = null, int $minimum_modified_time = 0 ): Metadata {

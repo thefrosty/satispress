@@ -3,6 +3,8 @@
 ## [Unreleased]
 
 * Added the `satispress_is_orphaned_package` filter, so integrations that serve packages that aren't installed plugins or themes can keep their archives during cleanup.
+* The `satispress_authentication_servers` filter now runs when a request is authenticated instead of while SatisPress loads, so plugins that load after SatisPress can add authentication servers.
+
 
 ## [4.1.0] - 2026-12-23
 

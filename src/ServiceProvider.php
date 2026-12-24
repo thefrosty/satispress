@@ -90,8 +90,11 @@ class ServiceProvider implements ServiceProviderInterface {
 			$container['logger']
 		);
 
+		// The provider is created while SatisPress loads, so resolve the servers
+		// when a request is authenticated. Plugins that load after SatisPress
+		// can then still add servers with `satispress_authentication_servers`.
 		$container['hooks.authentication'] = fn( $container ) => new Provider\Authentication(
-			$container['authentication.servers'],
+			fn() => $container['authentication.servers'],
 			$container['http.request']
 		);
 

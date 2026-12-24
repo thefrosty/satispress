@@ -40,9 +40,9 @@ class Authentication extends AbstractHookProvider {
 	protected $request;
 
 	/**
-	 * Authentication servers.
+	 * Authentication servers, or a closure that returns them.
 	 *
-	 * @var ServiceIterator
+	 * @var ServiceIterator|\Closure
 	 */
 	protected $servers;
 
@@ -58,10 +58,12 @@ class Authentication extends AbstractHookProvider {
 	/**
 	 * Constructor.
 	 *
-	 * @param ServiceIterator $servers Authentication servers.
-	 * @param Request         $request Request instance.
+	 * @param ServiceIterator|\Closure $servers Authentication servers, or a closure that returns them.
+	 *                                          A closure delays the `satispress_authentication_servers`
+	 *                                          filter until a request is authenticated.
+	 * @param Request                  $request Request instance.
 	 */
-	public function __construct( ServiceIterator $servers, Request $request ) {
+	public function __construct( ServiceIterator|\Closure $servers, Request $request ) {
 		$this->servers = $servers;
 		$this->request = $request;
 	}
@@ -101,7 +103,7 @@ class Authentication extends AbstractHookProvider {
 
 		$this->should_attempt = false;
 
-		foreach ( $this->servers as $server ) {
+		foreach ( $this->get_servers() as $server ) {
 			if ( ! $server instanceof Server ) {
 				throw new \LogicException( 'Authentication servers must implement \SatisPress\Authentication\Server.' );
 			}
@@ -209,11 +211,26 @@ class Authentication extends AbstractHookProvider {
 	 * @return array
 	 */
 	public function maybe_allow_public_access( array $allcaps ): array {
-		if ( 0 >= \iterator_count( $this->servers ) ) {
+		if ( 0 >= \iterator_count( $this->get_servers() ) ) {
 			$allcaps[ Caps::DOWNLOAD_PACKAGES ] = true;
 			$allcaps[ Caps::VIEW_PACKAGES ]     = true;
 		}
 
 		return $allcaps;
+	}
+
+	/**
+	 * Retrieve the authentication servers, resolving them on first use.
+	 *
+	 * @since 4.2.0
+	 *
+	 * @return ServiceIterator
+	 */
+	protected function get_servers(): ServiceIterator {
+		if ( $this->servers instanceof \Closure ) {
+			$this->servers = ( $this->servers )();
+		}
+
+		return $this->servers;
 	}
 }
