@@ -1,175 +1,109 @@
-/* Settings Screen
-------------------------------------------------------------------------------*/
-
-.satispress-screen {
-	display: flex;
-	flex-wrap: nowrap;
-}
-
-.satispress-screen-content {
-	width: 100%;
-}
-
-.js .satispress-tab-panel {
-	display: none;
-	margin-top: 1em;
-}
-
-.satispress-tab-panel.is-active {
-	display: block;
-}
-
-.satispress-field-error {
-	color: #ff0000;
-}
-
-.satispress-composer-snippet {
-	background: #333;
-	color: #fff;
-	line-height: 1.2;
-	padding: 10px;
-}
-
-.satispress-composer-snippet code {
-	background: transparent;
-}
-
-.satispress-screen-sidebar {
-	background: #fff;
-	color: #1e1e1e;
-	display: none;
-	flex: 0 0 350px;
-	overflow-y: scroll;
-	position: fixed;
-	top: 32px;
-	right: 0;
-	bottom: 0;
-	width: 350px;
-	z-index: 10;
-}
-
-.satispress-screen-sidebar .components-panel__header {
-	background: #fff;
-	border-top-width: 0;
-	padding-right: 4px;
-	position: sticky;
-	top: 0;
-	z-index: 2;
-}
-
-.satispress-screen-sidebar .components-tab-panel__tabs {
-	background: #fff;
-	border-bottom: 1px solid #ddd;
-	position: sticky;
-	top: 49px;
-	z-index: 1;
-}
-
-.satispress-screen-sidebar .components-tab-panel__tab-content {
-	padding: 16px;
-}
-
-.satispress-screen-sidebar .components-tab-panel__tab-content > :first-child {
-	margin-top: 0;
-}
-
-.sidebar-is-open .satispress-screen-content {
-	margin-right: 370px;
-}
-
-.sidebar-is-open .satispress-screen-sidebar {
-	display: block;
-}
-
-
-/* Repository Tab
+/* Settings screen
 ----------------------------------------------------------------------------- */
 
-.satispress-repository .components-placeholder {
-	max-width: 720px;
+.satispress-tab-panel {
+  margin-top: 1em;
+  max-width: 1200px;
 }
 
-.satispress-repository > .components-button.is-pressed {
-	padding-right: 12px;
+.js .satispress-tab-panel:not(.is-active) {
+  display: none;
 }
 
-.satispress-repository .components-placeholder {
-	box-shadow: inset 0 0 0 1px #ccd0d4;
+.satispress-copy {
+  align-items: flex-start;
+  display: flex;
+  gap: 8px;
+  max-width: 800px;
 }
+
+.satispress-code {
+  background: #1e1e1e;
+  color: #fff;
+  flex: 1;
+  line-height: 1.4;
+  margin: 0;
+  overflow-x: auto;
+  padding: 12px;
+}
+
+/* Repository
+----------------------------------------------------------------------------- */
 
 .satispress-package {
-	margin-top: 20px;
+  background: #fff;
+  border: 1px solid #c3c4c7;
+  margin-top: 20px;
+  overflow-wrap: anywhere;
 }
 
-.satispress-package thead .components-button {
-	float: right;
+.satispress-package h2 {
+  border-bottom: 1px solid #c3c4c7;
+  font-size: 14px;
+  margin: 0;
+  padding: 12px 16px;
 }
 
-.satispress-package tbody th,
-.satispress-package tbody td {
-	word-break: break-all;
+.satispress-package > p {
+  margin: 16px;
 }
 
-.satispress-package tbody th {
-	font-size: 13px;
-	width: 150px;
+.satispress-package dl {
+  margin: 16px;
 }
 
-.satispress-release.button {
-	line-height: 22px;
-	height: 24px;
-	margin-bottom: 3px;
-	margin-top: 3px;
-	padding-left: 6px;
-	padding-right: 6px;
+.satispress-package dl > div {
+  display: grid;
+  gap: 4px 16px;
+  grid-template-columns: 9em 1fr;
+  margin-top: 12px;
 }
 
-.satispress-release-actions {
-	background: #f9f9f9;
-	border: 1px solid #dedede;
-	margin-top: 1em;
+.satispress-package dt {
+  font-weight: 600;
 }
 
-.satispress-release-actions td,
-.satispress-release-actions th {
-	padding: 5px 10px;
+.satispress-package dd {
+  margin: 0;
+  min-width: 0;
 }
 
-.satispress-release-actions tbody th {
-	width: auto;
+.satispress-package__releases {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
 }
 
-.satispress-release-actions tr:first-child td,
-.satispress-release-actions tr:first-child th {
-	padding-top: 8px;
+.satispress-release {
+  background: #f6f7f7;
+  border: 1px solid #dcdcde;
+  display: grid;
+  gap: 16px;
+  justify-items: start;
+  margin-top: 12px;
+  padding: 16px;
 }
 
-.satispress-release-actions tr:last-child td,
-.satispress-release-actions tr:last-child th {
-	padding-bottom: 10px;
+.satispress-release .satispress-copy-field {
+  width: 100%;
 }
 
-.satispress-release-actions .components-base-control {
-	width: 35em;
+.satispress-package-manager ul {
+  margin: 16px 0 0;
 }
 
-.satispress-release-actions .components-base-control__field {
-	margin-bottom: 1px;
+.satispress-package-manager li {
+  align-items: center;
+  display: flex;
+  margin: 0;
+  min-height: 32px;
 }
 
-.satispress-release-actions .components-text-control__input {
-	background: #fff;
-	max-width: 100%;
-	width: 35em;
+.satispress-package-manager .components-tab-panel__tab-content {
+  /* Keep the dialog's size while searching. */
+  min-height: 50vh;
+  padding-top: 16px;
 }
-
-@media screen and ( max-width: 782px ) {
-	.satispress-release.button {
-		line-height: normal;
-		height: auto;
-	}
-}
-
 
 /* API keys
 ----------------------------------------------------------------------------- */
@@ -201,14 +135,14 @@
 
 .satispress-api-key-form .components-base-control,
 .satispress-copy-field .components-base-control {
-  flex: 1 1 20em;
-  max-width: 30em;
+  flex: 1 1 16em;
+  max-width: 40em;
 }
 
 .satispress-copy-field {
   align-items: flex-start;
   display: flex;
-  flex: 1 1 20em;
+  flex: 1 1 16em;
   gap: 8px;
 }
 
@@ -232,22 +166,29 @@
   vertical-align: middle;
 }
 
+.satispress-api-key-table .column-key {
+  white-space: nowrap;
+}
+
 .satispress-api-key-table .column-actions {
   text-align: right;
 }
 
-.screen-profile .satispress-api-key-table .column-user,
-.screen-user-edit .satispress-api-key-table .column-user,
-.network-admin.profile-php .satispress-api-key-table .column-user,
-.network-admin.user-edit-php .satispress-api-key-table .column-user {
+.user-edit-php .satispress-api-key-table .column-user,
+.profile-php .satispress-api-key-table .column-user {
   display: none;
 }
 
-/* Composer Tab
------------------------------------------------------------------------------ */
+@media screen and (max-width: 782px) {
+  .satispress-package dl > div {
+    grid-template-columns: 1fr;
+  }
 
-input.satispress-cli-field {
-	background: #f6f6f6;
-	font-family: monospace;
-	max-width: 720px;
+  .satispress-copy-field {
+    flex-wrap: wrap;
+  }
+
+  .satispress-copy-field > .components-button {
+    margin-top: 0;
+  }
 }

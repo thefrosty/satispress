@@ -43,7 +43,7 @@ SatisPress 4 and earlier stored the keys themselves. The first request after upd
 
 API Keys can be revoked in case they are compromised or if you need to remove access for a specific client.
 
-![Screenshot demonstrating how to revoke an API Key](images/revoke-api-keys.png)
+![Dialog that asks to confirm revoking an API key](images/revoke-api-keys.png)
 
 ## Basic Authentication Security
 

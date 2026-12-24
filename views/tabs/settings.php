@@ -1,26 +1,25 @@
 <?php
-/**
- * Views: Settings tab content.
- *
- * @package TheFrosty\SatisPress
- * @license GPL-2.0-or-later
- * @since 0.2.0
- */
 
 declare(strict_types=1);
 
-namespace TheFrosty\SatisPress;
+/**
+ * The settings screen's Settings tab.
+ * @package TheFrosty\SatisPress
+ */
 
-use function admin_url;
-use function do_settings_sections;
-use function esc_url;
-use function settings_fields;
-use function submit_button;
+use TheFrosty\SatisPress\Screen\Settings;
 
 ?>
-
 <form action="<?php echo esc_url(admin_url('options.php')); ?>" method="post">
-    <?php settings_fields('satispress'); ?>
-    <?php do_settings_sections('satispress'); ?>
-    <?php submit_button(); ?>
+    <?php settings_fields(Settings::PAGE); ?>
+    <?php // Come back to this tab. This replaces the field that settings_fields() added. ?>
+    <input
+        type="hidden"
+        name="_wp_http_referer"
+        value="<?php echo esc_attr(menu_page_url(Settings::PAGE, false) . '#satispress-settings'); ?>"
+    >
+    <?php
+    do_settings_sections(Settings::PAGE);
+    submit_button();
+    ?>
 </form>

@@ -8,9 +8,15 @@ use TheFrosty\SatisPress\Bootstrap;
 use TheFrosty\SatisPress\Capabilities;
 use TheFrosty\SatisPress\Screen\Settings;
 use TheFrosty\Tests\SatisPress\TestCase;
+use function add_filter;
+use function apply_filters;
+use function array_diff_key;
+use function array_keys;
 use function do_action;
 use function get_option;
 use function get_plugin_page_hookname;
+use function home_url;
+use function html_entity_decode;
 use function ob_get_clean;
 use function ob_start;
 use function remove_all_actions;
@@ -49,6 +55,43 @@ class SettingsTest extends TestCase
         }
 
         $this->assertStringContainsString('name="satispress[vendor]"', $output);
+    }
+
+    public function testOnlyShowsTheTabsThatTheUserCanUse(): void
+    {
+        add_filter('user_has_cap', static fn(array $caps): array => array_diff_key(
+            $caps,
+            [Capabilities::VIEW_PACKAGES => true]
+        ));
+        $output = $this->renderScreen('administrator');
+
+        $this->assertStringNotContainsString('id="satispress-repository"', $output);
+        $this->assertStringNotContainsString('id="satispress-composer"', $output);
+        $this->assertMatchesRegularExpression('/id="satispress-access"\s+class="satispress-tab-panel is-active"/', $output);
+    }
+
+    public function testShowsHowToAddTheRepositoryToAProject(): void
+    {
+        update_option('permalink_structure', '/%postname%/');
+        $output = html_entity_decode($this->renderScreen('administrator'));
+        $url = home_url('/satispress/');
+
+        $this->assertStringContainsString("composer config repositories.satispress composer {$url}", $output);
+        $this->assertStringContainsString("\"url\": \"{$url}\"", $output);
+        $this->assertStringContainsString($url . 'packages.json', $output);
+    }
+
+    public function testLinksToTheScreenFromThePluginsScreen(): void
+    {
+        $this->renderScreen('administrator');
+        $filter = 'plugin_action_links_' . self::getContainer()->get(Bootstrap::SLUG)->getBasename();
+        $links = apply_filters($filter, ['deactivate' => 'Deactivate']);
+
+        $this->assertSame(['satispress', 'deactivate'], array_keys($links));
+        $this->assertStringContainsString('page=satispress', $links['satispress']);
+
+        wp_set_current_user(self::factory()->user->create(['role' => 'editor']));
+        $this->assertSame(['Deactivate'], apply_filters($filter, ['Deactivate']));
     }
 
     public function testVendorIsSanitized(): void

@@ -1,62 +1,50 @@
 <?php
-/**
- * Views: Settings page
- *
- * @package TheFrosty\SatisPress
- * @license GPL-2.0-or-later
- * @since 0.2.0
- */
 
 declare(strict_types=1);
 
-namespace TheFrosty\SatisPress;
+/**
+ * The settings screen.
+ * @package TheFrosty\SatisPress
+ * @var \TheFrosty\WpUtilities\Utils\View $this
+ * @var string $packages_url URL of `packages.json`.
+ * @var string $repository_url URL of the repository.
+ * @var array<string, string> $tabs Names of the tabs, by ID.
+ */
 
-use function current_user_can;
-use function esc_attr;
-use function esc_html;
-use function get_admin_page_title;
-use function printf;
+$active_tab = array_key_first($tabs);
 
 ?>
+<div class="wrap satispress-screen">
+    <h1><?php echo esc_html(get_admin_page_title()); ?></h1>
 
-<div class="satispress-screen">
-    <div class="satispress-screen-content wrap">
-        <h1><?php echo esc_html(get_admin_page_title()); ?></h1>
-        <h2 class="nav-tab-wrapper">
-            <?php
-            foreach ($tabs as $tab_id => $tab_data) {
-                if (!current_user_can($tab_data['capability'])) {
-                    continue;
-                }
+    <?php
+    // WordPress only does this for the site's settings screens.
+    if (is_network_admin()) {
+        settings_errors();
+    }
+    ?>
 
-                printf(
-                    '<a href="#satispress-%1$s" class="nav-tab%2$s">%3$s</a>',
-                    esc_attr($tab_id),
-                    $active_tab === $tab_id ? ' nav-tab-active' : '',
-                    esc_html($tab_data['name'])
-                );
-            }
-            ?>
-        </h2>
-
+    <nav class="nav-tab-wrapper satispress-tabs" aria-label="<?php esc_attr_e('SatisPress', 'satispress'); ?>">
         <?php
-        foreach ($tabs as $tab_id => $tab_data) {
-            if (!current_user_can($tab_data['capability'])) {
-                continue;
-            }
-
+        foreach ($tabs as $id => $name) {
             printf(
-                '<div id="satispress-%1$s" class="satispress-%1$s satispress-tab-panel%2$s">',
-                esc_attr($tab_id),
-                $active_tab === $tab_id ? ' is-active' : ''
+                '<a href="#satispress-%1$s" class="nav-tab%2$s">%3$s</a>',
+                esc_attr($id),
+                $id === $active_tab ? ' nav-tab-active' : '',
+                esc_html($name)
             );
-
-            require $this->getPlugin()->getPath("views/tabs/{$tab_id}.php");
-
-            echo '</div>';
         }
         ?>
-    </div>
+    </nav>
 
-    <div id="satispress-screen-sidebar" class="satispress-screen-sidebar"></div>
+    <?php foreach (array_keys($tabs) as $id) : ?>
+        <div
+            id="satispress-<?php echo esc_attr($id); ?>"
+            class="satispress-tab-panel<?php echo $id === $active_tab ? ' is-active' : ''; ?>"
+        >
+            <?php
+            $this->render("tabs/{$id}", ['packages_url' => $packages_url, 'repository_url' => $repository_url]);
+            ?>
+        </div>
+    <?php endforeach; ?>
 </div>
