@@ -28,6 +28,7 @@ SatisPress is now built on [thefrosty/wp-utilities](https://github.com/thefrosty
 
 * Checksums are updated when an archive changes outside SatisPress, such as by a backup or a deployment. See [#63](https://github.com/thefrosty/satispress/issues/63).
 * A plugin that was updated could be archived under its old version.
+* A new release isn't offered as an update until its zip is ready. Until then, sites could get GitHub's source archive, which doesn't have the dependencies.
 * An API key could come back if a request used it while it was being revoked. Keys are also case-sensitive now.
 * Errors are shown when a package can't be added or removed, and adding several packages quickly no longer loses some of them.
 * Plugins and themes with a dot in their directory name can be added.

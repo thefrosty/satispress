@@ -11,6 +11,7 @@ use YahnisElsts\PluginUpdateChecker\v6\PucFactory;
 use function __;
 use function apply_filters;
 use function array_any;
+use function array_intersect_key;
 use function class_exists;
 use function file_exists;
 
@@ -46,6 +47,12 @@ class UpdateChecker extends AbstractHookProvider
     final public const string REPOSITORY_URL = 'https://github.com/thefrosty/satispress/';
 
     /**
+     * The update checker's filter for where it looks for a new version: the latest release, then the latest tag, then
+     * the default branch.
+     */
+    private const string FILTER_STRATEGIES = 'vcs_update_detection_strategies';
+
+    /**
      * Add class hooks.
      */
     public function addHooks(): void
@@ -62,10 +69,18 @@ class UpdateChecker extends AbstractHookProvider
             $this->getPlugin()->getSlug()
         );
 
-        // The zip file GitHub makes of the source doesn't have the dependencies, so never install that one. The class'
-        // name has its minor version, so read the constant from the object.
+        // The zip file GitHub makes of the source doesn't have the dependencies, so never install that one. Requiring
+        // the release's own file isn't enough: until it's there, the update checker would offer the source of the
+        // release's tag. The class' name has its minor version, so read the constants from the object.
         $api = $update_checker->getVcsApi();
         $api->enableReleaseAssets(self::RELEASE_ASSET_REGEX, $api::REQUIRE_RELEASE_ASSETS);
+        $update_checker->addFilter(
+            self::FILTER_STRATEGIES,
+            static fn(array $strategies): array => array_intersect_key(
+                $strategies,
+                [$api::STRATEGY_LATEST_RELEASE => true]
+            )
+        );
     }
 
     /**
