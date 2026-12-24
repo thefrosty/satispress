@@ -238,6 +238,10 @@ class PackageArchiver extends AbstractHookProvider {
 		// rest of the request; the next request runs only the new code.
 		if ( $this->is_satispress_upgrade( $hook_extra, $data ) ) {
 			$this->is_upgrading_self = true;
+		}
+
+		// Bulk updates continue with other plugins in the same request.
+		if ( $this->is_upgrading_self ) {
 			return $result;
 		}
 
