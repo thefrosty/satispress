@@ -1,3 +1,18 @@
-# These are supported funding model platforms
+# Links for the repository's Sponsor button. See
+# https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/displaying-a-sponsor-button-in-your-repository
 
-custom: ['https://paypal.me/bradyvercher']
+# Up to four URLs.
+custom:
+  - https://paypal.me/austinpassy
+  # Dogecoin: DFMbUjdxuQNJnbA622e7TNSJ3yxAdAWZEW
+  - https://blockchair.com/dogecoin/address/DFMbUjdxuQNJnbA622e7TNSJ3yxAdAWZEW
+
+# Add a username to turn one of these on.
+# github: # Needs a GitHub Sponsors profile. Up to four usernames, such as [thefrosty].
+# buy_me_a_coffee:
+# ko_fi:
+# liberapay:
+# open_collective:
+# patreon:
+# polar:
+# thanks_dev: # Such as u/gh/thefrosty.
