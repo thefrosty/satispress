@@ -33,6 +33,13 @@ class ArchiveCleanup extends AbstractHookProvider {
 	final public const string FILTER_ENABLED = 'satispress_delete_orphaned_archives';
 
 	/**
+	 * Filter that decides whether one package's archives are orphaned.
+	 *
+	 * @var string
+	 */
+	final public const string FILTER_IS_ORPHANED = 'satispress_is_orphaned_package';
+
+	/**
 	 * Option holding the managed plugin basenames.
 	 *
 	 * @var string
@@ -127,7 +134,7 @@ class ArchiveCleanup extends AbstractHookProvider {
 		$deleted = [];
 
 		foreach ( $this->get_archived_slugs() as $slug ) {
-			if ( $this->is_installed( $slug ) ) {
+			if ( ! $this->is_orphaned( $slug ) ) {
 				continue;
 			}
 
@@ -161,6 +168,30 @@ class ArchiveCleanup extends AbstractHookProvider {
 		}
 
 		return $slugs;
+	}
+
+	/**
+	 * Whether a package's archives are orphaned and can be deleted.
+	 *
+	 * @since 4.2.0
+	 *
+	 * @param string $slug Package slug.
+	 * @return bool
+	 */
+	protected function is_orphaned( string $slug ): bool {
+		/**
+		 * Whether a package's archives are orphaned and can be deleted.
+		 *
+		 * Integrations that serve packages that aren't installed plugins or
+		 * themes should return false for their packages, so their archives
+		 * are kept.
+		 *
+		 * @since 4.2.0
+		 *
+		 * @param bool   $is_orphaned Whether no installed plugin or theme has the slug.
+		 * @param string $slug        Package slug.
+		 */
+		return (bool) apply_filters( self::FILTER_IS_ORPHANED, ! $this->is_installed( $slug ), $slug );
 	}
 
 	/**

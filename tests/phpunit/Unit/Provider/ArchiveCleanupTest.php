@@ -90,6 +90,18 @@ class ArchiveCleanupTest extends TestCase {
 		$this->assertFileExists( $this->root . '/packages/removed-plugin/removed-plugin-1.0.0.zip' );
 	}
 
+	public function test_filter_can_keep_one_package(): void {
+		$this->archive( 'served-elsewhere', [ '1.0.0' ] );
+		$this->archive( 'removed-plugin', [ '1.0.0' ] );
+
+		Filters\expectApplied( ArchiveCleanup::FILTER_IS_ORPHANED )
+			->twice()
+			->andReturnUsing( fn( bool $is_orphaned, string $slug ): bool => 'served-elsewhere' === $slug ? false : $is_orphaned );
+
+		$this->assertSame( [ 'removed-plugin' ], $this->get_provider()->delete_orphaned_archives() );
+		$this->assertFileExists( $this->root . '/packages/served-elsewhere/served-elsewhere-1.0.0.zip' );
+	}
+
 	public function test_deleted_plugin_stops_managing_it_and_cleans_up(): void {
 		$this->archive( 'removed-plugin', [ '1.0.0' ] );
 		$this->options[ ArchiveCleanup::PLUGINS_OPTION ] = [ 'removed-plugin/removed-plugin.php', 'other/other.php' ];

@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+* Added the `satispress_is_orphaned_package` filter, so integrations that serve packages that aren't installed plugins or themes can keep their archives during cleanup.
+
 ## [4.1.0] - 2026-12-23
 
 * Deleting a plugin or theme now removes it from the managed packages and deletes its archived releases. Archives of packages that are no longer installed are also deleted after SatisPress upgrades, including the upgrade to this version. To keep them, add the `satispress_delete_orphaned_archives` filter before upgrading.
