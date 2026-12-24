@@ -2,9 +2,11 @@
 
 ## [Unreleased]
 
+## [4.2.0] - 2026-12-23
+
+* `packages.json` and the `p2/` metadata now only include packages the user can view (`satispress_view_package`, checked per package). A package the user can't view is reported as not found. Integrations can use this to limit a user to some packages.
 * Added the `satispress_is_orphaned_package` filter, so integrations that serve packages that aren't installed plugins or themes can keep their archives during cleanup.
 * The `satispress_authentication_servers` filter now runs when a request is authenticated instead of while SatisPress loads, so plugins that load after SatisPress can add authentication servers.
-
 
 ## [4.1.0] - 2026-12-23
 
@@ -194,7 +196,8 @@ Major changes include:
 * [Capabilities](docs/security.md#capabilities) were added for viewing and downloading packages, as well as managing SatisPress options. Only administrators have access by default.
 * The storage layer was abstracted to make it swappable.
 
-[Unreleased]: https://github.com/thefrosty/satispress/compare/4.1.0...HEAD
+[Unreleased]: https://github.com/thefrosty/satispress/compare/4.2.0...HEAD
+[4.2.0]: https://github.com/thefrosty/satispress/compare/4.1.0...4.2.0
 [4.1.0]: https://github.com/thefrosty/satispress/compare/4.0.1...4.1.0
 [4.0.1]: https://github.com/thefrosty/satispress/compare/4.0.0...4.0.1
 [4.0.0]: https://github.com/thefrosty/satispress/compare/3.0.0...4.0.0
