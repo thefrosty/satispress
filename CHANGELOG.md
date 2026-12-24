@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+* The `satispress_authentication_servers` filter now runs when a request is authenticated instead of while SatisPress loads, so plugins that load after SatisPress can add authentication servers.
+
 ## [4.1.0] - 2026-12-23
 
 * Deleting a plugin or theme now removes it from the managed packages and deletes its archived releases. Archives of packages that are no longer installed are also deleted after SatisPress upgrades, including the upgrade to this version. To keep them, add the `satispress_delete_orphaned_archives` filter before upgrading.
