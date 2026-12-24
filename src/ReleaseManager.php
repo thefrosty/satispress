@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace TheFrosty\SatisPress;
 
+use Closure;
 use DateTimeImmutable;
 use TheFrosty\SatisPress\Exception\FileNotFound;
 use TheFrosty\SatisPress\Exception\FileOperationFailed;
@@ -17,6 +18,7 @@ use function max;
 use function str_starts_with;
 use function strlen;
 use function substr;
+use function wp_delete_file;
 
 /**
  * Archives releases and reads the archives.
@@ -67,35 +69,30 @@ class ReleaseManager
      * @param Release $release Release.
      * @return Release
      * @throws InvalidReleaseSource If the release has no source URL and isn't the installed one.
-     * @throws InvalidReleaseVersion If the release has no version, because the plugin or theme has no such header.
-     * @throws FileOperationFailed If the archive can't be stored.
      */
     public function archive(Release $release): Release
     {
         $package = $release->getPackage();
 
-        if ($release->getVersion() === '') {
-            throw InvalidReleaseVersion::fromVersion($release->getVersion(), $package->getName());
-        }
-
-        if ($this->exists($release)) {
-            return $release;
-        }
-
-        $filename = match (true) {
+        return $this->store($release, fn(): string => match (true) {
             $release->getSourceUrl() !== '' => $this->archiver->archiveFromUrl($release),
             $package->isInstalledRelease($release) => $this->archiver->archiveFromSource(
                 $package,
                 $release->getVersion()
             ),
             default => throw InvalidReleaseSource::forRelease($release),
-        };
+        });
+    }
 
-        if (!$this->storage->move($filename, $release->getFilePath())) {
-            throw FileOperationFailed::unableToMoveReleaseArtifactToStorage($filename, $release->getFilePath());
-        }
-
-        return $release;
+    /**
+     * Archive a release from a zip file on this server, unless it already is. The file stays where it is.
+     * @param Release $release Release.
+     * @param string $filename Absolute path of the zip file. SatisPress doesn't check whether the file may be shared.
+     * @return Release
+     */
+    public function archiveFile(Release $release, string $filename): Release
+    {
+        return $this->store($release, fn(): string => $this->archiver->archiveFromFile($release, $filename));
     }
 
     /**
@@ -168,5 +165,34 @@ class ReleaseManager
         do_action(self::ACTION_SEND_RELEASE, $release);
 
         return $this->storage->send($release->getFilePath());
+    }
+
+    /**
+     * Move a new archive into storage, unless the release is already archived.
+     * @param Release $release Release.
+     * @param Closure $create_archive Creates the archive, and returns its absolute path.
+     * @return Release
+     * @throws InvalidReleaseVersion If the release has no version.
+     * @throws FileOperationFailed If the archive can't be stored.
+     */
+    private function store(Release $release, Closure $create_archive): Release
+    {
+        if ($release->getVersion() === '') {
+            throw InvalidReleaseVersion::fromVersion($release->getVersion(), $release->getPackage()->getName());
+        }
+
+        if ($this->exists($release)) {
+            return $release;
+        }
+
+        $filename = $create_archive();
+
+        if (!$this->storage->move($filename, $release->getFilePath())) {
+            wp_delete_file($filename);
+
+            throw FileOperationFailed::unableToMoveReleaseArtifactToStorage($filename, $release->getFilePath());
+        }
+
+        return $release;
     }
 }

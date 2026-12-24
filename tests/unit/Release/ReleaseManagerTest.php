@@ -4,13 +4,19 @@ declare(strict_types=1);
 namespace TheFrosty\Tests\SatisPress\Release;
 
 use DateTimeInterface;
+use Psr\Log\NullLogger;
 use TheFrosty\SatisPress\Archiver;
 use TheFrosty\SatisPress\Exception\FileNotFound;
+use TheFrosty\SatisPress\Exception\InvalidReleaseSource;
+use TheFrosty\SatisPress\Exception\InvalidReleaseVersion;
 use TheFrosty\SatisPress\Package;
+use TheFrosty\SatisPress\PackageType\BasePackage;
 use TheFrosty\SatisPress\Release;
 use TheFrosty\SatisPress\ReleaseManager;
 use TheFrosty\SatisPress\Storage\Storage;
+use TheFrosty\Tests\SatisPress\Storage\MemoryStorage;
 use TheFrosty\Tests\SatisPress\TestCase;
+use const SATISPRESS_TESTS_DIR;
 
 class ReleaseManagerTest extends TestCase
 {
@@ -94,12 +100,34 @@ class ReleaseManagerTest extends TestCase
         $this->assertNull($this->getManager($storage)->lastModified($package));
     }
 
-    protected function getManager(Storage $storage): ReleaseManager
+    public function testArchivesAFileOnce(): void
     {
-        $archiver = $this->getMockBuilder(Archiver::class)
-            ->disableOriginalConstructor()
-            ->getMock();
+        $source = SATISPRESS_TESTS_DIR . '/fixtures/wp-content/uploads/satispress/packages/validate/valid-zip.zip';
+        $storage = new MemoryStorage();
+        $release = new Release(new BasePackage(name: 'Basic', slug: 'basic'), '1.0');
+        $manager = $this->getManager($storage);
 
-        return new ReleaseManager($storage, $archiver);
+        $this->assertSame($release, $manager->archiveFile($release, $source));
+        $this->assertStringEqualsFile($source, $storage->files['basic/basic-1.0.zip']);
+
+        // The release is archived, so it doesn't need the file.
+        $this->assertSame($release, $manager->archiveFile($release, '/missing.zip'));
+    }
+
+    public function testReleaseWithoutAVersionIsNotArchived(): void
+    {
+        $this->expectException(InvalidReleaseVersion::class);
+        $this->getManager(new MemoryStorage())->archive(new Release(new BasePackage(name: 'Basic', slug: 'basic'), ''));
+    }
+
+    public function testReleaseWithoutASourceIsNotArchived(): void
+    {
+        $this->expectException(InvalidReleaseSource::class);
+        $this->getManager(new MemoryStorage())->archive(new Release(new BasePackage(name: 'Basic', slug: 'basic'), '1.0'));
+    }
+
+    private function getManager(Storage $storage): ReleaseManager
+    {
+        return new ReleaseManager($storage, new Archiver(new NullLogger()));
     }
 }

@@ -8,6 +8,7 @@ use PclZip;
 use Psr\Log\NullLogger;
 use TheFrosty\SatisPress\Archiver;
 use TheFrosty\SatisPress\Exception\FileDownloadFailed;
+use TheFrosty\SatisPress\Exception\FileNotFound;
 use TheFrosty\SatisPress\Exception\InvalidPackageArtifact;
 use TheFrosty\SatisPress\Exception\PackageNotInstalled;
 use TheFrosty\SatisPress\Package;
@@ -154,6 +155,38 @@ class ArchiverTest extends TestCase
 
         $this->expectException(FileDownloadFailed::class);
         $this->download();
+    }
+
+    public function testCopiesAFile(): void
+    {
+        $filename = new Archiver(new NullLogger())
+            ->registerValidators([new ZipValidator()])
+            ->archiveFromFile(new Release($this->getPlugin(), '2.0'), self::VALID_ZIP);
+        $this->archives[] = $filename;
+
+        $this->assertNotSame(self::VALID_ZIP, $filename);
+        $this->assertFileEquals(self::VALID_ZIP, $filename);
+    }
+
+    public function testRejectsAFileThatIsNotAnArchive(): void
+    {
+        $source = $this->plugins . '/single.php';
+
+        try {
+            new Archiver(new NullLogger())
+                ->registerValidators([new ZipValidator()])
+                ->archiveFromFile(new Release($this->getPlugin(), '2.0'), $source);
+            $this->fail('Expected the file to be rejected.');
+        } catch (InvalidPackageArtifact) {
+            $this->assertFileExists($source);
+        }
+    }
+
+    public function testMissingFileThrowsException(): void
+    {
+        $this->expectException(FileNotFound::class);
+        new Archiver(new NullLogger())
+            ->archiveFromFile(new Release($this->getPlugin(), '2.0'), $this->plugins . '/missing.zip');
     }
 
     private function getPlugin(

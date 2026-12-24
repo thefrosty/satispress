@@ -8,6 +8,7 @@ use LogicException;
 use PclZip;
 use Psr\Log\LoggerInterface;
 use TheFrosty\SatisPress\Exception\FileDownloadFailed;
+use TheFrosty\SatisPress\Exception\FileNotFound;
 use TheFrosty\SatisPress\Exception\FileOperationFailed;
 use TheFrosty\SatisPress\Exception\InvalidPackageArtifact;
 use TheFrosty\SatisPress\Exception\PackageNotInstalled;
@@ -18,6 +19,7 @@ use function apply_filters;
 use function array_filter;
 use function array_map;
 use function array_values;
+use function copy;
 use function dirname;
 use function download_url;
 use function file;
@@ -56,7 +58,7 @@ class Archiver
     private const array DEFAULT_EXCLUDES = ['.DS_Store', '.git'];
 
     /**
-     * Checks for downloaded archives.
+     * Checks for archives from somewhere else than an installed package.
      * @var iterable<ArtifactValidator>
      */
     private iterable $validators = [];
@@ -70,7 +72,7 @@ class Archiver
     }
 
     /**
-     * Set the checks for downloaded archives.
+     * Set the checks for archives from somewhere else than an installed package.
      * @param iterable $validators Validators.
      * @return static
      */
@@ -125,7 +127,6 @@ class Archiver
      * @param Release $release Release.
      * @return string Absolute path of the archive.
      * @throws FileDownloadFailed If the archive can't be downloaded.
-     * @throws Throwable If a validator rejects the archive.
      */
     public function archiveFromUrl(Release $release): string
     {
@@ -144,14 +145,7 @@ class Archiver
             throw FileDownloadFailed::forFileName($release->getFile());
         }
 
-        try {
-            $this->validate($filename, $release);
-        } catch (Throwable $exception) {
-            wp_delete_file($filename);
-
-            throw $exception;
-        }
-
+        $this->validateTemporaryFile($filename, $release);
         $this->logger->info('Archived {package} {version} from URL.', [
             'package' => $release->getPackage()->getName(),
             'version' => $release->getVersion(),
@@ -161,7 +155,55 @@ class Archiver
     }
 
     /**
-     * Check a downloaded archive.
+     * Copy a zip file on this server.
+     * @param Release $release Release.
+     * @param string $source Absolute path of the zip file.
+     * @return string Absolute path of the archive.
+     * @throws FileNotFound If the zip file doesn't exist.
+     * @throws FileOperationFailed If the zip file can't be copied.
+     */
+    public function archiveFromFile(Release $release, string $source): string
+    {
+        if (!is_file($source)) {
+            throw FileNotFound::forInvalidSource($source);
+        }
+
+        $filename = $this->createTemporaryFile($release);
+
+        if (!copy($source, $filename)) {
+            wp_delete_file($filename);
+
+            throw FileOperationFailed::unableToCopyFile($source);
+        }
+
+        $this->validateTemporaryFile($filename, $release);
+        $this->logger->info('Archived {package} {version} from a file.', [
+            'package' => $release->getPackage()->getName(),
+            'version' => $release->getVersion(),
+        ]);
+
+        return $filename;
+    }
+
+    /**
+     * Check an archive, and delete it if it's not valid.
+     * @param string $filename Absolute path of the archive.
+     * @param Release $release Release.
+     * @throws Throwable If a validator rejects the archive.
+     */
+    private function validateTemporaryFile(string $filename, Release $release): void
+    {
+        try {
+            $this->validate($filename, $release);
+        } catch (Throwable $exception) {
+            wp_delete_file($filename);
+
+            throw $exception;
+        }
+    }
+
+    /**
+     * Check an archive.
      * @param string $filename Absolute path of the archive.
      * @param Release $release Release.
      * @throws InvalidPackageArtifact If a validator rejects the archive.
