@@ -1,7 +1,8 @@
 name: Store
 
-# Updates the download on the store when a version becomes a full release: when its pre-release is changed to the latest
-# release (publish.yml attached the zip before that), or when it's published as one. Release candidates don't run this.
+# Updates the download on the store when a version that's released by hand becomes a full release: when its pre-release is
+# changed to the latest release (publish.yml attached the zip before that), or when it's published as one. Release
+# candidates don't run this. publish.yml updates the store itself for a merged release branch.
 on:
   release:
     types: [ released ]
