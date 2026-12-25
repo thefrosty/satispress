@@ -1,6 +1,6 @@
 {
   "name": "satispress",
-  "version": "5.0.0-RC2",
+  "version": "5.0.0",
   "private": true,
   "description": "Generate a Composer repository from installed WordPress plugins and themes.",
   "repository": {
