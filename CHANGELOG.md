@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [5.0.1] - 2026-12-25
+
 ### Changed
 
 * The link to your repository on the _Composer_ tab opens in a new tab.
@@ -238,7 +240,8 @@ Major changes include:
 * [Capabilities](docs/security.md#capabilities) were added for viewing and downloading packages, as well as managing SatisPress options. Only administrators have access by default.
 * The storage layer was abstracted to make it swappable.
 
-[Unreleased]: https://github.com/thefrosty/satispress/compare/5.0.0...HEAD
+[Unreleased]: https://github.com/thefrosty/satispress/compare/5.0.1...HEAD
+[5.0.1]: https://github.com/thefrosty/satispress/compare/5.0.0...5.0.1
 [5.0.0]: https://github.com/thefrosty/satispress/compare/4.2.1...5.0.0
 [4.2.1]: https://github.com/thefrosty/satispress/compare/4.2.0...4.2.1
 [4.2.0]: https://github.com/thefrosty/satispress/compare/4.1.0...4.2.0
