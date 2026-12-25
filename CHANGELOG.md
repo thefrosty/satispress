@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Changed
+
+* The link to your repository on the _Composer_ tab opens in a new tab.
+
 ## [5.0.0] - 2026-12-24
 
 SatisPress is now built on [thefrosty/wp-utilities](https://github.com/thefrosty/wp-utilities) and PHP-DI instead of Cedaro's packages. Composer URLs, API keys, settings and archives stay the same. Read the [upgrade guide](docs/upgrading.md) before you update, especially if you have custom code.

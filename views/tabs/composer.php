@@ -21,7 +21,11 @@ $repositories = [
 ?>
 <p>
     <?php esc_html_e('Your SatisPress repository is available at:', 'satispress'); ?>
-    <a href="<?php echo esc_url($packages_url); ?>"><?php echo esc_html($packages_url); ?></a>
+    <a href="<?php echo esc_url($packages_url); ?>" target="_blank">
+        <?php echo esc_html($packages_url); ?>
+        <span aria-hidden="true">↗</span>
+        <span class="screen-reader-text"><?php esc_html_e('(opens in a new tab)', 'satispress'); ?></span>
+    </a>
 </p>
 
 <p>

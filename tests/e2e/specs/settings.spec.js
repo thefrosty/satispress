@@ -33,6 +33,13 @@ test('tabs work with the keyboard and the back button', async ({ page }) => {
   await expect(page.getByRole('tab', { name: 'Settings' })).toHaveAttribute('aria-selected', 'true')
 })
 
+test('the repository link opens in a new tab, and says so', async ({ page }) => {
+  await openTab(page, 'Composer')
+
+  const link = page.getByRole('link', { name: /\/satispress\/packages\.json \(opens in a new tab\)$/ })
+  await expect(link).toHaveAttribute('target', '_blank')
+})
+
 test('packages can be added and removed @desktop-only', async ({ page }) => {
   await openTab(page, 'Repository')
   const manage = page.getByRole('button', { name: 'Manage packages' })
