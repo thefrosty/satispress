@@ -73,8 +73,11 @@ Tests in `tests/unit` mirror `src/` and run on the WordPress test suite (wp-phpu
 
 ## Releases
 
-1. Set the version in `satispress.php` (the header and `VERSION`) and `package.json`, and add it to `CHANGELOG.md`.
-2. Publish a GitHub release with the version as its tag, and _Set as a pre-release_ checked. `.github/workflows/publish.yml` builds `satispress.zip` with wp-utilities-dev's `publish-plugin` action and adds it to the release. It fails if the tag isn't the version in the plugin's header.
-3. When `satispress.zip` is on the release, edit it to _Set as the latest release_. Sites that installed the zip get the update from there, and Composer sites from Packagist. SatisPress 4 offers the source archive, without the dependencies, for a latest release that doesn't have its zip yet, so don't skip the pre-release. `.github/workflows/store.yml` then updates the store's download with wp-utilities-dev's `edd-release` action.
+1. On a branch named `release/<version>`, set the version in `satispress.php` (the header and `VERSION`) and `package.json`, and add it to `CHANGELOG.md`.
+2. Merge its pull request. `.github/workflows/publish.yml` builds `satispress.zip` with wp-utilities-dev's `publish-plugin` action, publishes the GitHub release and its tag with `create-release`, and updates the store's download with `edd-release`. It fails before releasing anything if the branch's version isn't the one in the plugin's header.
 
-For a release candidate, do steps 1 and 2 with a version such as `5.0.0-RC1`, and leave it a pre-release. The plugin's version needs the suffix too, or sites that tested it aren't offered the final release.
+Sites that installed the zip get the update from the latest GitHub release, and Composer sites from Packagist.
+
+For a release candidate, use a version such as `5.0.0-RC1`. It becomes a pre-release, and the store isn't updated. The plugin's version needs the suffix too, or sites that tested it aren't offered the final release.
+
+To release by hand, publish a GitHub release with the version as its tag, and _Set as a pre-release_ checked. When `publish.yml` has added `satispress.zip` to it, edit it to _Set as the latest release_, and `store.yml` updates the store. Don't skip the pre-release: SatisPress 4 offers the source archive, without the dependencies, for a latest release that doesn't have its zip yet.
