@@ -24,7 +24,7 @@ use function wp_set_current_user;
  */
 class PackagesControllerTest extends TestCase
 {
-    private const string NAMESPACE = '/satispress/v1';
+    private const string ROUTE_NAMESPACE = '/satispress/v1';
 
     public static function dataInvalidPackages(): array
     {
@@ -142,7 +142,7 @@ class PackagesControllerTest extends TestCase
 
     private function request(string $method, string $route, array $params = []): WP_REST_Response
     {
-        $request = new WP_REST_Request($method, self::NAMESPACE . $route);
+        $request = new WP_REST_Request($method, self::ROUTE_NAMESPACE . $route);
 
         foreach ($params as $key => $value) {
             $request->set_param($key, $value);
